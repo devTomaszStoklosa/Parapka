@@ -74,7 +74,9 @@ describe("the look of a thing", () => {
       weight: 3,
     });
     show(platform);
-    const row = await screen.findByLabelText("Pilna, Inne, Duża, Ty");
+    const row = await screen.findByRole("group", {
+      name: "Pilna, Inne, Duża, Ty",
+    });
     const bars = row.querySelector("[aria-hidden='true'] div + div + div");
     expect(bars).not.toBeNull();
     expect(

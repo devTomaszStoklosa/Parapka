@@ -41,6 +41,9 @@ test("the Head screen fits 320 px and the split chart stays in its card", async 
     await page.getByLabel("Co masz w głowie?").fill("Oboje noszą");
     await page.getByRole("button", { name: "Dodaj", exact: true }).click();
     await expect(page.getByText("Oboje noszą").first()).toBeVisible();
+    await expect(
+      page.getByRole("group", { name: /Oboje noszą, Inne, .+, Oboje/ }),
+    ).toBeVisible();
 
     await openTab(b.page, "Głowa");
     await b.page

@@ -173,6 +173,7 @@ export function HeadRow(props: {
       <Card>
         <View
           accessible
+          accessibilityRole="group"
           accessibilityLabel={[item.title, ...details].join(", ")}
           style={{ gap: spacing.sm }}
         >
