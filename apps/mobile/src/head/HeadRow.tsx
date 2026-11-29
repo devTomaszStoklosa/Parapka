@@ -1,7 +1,6 @@
 import { View } from "react-native";
 
 import { personColors } from "../checkin/person-colors";
-import { formatDate } from "../chores/planner-model";
 import { t } from "../i18n";
 import { Button } from "../onboarding/controls";
 import type { PersonTones } from "../pairing/person-tone";
@@ -15,6 +14,7 @@ import {
   canTakeOver,
   carrierText,
   detailLines,
+  noteLines,
 } from "./head-model";
 import type { HeadItem } from "./head-service";
 import type { HeadActions } from "./use-head-actions";
@@ -126,12 +126,7 @@ function RowSummary(props: {
   request: "incoming" | "outgoing" | null;
 }) {
   const { item, partnerName, tones, request } = props;
-  const notes = [
-    ...(item.dueDate === null
-      ? []
-      : [t("head.due", { date: formatDate(item.dueDate) })]),
-    ...(item.linkedChoreId === null ? [] : [t("head.inPlanner")]),
-  ];
+  const notes = noteLines(item);
   return (
     <>
       <AppText style={{ fontWeight: "bold" }}>{item.title}</AppText>

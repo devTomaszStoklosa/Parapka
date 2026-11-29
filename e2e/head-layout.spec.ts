@@ -34,11 +34,6 @@ test("the Head screen fits 320 px and the split chart stays in its card", async 
 
     expect(await insideCard(chart)).toBe(true);
 
-    // The row with the request button is on the screen; so is the brain dump.
-    await page.getByRole("button", { name: "Zrzut głowy" }).click();
-    await expect(page.getByLabel("Wpisz, co masz w głowie")).toBeVisible();
-    expect(await fitsWidth(page)).toBe(true);
-
     // Anna carries a thing with Bartek; he asks to take it over, so her
     // screen shows the request card with its two buttons.
     await page.getByRole("button", { name: "Więcej" }).click();
@@ -57,7 +52,16 @@ test("the Head screen fits 320 px and the split chart stays in its card", async 
     });
     await expect(accept).toBeVisible({ timeout: 20_000 });
     await accept.scrollIntoViewIfNeeded();
+    await expect(
+      page.getByRole("button", { name: "Odmów prośby: Oboje noszą" }),
+    ).toBeVisible();
     expect(await fitsWidth(page)).toBe(true);
+
+    // The row with the request button is on the screen; so is the brain dump.
+    await page.getByRole("button", { name: "Zrzut głowy" }).click();
+    await expect(page.getByLabel("Wpisz, co masz w głowie")).toBeVisible();
+    expect(await fitsWidth(page)).toBe(true);
+    await page.getByRole("button", { name: "Gotowe" }).click();
   } finally {
     await a.context.close();
     await b.context.close();
