@@ -5,7 +5,8 @@ import { t, type TranslationKey } from "../i18n";
 import { Button } from "../onboarding/controls";
 import { usePlatform } from "../platform/context";
 import { AppText } from "../ui/AppText";
-import { colors, MIN_TOUCH_TARGET, spacing } from "../ui/theme";
+import { spacing } from "../ui/theme";
+import { AddField } from "./AddField";
 import { formError } from "./head-model";
 import { wireHead } from "./wiring";
 
@@ -52,30 +53,18 @@ export function BrainDump({ onClose }: { onClose: () => void }) {
   return (
     <View style={{ gap: spacing.sm }}>
       <AppText>{t("head.dump.title")}</AppText>
-      <TextInput
-        ref={field}
-        submitBehavior="submit"
-        // react-native-web ignores submitBehavior and blurs on Enter.
-        // eslint-disable-next-line @typescript-eslint/no-deprecated
-        blurOnSubmit={false}
-        accessibilityLabel={t("head.dump.title")}
+      <AddField
+        inputRef={field}
+        keepFocus
+        label={t("head.dump.title")}
         value={title}
-        onChangeText={setTitle}
-        onSubmitEditing={submit}
-        returnKeyType="done"
-        style={{
-          minHeight: MIN_TOUCH_TARGET,
-          borderWidth: 1,
-          borderColor: colors.border,
-          paddingHorizontal: spacing.sm,
-          color: colors.text,
-        }}
+        onChange={setTitle}
+        onSubmit={submit}
       />
       {error === null ? null : (
         <AppText accessibilityRole="alert">{t(error)}</AppText>
       )}
       <View style={{ flexDirection: "row", gap: spacing.md }}>
-        <Button primary label={t("head.add.submit")} onPress={submit} />
         <Button label={t("head.dump.done")} onPress={onClose} />
       </View>
       {added.map((text, index) => (

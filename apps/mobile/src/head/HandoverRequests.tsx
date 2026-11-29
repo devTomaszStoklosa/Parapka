@@ -3,9 +3,41 @@ import { View } from "react-native";
 import { t } from "../i18n";
 import { Button } from "../onboarding/controls";
 import { AppText } from "../ui/AppText";
-import { colors, spacing } from "../ui/theme";
+import { Card } from "../ui/Card";
+import { colors, radii, spacing } from "../ui/theme";
 import type { HandoverView } from "./handover-service";
 import type { HeadActions } from "./use-head-actions";
+
+/** "I take it" and "Not this time" for one request. */
+function RequestButtons(props: {
+  request: HandoverView;
+  actions: HeadActions;
+}) {
+  const { request, actions } = props;
+  const { requestId, item } = request;
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+      <Button
+        label={t("head.actions.takeOver")}
+        accessibilityLabel={t("head.handover.acceptLabel", {
+          title: item.title,
+        })}
+        onPress={() => {
+          actions.onAccept(requestId);
+        }}
+      />
+      <Button
+        label={t("head.handover.decline")}
+        accessibilityLabel={t("head.handover.declineLabel", {
+          title: item.title,
+        })}
+        onPress={() => {
+          actions.onDecline(requestId);
+        }}
+      />
+    </View>
+  );
+}
 
 function RequestCard(props: {
   request: HandoverView;
@@ -13,39 +45,28 @@ function RequestCard(props: {
   actions: HeadActions;
 }) {
   const { request, name, actions } = props;
-  const { requestId, item } = request;
+  const { item } = request;
   return (
-    <View
-      style={{
-        padding: spacing.md,
-        marginTop: spacing.sm,
-        backgroundColor: colors.surface,
-      }}
-    >
-      <AppText style={{ fontWeight: "bold" }}>{item.title}</AppText>
-      <AppText style={{ color: colors.textMuted }}>
-        {t("head.handover.asks", { name })}
-      </AppText>
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Button
-          label={t("head.actions.takeOver")}
-          accessibilityLabel={t("head.handover.acceptLabel", {
-            title: item.title,
-          })}
-          onPress={() => {
-            actions.onAccept(requestId);
+    <View style={{ marginTop: spacing.sm }}>
+      <Card>
+        <AppText style={{ fontWeight: "bold" }}>{item.title}</AppText>
+        <View
+          style={{
+            alignSelf: "flex-start",
+            maxWidth: "100%",
+            marginVertical: spacing.sm,
+            paddingVertical: spacing.xs,
+            paddingHorizontal: spacing.sm,
+            borderRadius: radii.pill,
+            backgroundColor: colors.personBTint,
           }}
-        />
-        <Button
-          label={t("head.handover.decline")}
-          accessibilityLabel={t("head.handover.declineLabel", {
-            title: item.title,
-          })}
-          onPress={() => {
-            actions.onDecline(requestId);
-          }}
-        />
-      </View>
+        >
+          <AppText style={{ fontSize: 13, color: colors.text }}>
+            {t("head.handover.asks", { name })}
+          </AppText>
+        </View>
+        <RequestButtons request={request} actions={actions} />
+      </Card>
     </View>
   );
 }

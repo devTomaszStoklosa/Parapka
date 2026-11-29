@@ -1,13 +1,19 @@
 import { View } from "react-native";
 
+import { personColors } from "../checkin/person-colors";
+import { formatDate } from "../chores/planner-model";
 import { t } from "../i18n";
 import { Button } from "../onboarding/controls";
+import type { PersonTones } from "../pairing/person-tone";
 import { AppText } from "../ui/AppText";
-import { colors, spacing } from "../ui/theme";
+import { Card } from "../ui/Card";
+import { Chip, type ChipTone } from "../ui/Chip";
+import { colors, radii, spacing } from "../ui/theme";
 import {
   canConvert,
   canRequestHandover,
   canTakeOver,
+  carrierText,
   detailLines,
 } from "./head-model";
 import type { HeadItem } from "./head-service";
@@ -46,6 +52,24 @@ function AskForHandover(props: {
   );
 }
 
+/** The "I take it" button, with the swap icon. */
+function TakeOverButton(props: { item: HeadItem; actions: HeadActions }) {
+  const { item, actions } = props;
+  return (
+    <Button
+      icon="swap"
+      label={t("head.actions.takeOver")}
+      accessibilityLabel={t("head.actions.label", {
+        action: t("head.actions.takeOver"),
+        title: item.title,
+      })}
+      onPress={() => {
+        actions.onTakeOver(item.id);
+      }}
+    />
+  );
+}
+
 /** The "turn into a chore" button, until the thing has a chore. */
 function ConvertButton(props: { item: HeadItem; actions: HeadActions }) {
   const { item, actions } = props;
@@ -64,54 +88,126 @@ function ConvertButton(props: { item: HeadItem; actions: HeadActions }) {
   );
 }
 
-/** One open thing: the title, then category, weight, carrier and due date. */
+/** The chip of the carrier: in the color of that person, neutral for the rest. */
+function carrierTone(item: HeadItem, tones: PersonTones): ChipTone {
+  if (item.carrier === "me") return personColors(tones.own).chip;
+  if (item.carrier === "partner") return personColors(tones.partner).chip;
+  return "neutral";
+}
+
+/** Three bars, as many filled as the weight; decoration, the weight is in the label. */
+function WeightBars({ weight }: { weight: number }) {
+  return (
+    <View
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ flexDirection: "row", alignItems: "flex-end", gap: 2 }}
+    >
+      {[1, 2, 3].map((bar) => (
+        <View
+          key={bar}
+          style={{
+            width: 4,
+            height: 6 + bar * 4,
+            borderRadius: radii.pill,
+            backgroundColor: bar <= weight ? colors.text : colors.track,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** The title, the chips, the weight bars, the due date and the wait. */
+function RowSummary(props: {
+  item: HeadItem;
+  partnerName: string | null;
+  tones: PersonTones;
+  request: "incoming" | "outgoing" | null;
+}) {
+  const { item, partnerName, tones, request } = props;
+  const notes = [
+    ...(item.dueDate === null
+      ? []
+      : [t("head.due", { date: formatDate(item.dueDate) })]),
+    ...(item.linkedChoreId === null ? [] : [t("head.inPlanner")]),
+  ];
+  return (
+    <>
+      <AppText style={{ fontWeight: "bold" }}>{item.title}</AppText>
+      <View
+        aria-hidden
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: spacing.sm,
+        }}
+      >
+        <Chip label={t(`head.categories.${item.category}`)} />
+        <Chip
+          label={carrierText(item.carrier, partnerName)}
+          tone={carrierTone(item, tones)}
+        />
+        <WeightBars weight={item.weight} />
+      </View>
+      {notes.length === 0 ? null : (
+        <AppText style={{ fontSize: 13, color: colors.textMuted }}>
+          {notes.join(" · ")}
+        </AppText>
+      )}
+      <WaitingNote request={request} />
+    </>
+  );
+}
+
+/** One open thing: the title, then category, carrier, due date and weight. */
 export function HeadRow(props: {
   item: HeadItem;
   partnerName: string | null;
   paired: boolean;
+  tones: PersonTones;
   /** Which pending request the item has, if any. */
   request: "incoming" | "outgoing" | null;
   actions: HeadActions;
 }) {
   const { item, partnerName, paired, request, actions } = props;
-  const labelFor = (action: string) =>
-    t("head.actions.label", { action, title: item.title });
   const details = detailLines(item, partnerName);
   return (
-    <View
-      accessible
-      accessibilityLabel={[item.title, ...details].join(", ")}
-      style={{
-        padding: spacing.md,
-        marginTop: spacing.sm,
-        backgroundColor: colors.surface,
-      }}
-    >
-      <AppText style={{ fontWeight: "bold" }}>{item.title}</AppText>
-      <AppText style={{ color: colors.textMuted }}>
-        {details.join(" · ")}
-      </AppText>
-      <WaitingNote request={request} />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        {request !== "incoming" && canTakeOver(item, paired) ? (
+    <View style={{ marginTop: spacing.sm }}>
+      <Card>
+        <View
+          accessible
+          accessibilityLabel={[item.title, ...details].join(", ")}
+          style={{ gap: spacing.sm }}
+        >
+          <RowSummary {...props} />
+        </View>
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: spacing.sm,
+            marginTop: spacing.sm,
+          }}
+        >
+          {request !== "incoming" && canTakeOver(item, paired) ? (
+            <TakeOverButton item={item} actions={actions} />
+          ) : null}
+          <AskForHandover {...props} />
+          <ConvertButton item={item} actions={actions} />
           <Button
-            label={t("head.actions.takeOver")}
-            accessibilityLabel={labelFor(t("head.actions.takeOver"))}
+            label={t("head.actions.done")}
+            accessibilityLabel={t("head.actions.label", {
+              action: t("head.actions.done"),
+              title: item.title,
+            })}
             onPress={() => {
-              actions.onTakeOver(item.id);
+              actions.onDone(item.id);
             }}
           />
-        ) : null}
-        <AskForHandover {...props} />
-        <ConvertButton item={item} actions={actions} />
-        <Button
-          label={t("head.actions.done")}
-          accessibilityLabel={labelFor(t("head.actions.done"))}
-          onPress={() => {
-            actions.onDone(item.id);
-          }}
-        />
-      </View>
+        </View>
+      </Card>
     </View>
   );
 }

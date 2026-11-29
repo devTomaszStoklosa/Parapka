@@ -43,9 +43,10 @@ function ItemList(props: {
   items: HeadItem[];
   state: HeadData;
   requests: HandoverData;
+  tones: PersonTones;
   actions: HeadActions;
 }) {
-  const { items, state, requests, actions } = props;
+  const { items, state, requests, tones, actions } = props;
   if (items.length === 0) {
     return (
       <AppText style={{ marginTop: spacing.md }}>{t("head.empty")}</AppText>
@@ -59,6 +60,7 @@ function ItemList(props: {
           item={item}
           partnerName={state.partnerName}
           paired={state.paired}
+          tones={tones}
           request={requestOf(item.id, requests)}
           actions={actions}
         />
@@ -119,6 +121,7 @@ export function HeadScreen() {
         items={items}
         state={state}
         requests={requests}
+        tones={tones}
         actions={actions}
       />
       {state.paired ? <PairedCards state={state} tones={tones} /> : null}

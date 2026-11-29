@@ -33,6 +33,11 @@ test("the Head screen fits 320 px and the split chart stays in its card", async 
     expect(await fitsWidth(page)).toBe(true);
 
     expect(await insideCard(chart)).toBe(true);
+
+    // The row with the request button is on the screen; so is the brain dump.
+    await page.getByRole("button", { name: "Zrzut głowy" }).click();
+    await expect(page.getByLabel("Wpisz, co masz w głowie")).toBeVisible();
+    expect(await fitsWidth(page)).toBe(true);
   } finally {
     await a.context.close();
     await b.context.close();
