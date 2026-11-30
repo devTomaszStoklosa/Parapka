@@ -39,12 +39,14 @@ export function HeadCapture(props: Props) {
         />
       ) : null}
       <QuickAdd {...props} />
-      <Button
-        label={t("head.dump.open")}
-        onPress={() => {
-          setDumping(true);
-        }}
-      />
+      <View style={{ alignSelf: "flex-start" }}>
+        <Button
+          label={t("head.dump.open")}
+          onPress={() => {
+            setDumping(true);
+          }}
+        />
+      </View>
     </View>
   );
 }

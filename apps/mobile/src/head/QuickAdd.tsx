@@ -5,13 +5,14 @@ import {
   type MentalLoadWeight,
 } from "@parapka/domain";
 import { useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 
 import { t, type TranslationKey } from "../i18n";
 import { Button, Field, Option } from "../onboarding/controls";
 import { usePlatform } from "../platform/context";
 import { AppText } from "../ui/AppText";
-import { colors, MIN_TOUCH_TARGET, spacing } from "../ui/theme";
+import { spacing } from "../ui/theme";
+import { AddField } from "./AddField";
 import { formError, weightText } from "./head-model";
 import { wireHead } from "./wiring";
 
@@ -151,25 +152,16 @@ export function QuickAdd(props: Props) {
   return (
     <View style={{ gap: spacing.sm }}>
       <AppText>{t("head.add.title")}</AppText>
-      <TextInput
-        accessibilityLabel={t("head.add.title")}
+      <AddField
+        label={t("head.add.title")}
         value={form.title}
-        onChangeText={form.setTitle}
-        onSubmitEditing={form.submit}
-        returnKeyType="done"
-        style={{
-          minHeight: MIN_TOUCH_TARGET,
-          borderWidth: 1,
-          borderColor: colors.border,
-          paddingHorizontal: spacing.sm,
-          color: colors.text,
-        }}
+        onChange={form.setTitle}
+        onSubmit={form.submit}
       />
       {form.error === null ? null : (
         <AppText accessibilityRole="alert">{t(form.error)}</AppText>
       )}
       <View style={{ flexDirection: "row", gap: spacing.md }}>
-        <Button primary label={t("head.add.submit")} onPress={form.submit} />
         <Button
           label={more ? t("head.add.less") : t("head.add.more")}
           onPress={() => {

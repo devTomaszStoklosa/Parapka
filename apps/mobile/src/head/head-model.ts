@@ -72,16 +72,23 @@ export function carrierText(
   return t(`head.carriers.${carrier}`);
 }
 
+/** The due date and planner notes of a row, when it has them. */
+export function noteLines(item: HeadItem) {
+  return [
+    ...(item.dueDate === null
+      ? []
+      : [t("head.due", { date: formatDate(item.dueDate) })]),
+    ...(item.linkedChoreId === null ? [] : [t("head.inPlanner")]),
+  ];
+}
+
 /** The details of a row under the title; the same go to the accessibility label. */
 export function detailLines(item: HeadItem, partnerName: string | null) {
   return [
     t(`head.categories.${item.category}`),
     weightText(item.weight),
     carrierText(item.carrier, partnerName),
-    ...(item.dueDate === null
-      ? []
-      : [t("head.due", { date: formatDate(item.dueDate) })]),
-    ...(item.linkedChoreId === null ? [] : [t("head.inPlanner")]),
+    ...noteLines(item),
   ];
 }
 

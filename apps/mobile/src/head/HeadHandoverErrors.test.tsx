@@ -73,7 +73,7 @@ describe("when it did not work", () => {
     const service = wireHead(platform).handover;
     vi.spyOn(service, "incoming").mockRejectedValue(new Error("boom"));
     show(platform);
-    await screen.findByText("Oboje");
+    await screen.findAllByText("Oboje");
     expect(screen.queryByText("Partner prosi o przejęcie")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
