@@ -139,3 +139,29 @@ describe("the wellbeing form", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 });
+
+describe("the look of the wellbeing form", () => {
+  it("gives every scale option the radio role, its name and a 44 px target", async () => {
+    await open();
+    for (const label of ["Energia", "Nastrój", "Napięcie", "Ochota"]) {
+      rate(label, 3);
+      for (const value of [1, 2, 3, 4, 5]) {
+        const option = radio(`${label}: ${String(value)} z 5`);
+        expect(option.getAttribute("aria-checked")).toBe(String(value === 3));
+        expect(parseFloat(option.style.minWidth)).toBeGreaterThanOrEqual(44);
+        expect(parseFloat(option.style.minHeight)).toBeGreaterThanOrEqual(44);
+        expect(option.style.borderRadius).toBe("999px");
+      }
+    }
+  });
+
+  it("shows the always-private line with a hidden lock icon", async () => {
+    await open();
+    const line = screen.getByText(pl.cycle.wellbeing.alwaysPrivate);
+    expect(pl.cycle.wellbeing.alwaysPrivate).toBe("Zawsze prywatne");
+    expect(line.parentElement?.querySelector("svg")).not.toBeNull();
+    expect(
+      line.parentElement?.querySelector("svg")?.closest("[aria-hidden]"),
+    ).not.toBeNull();
+  });
+});

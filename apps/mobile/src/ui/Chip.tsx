@@ -18,6 +18,8 @@ export function Chip(props: {
   tone?: ChipTone;
   selected?: boolean;
   onPress?: () => void;
+  /** One of several choices: a checkbox instead of a button. */
+  multiple?: boolean;
 }) {
   const tone = tones[props.selected ? "dark" : (props.tone ?? "neutral")];
   const pill = (
@@ -36,11 +38,16 @@ export function Chip(props: {
     </View>
   );
   if (!props.onPress) return pill;
+  const selected = props.selected === true;
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: props.selected === true }}
-      aria-selected={props.selected === true}
+      {...(props.multiple
+        ? { role: "checkbox" as const, "aria-checked": selected }
+        : {
+            accessibilityRole: "button" as const,
+            "aria-selected": selected,
+          })}
+      accessibilityState={{ selected }}
       onPress={props.onPress}
       style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}
     >

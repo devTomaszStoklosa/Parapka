@@ -7,6 +7,7 @@ import { Button } from "../onboarding/controls";
 import { usePlatform } from "../platform/context";
 import { AlertText } from "../ui/AlertText";
 import { AppText } from "../ui/AppText";
+import { Card } from "../ui/Card";
 import { spacing } from "../ui/theme";
 import { dateText } from "./cycle-text";
 import { periodDays, type PeriodLog } from "./period-validation";
@@ -149,24 +150,28 @@ export function PeriodForm(props: Props) {
     : t("cycle.period.startToday");
   return (
     <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
-      {actions.error ? <AlertText>{actions.error}</AlertText> : null}
-      <Button
-        primary
-        label={label}
-        onPress={() => {
-          closeAfter(
-            actions.savePeriod(
-              ongoing
-                ? { ...ongoing, endDate: today }
-                : { id: actions.newId(), startDate: today, endDate: null },
-            ),
-            onDone,
-          );
-        }}
-      />
-      {selected ? (
-        <DayPanel {...props} day={selected} actions={actions} />
-      ) : null}
+      <Card>
+        <View style={{ gap: spacing.sm }}>
+          {actions.error ? <AlertText>{actions.error}</AlertText> : null}
+          <Button
+            primary
+            label={label}
+            onPress={() => {
+              closeAfter(
+                actions.savePeriod(
+                  ongoing
+                    ? { ...ongoing, endDate: today }
+                    : { id: actions.newId(), startDate: today, endDate: null },
+                ),
+                onDone,
+              );
+            }}
+          />
+          {selected ? (
+            <DayPanel {...props} day={selected} actions={actions} />
+          ) : null}
+        </View>
+      </Card>
     </View>
   );
 }
