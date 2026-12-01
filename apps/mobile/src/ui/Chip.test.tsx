@@ -37,3 +37,22 @@ it("reports not selected by default", () => {
   const { getByRole } = render(<Chip label="Ala" onPress={() => {}} />);
   expect(getByRole("button").getAttribute("aria-selected")).toBe("false");
 });
+
+it("is a checkbox with aria-checked when it is one of several choices", () => {
+  const onPress = vi.fn();
+  const { getByRole, queryByRole } = render(
+    <Chip label="Ala" multiple selected onPress={onPress} />,
+  );
+  expect(queryByRole("button")).toBeNull();
+  const box = getByRole("checkbox", { name: "Ala" });
+  expect(box.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(box);
+  expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+it("a checkbox chip is not checked by default", () => {
+  const { getByRole } = render(
+    <Chip label="Ala" multiple onPress={() => {}} />,
+  );
+  expect(getByRole("checkbox").getAttribute("aria-checked")).toBe("false");
+});

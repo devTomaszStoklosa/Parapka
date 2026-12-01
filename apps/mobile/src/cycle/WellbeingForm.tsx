@@ -1,14 +1,17 @@
 import type { CalendarDate } from "@parapka/domain";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { RatingButton } from "../checkin/CheckinForm";
 import { t, type TranslationKey } from "../i18n";
-import { Button, Field, Option } from "../onboarding/controls";
+import { Button, Field } from "../onboarding/controls";
 import { usePlatform } from "../platform/context";
 import { AlertText } from "../ui/AlertText";
 import { AppText } from "../ui/AppText";
-import { spacing } from "../ui/theme";
+import { Card } from "../ui/Card";
+import { Chip } from "../ui/Chip";
+import { Icon } from "../ui/Icon";
+import { colors, spacing } from "../ui/theme";
 import { useCycleActions } from "./use-cycle-actions";
 import {
   MAX_NOTE_LENGTH,
@@ -40,6 +43,7 @@ function Scale(props: {
             key={value}
             label={t("cycle.wellbeing.rating", { question: name, value })}
             value={value}
+            pill
             checked={selected === value}
             onPick={() => {
               onPick(selected === value ? null : value);
@@ -60,7 +64,7 @@ function Tags(props: {
       <AppText>{t("cycle.wellbeing.tags")}</AppText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {WELLBEING_TAGS.map((tag) => (
-          <Option
+          <Chip
             key={tag}
             multiple
             label={t(`cycle.wellbeing.tag.${tag}` as TranslationKey)}
@@ -169,6 +173,14 @@ function Feedback(props: { saved: boolean; error: string | null }) {
       {props.saved ? (
         <AppText role="status">{t("cycle.wellbeing.saved")}</AppText>
       ) : null}
+      <View
+        style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}
+      >
+        <Icon name="lock" size={14} color={colors.textMuted} />
+        <AppText style={{ fontWeight: "700" }}>
+          {t("cycle.wellbeing.alwaysPrivate")}
+        </AppText>
+      </View>
       <AppText>{t("cycle.wellbeing.privacy")}</AppText>
       {props.error ? <AlertText>{props.error}</AlertText> : null}
     </>
@@ -187,6 +199,16 @@ function useDraft(initial: WellbeingEntry | null) {
   return [draft, setDraft] as const;
 }
 
+function FormCard(props: { children: ReactNode }) {
+  return (
+    <View style={{ marginTop: spacing.md }}>
+      <Card>
+        <View style={{ gap: spacing.md }}>{props.children}</View>
+      </Card>
+    </View>
+  );
+}
+
 /** Today's wellbeing: three required scales, then the optional fields. */
 export function WellbeingForm(props: {
   today: CalendarDate;
@@ -201,7 +223,7 @@ export function WellbeingForm(props: {
   };
   const entry = entryOf(props.today, draft);
   return (
-    <View style={{ marginTop: spacing.md, gap: spacing.md }}>
+    <FormCard>
       <AppText accessibilityRole="header">{t("cycle.wellbeing.title")}</AppText>
       <Scales draft={draft} change={change} />
       <Tags
@@ -230,6 +252,6 @@ export function WellbeingForm(props: {
         }}
       />
       <Feedback saved={saved} error={actions.error} />
-    </View>
+    </FormCard>
   );
 }

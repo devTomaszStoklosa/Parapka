@@ -44,22 +44,27 @@ function Shape(props: { question: Question; value: number; checked: boolean }) {
   );
 }
 
-/** The box of an option: the check-in pill, a bare shape, or (no question) the plain button. */
-function optionStyle(question: Question | undefined, checked: boolean) {
-  if (question === undefined) {
-    return {
-      borderWidth: checked ? 3 : 1,
-      borderColor: checked ? colors.accent : colors.border,
-      backgroundColor: checked ? colors.accent : colors.background,
-    };
-  }
-  if (question !== "mood") return { flex: 1 };
+/** A round box with the number, filled when chosen. */
+const pillStyle = (checked: boolean) => ({
+  flex: 1,
+  borderRadius: radii.pill,
+  borderWidth: checked ? 3 : 1.5,
+  borderColor: checked ? colors.text : colors.border,
+  backgroundColor: checked ? colors.text : colors.surface,
+});
+
+/** The box of an option: the pill, a bare shape, or (no question) the plain button. */
+function optionStyle(
+  question: Question | undefined,
+  checked: boolean,
+  pill: boolean,
+) {
+  if (pill || question === "mood") return pillStyle(checked);
+  if (question !== undefined) return { flex: 1 };
   return {
-    flex: 1,
-    borderRadius: radii.pill,
-    borderWidth: checked ? 3 : 1.5,
-    borderColor: checked ? colors.text : colors.border,
-    backgroundColor: checked ? colors.text : colors.surface,
+    borderWidth: checked ? 3 : 1,
+    borderColor: checked ? colors.accent : colors.border,
+    backgroundColor: checked ? colors.accent : colors.background,
   };
 }
 
@@ -70,8 +75,10 @@ export function RatingButton(props: {
   checked: boolean;
   onPick: (value: number) => void;
   question?: Question;
+  /** A round pill with the number, for the scales outside the check-in. */
+  pill?: boolean;
 }) {
-  const { label, value, checked, onPick, question } = props;
+  const { label, value, checked, onPick, question, pill = false } = props;
   return (
     <Pressable
       role="radio"
@@ -85,7 +92,7 @@ export function RatingButton(props: {
         minWidth: MIN_TOUCH_TARGET,
         alignItems: "center",
         justifyContent: "center",
-        ...optionStyle(question, checked),
+        ...optionStyle(question, checked, pill),
       }}
     >
       {question === "energy" || question === "closeness" ? (

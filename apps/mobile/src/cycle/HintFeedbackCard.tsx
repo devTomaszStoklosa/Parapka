@@ -8,6 +8,7 @@ import { Button } from "../onboarding/controls";
 import { usePlatform } from "../platform/context";
 import { AlertText } from "../ui/AlertText";
 import { AppText } from "../ui/AppText";
+import { Card } from "../ui/Card";
 import { spacing } from "../ui/theme";
 import { wireHintFeedback } from "./wiring";
 
@@ -34,6 +35,7 @@ function Scale(props: {
             key={value}
             label={t("cycle.feedback.rating", { question: name, value })}
             value={value}
+            pill
             checked={selected === value}
             onPick={onPick}
           />
@@ -96,24 +98,34 @@ export function HintFeedbackCard(props: { today: CalendarDate }) {
     <View
       role="group"
       accessibilityLabel={t("cycle.feedback.title")}
-      style={{ marginTop: spacing.md, gap: spacing.md }}
+      style={{ marginTop: spacing.md }}
     >
-      <AppText accessibilityRole="header">{t("cycle.feedback.title")}</AppText>
-      <AppText>{t("cycle.feedback.scale")}</AppText>
-      <Scale
-        title={t("cycle.feedback.accurate")}
-        name={t("cycle.feedback.accurateName")}
-        selected={accurate}
-        onPick={setAccurate}
-      />
-      <Scale
-        title={t("cycle.feedback.notPushy")}
-        name={t("cycle.feedback.notPushyName")}
-        selected={notPushy}
-        onPick={setNotPushy}
-      />
-      <Actions today={props.today} accurate={accurate} notPushy={notPushy} />
-      <AppText>{t("cycle.feedback.privacy")}</AppText>
+      <Card>
+        <View style={{ gap: spacing.md }}>
+          <AppText accessibilityRole="header">
+            {t("cycle.feedback.title")}
+          </AppText>
+          <AppText>{t("cycle.feedback.scale")}</AppText>
+          <Scale
+            title={t("cycle.feedback.accurate")}
+            name={t("cycle.feedback.accurateName")}
+            selected={accurate}
+            onPick={setAccurate}
+          />
+          <Scale
+            title={t("cycle.feedback.notPushy")}
+            name={t("cycle.feedback.notPushyName")}
+            selected={notPushy}
+            onPick={setNotPushy}
+          />
+          <Actions
+            today={props.today}
+            accurate={accurate}
+            notPushy={notPushy}
+          />
+          <AppText>{t("cycle.feedback.privacy")}</AppText>
+        </View>
+      </Card>
     </View>
   );
 }

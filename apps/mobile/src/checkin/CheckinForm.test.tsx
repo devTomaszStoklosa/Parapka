@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { colors, contrastRatio } from "../ui/theme";
 import { pl } from "../i18n/pl";
-import { CheckinForm } from "./CheckinForm";
+import { CheckinForm, RatingButton } from "./CheckinForm";
 
 const f = pl.checkin.form;
 const rate = (question: string, value: number) => {
@@ -203,3 +203,48 @@ it("puts the lock icon on Save", () => {
   render(<CheckinForm initial={null} onSubmit={vi.fn()} />);
   expect(save().querySelector("svg")).not.toBeNull();
 });
+
+it("keeps the check-in options in their own style", () => {
+  render(<CheckinForm initial={null} onSubmit={vi.fn()} />);
+  rate(f.mood, 1);
+  const mood = options(f.mood);
+  expect(mood[0]?.style.borderRadius).toBe("999px");
+  expect(mood[0]?.style.borderWidth).toBe("3px");
+  expect(mood[1]?.style.borderWidth).toBe("1.5px");
+  expect(mood[1]?.style.backgroundColor).toBe("rgb(255, 255, 255)");
+  for (const question of [f.energy, f.closeness]) {
+    const option = options(question)[0] as HTMLElement;
+    expect(option.style.flex).toContain("1");
+    expect(option.style.borderWidth).toBe("");
+    expect(option.style.backgroundColor).toBe("");
+  }
+});
+
+it.each([false, true])(
+  "draws the plain and pill variants (checked %s)",
+  (checked) => {
+    const pick = vi.fn();
+    render(
+      <>
+        <RatingButton label="plain" value={1} checked={checked} onPick={pick} />
+        <RatingButton
+          label="pill"
+          value={2}
+          pill
+          checked={checked}
+          onPick={pick}
+        />
+      </>,
+    );
+    const plain = screen.getByRole("radio", { name: "plain" });
+    const pill = screen.getByRole("radio", { name: "pill" });
+    expect(plain.style.borderRadius).toBe("");
+    expect(plain.style.borderWidth).toBe(checked ? "3px" : "1px");
+    expect(pill.style.borderRadius).toBe("999px");
+    expect(pill.style.borderWidth).toBe(checked ? "3px" : "1.5px");
+    expect(parseFloat(pill.style.minWidth)).toBeGreaterThanOrEqual(44);
+    expect(parseFloat(pill.style.minHeight)).toBeGreaterThanOrEqual(44);
+    fireEvent.click(pill);
+    expect(pick).toHaveBeenCalledWith(2);
+  },
+);

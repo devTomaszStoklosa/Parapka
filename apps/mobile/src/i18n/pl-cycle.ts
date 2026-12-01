@@ -100,6 +100,7 @@ export const plCycle = {
     counter: "{count}/{max}",
     save: "Zapisz",
     saved: "Zapisano.",
+    alwaysPrivate: "Zawsze prywatne",
     privacy: "Wpis zostaje tylko na tym telefonie. Partner go nie zobaczy.",
     error: "Nie udało się. Spróbuj jeszcze raz.",
   },

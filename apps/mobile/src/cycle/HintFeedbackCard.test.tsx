@@ -122,3 +122,25 @@ it("says so when the answer is not saved", async () => {
   expect(await screen.findByText(pl.cycle.feedback.error)).toBeTruthy();
   expect(title()).toBeTruthy();
 });
+
+it("gives every option of both scales a radio role, a name and a 44 px target", async () => {
+  const { platform } = await due();
+  show(platform);
+  await screen.findByText(pl.cycle.feedback.title);
+  for (const question of [
+    pl.cycle.feedback.accurateName,
+    pl.cycle.feedback.notPushyName,
+  ]) {
+    const group = within(screen.getByRole("radiogroup", { name: question }));
+    expect(group.getAllByRole("radio")).toHaveLength(5);
+    fireEvent.click(group.getByRole("radio", { name: `${question}: 2 z 5` }));
+    for (const value of [1, 2, 3, 4, 5]) {
+      const option = group.getByRole("radio", {
+        name: `${question}: ${String(value)} z 5`,
+      });
+      expect(option.getAttribute("aria-checked")).toBe(String(value === 2));
+      expect(parseFloat(option.style.minWidth)).toBeGreaterThanOrEqual(44);
+      expect(parseFloat(option.style.minHeight)).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
