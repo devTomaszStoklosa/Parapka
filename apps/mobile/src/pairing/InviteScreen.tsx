@@ -10,7 +10,9 @@ import { View } from "react-native";
 import { t } from "../i18n";
 import { Button } from "../onboarding/controls";
 import { AppText } from "../ui/AppText";
-import { spacing } from "../ui/theme";
+import { Chip } from "../ui/Chip";
+import { Icon } from "../ui/Icon";
+import { colors, spacing } from "../ui/theme";
 import type { Inviter } from "./inviter";
 import { QrCode } from "./QrCode";
 
@@ -126,8 +128,23 @@ function WaitingView({ view, onCopy }: { view: Waiting; onCopy: () => void }) {
     <View style={{ gap: spacing.sm }}>
       <AppText>{t("pairing.invitation.instruction")}</AppText>
       <QrCode link={view.link} />
-      <AppText>{t("pairing.invitation.expires", { time })}</AppText>
-      <Button primary label={t("pairing.invitation.copy")} onPress={onCopy} />
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: spacing.sm,
+        }}
+      >
+        <Icon name="clock" size={18} color={colors.textMuted} />
+        <Chip label={t("pairing.invitation.expires", { time })} />
+      </View>
+      <Button
+        primary
+        icon="copy"
+        label={t("pairing.invitation.copy")}
+        onPress={onCopy}
+      />
       {view.copy === "copied" && (
         <AppText accessibilityRole="alert">
           {t("pairing.invitation.copied")}
