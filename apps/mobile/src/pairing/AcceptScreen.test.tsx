@@ -57,7 +57,7 @@ it("accepts the text and shows the safety code, then confirms", async () => {
   const acceptor = fakeAcceptor(() => Promise.resolve(accepted));
   const onDone = await open(acceptor);
   expect(acceptor.accept).toHaveBeenCalledWith("abc");
-  expect(screen.getByText("042042")).toBeTruthy();
+  expect(screen.getByLabelText("0 4 2 0 4 2")).toBeTruthy();
   await click(p.safety.same);
   expect(acceptor.confirm).toHaveBeenCalledOnce();
   expect(onDone).not.toHaveBeenCalled();

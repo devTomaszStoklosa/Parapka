@@ -190,7 +190,7 @@ it("confirms the safety code and shows the pair", async () => {
   await click(p.invite);
   await flush(POLL_INTERVAL_MS);
 
-  expect(screen.getByText("042042")).toBeTruthy();
+  expect(screen.getByLabelText("0 4 2 0 4 2")).toBeTruthy();
   expect(screen.getByText(p.safety.instruction)).toBeTruthy();
   await click(p.safety.same);
   expect(inviter.confirm).toHaveBeenCalledOnce();
@@ -213,7 +213,7 @@ it("rejects the pair when the codes differ", async () => {
 
 it("returns to the safety code of a pair waiting for confirmation", async () => {
   await open(fakeInviter(), pair("pending-confirmation"));
-  expect(screen.getByText("123456")).toBeTruthy();
+  expect(screen.getByLabelText("1 2 3 4 5 6")).toBeTruthy();
   expect(screen.queryByRole("button", { name: p.invite })).toBeNull();
 });
 
@@ -317,7 +317,7 @@ it("accepts a pasted link and shows the safety code", async () => {
   await open(inviter, null, undefined, accept);
   await paste("  /pair#abc ");
   expect(accept).toHaveBeenCalledWith("/pair#abc");
-  expect(screen.getByText("042042")).toBeTruthy();
+  expect(screen.getByLabelText("0 4 2 0 4 2")).toBeTruthy();
   await click(p.safety.same);
   expect(inviter.confirm).toHaveBeenCalledOnce();
 });
@@ -340,7 +340,7 @@ it.each([
     await open(fakeInviter(), null, undefined, fakeAcceptor(result));
     await paste("abc");
     expect(screen.getByRole("alert").textContent).toBe(message);
-    expect(screen.queryByText("042042")).toBeNull();
+    expect(screen.queryByLabelText("0 4 2 0 4 2")).toBeNull();
   },
 );
 

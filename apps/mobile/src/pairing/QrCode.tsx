@@ -2,13 +2,14 @@ import { useMemo } from "react";
 import { View } from "react-native";
 
 import { t } from "../i18n";
+import { colors, radii } from "../ui/theme";
 import { qrMatrix } from "./invitation-link";
 
-const CELL = 4;
+export const CELL = 4;
 /** Empty modules around the code, so scanners find its edges. */
-const QUIET_ZONE = 4;
+export const QUIET_ZONE = 4;
 
-/** The QR code of `link`, drawn with squares of `View` (no SVG). */
+/** The QR code of `link` in a white framed card, drawn with squares of `View` (no SVG). */
 export function QrCode({ link }: { link: string }) {
   const matrix = useMemo(() => qrMatrix(link), [link]);
   return (
@@ -19,6 +20,9 @@ export function QrCode({ link }: { link: string }) {
         alignSelf: "center",
         padding: QUIET_ZONE * CELL,
         backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: colors.borderSubtle,
+        borderRadius: radii.field,
       }}
     >
       {matrix.map((row, y) => (
