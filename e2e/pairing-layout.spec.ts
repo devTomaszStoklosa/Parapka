@@ -20,7 +20,9 @@ for (const width of [320, 390]) {
 
       await b.page.goto(link);
       for (const user of [a, b]) {
-        await expect(user.page.getByRole("img", { name: /^\d( \d){5}$/ })).toBeVisible();
+        await expect(
+          user.page.getByRole("img", { name: /^\d( \d){5}$/ }),
+        ).toBeVisible();
         expect(await fitsWidth(user.page)).toBe(true);
       }
       for (const user of [a, b]) {
