@@ -36,7 +36,7 @@ export const fonts = {
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24 } as const;
 
-export const fontSizes = { body: 16, title: 24, tab: 12 } as const;
+export const fontSizes = { body: 16, title: 32, tab: 12 } as const;
 
 /** Minimum touch target in points (NFR-UX-03). */
 export const MIN_TOUCH_TARGET = 44;

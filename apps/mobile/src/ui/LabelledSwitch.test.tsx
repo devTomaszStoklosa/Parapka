@@ -90,3 +90,41 @@ it("shows a focus indicator only while the switch is focused", () => {
   fireEvent.blur(getByRole("switch", { name: "Notify" }));
   expect(queryByTestId("switch-focus")).toBeNull();
 });
+
+it("puts the switch last in the row and mutes a 12 px hint", () => {
+  const { getByRole, getByText } = render(
+    <LabelledSwitch
+      label="Notify"
+      hint="Daily"
+      value={false}
+      onChange={() => {}}
+    />,
+  );
+  const row = getByText("Notify").parentElement?.parentElement as HTMLElement;
+  const control = getByRole("switch", { name: "Notify" }).parentElement;
+  expect(row.lastElementChild?.contains(control)).toBe(true);
+  const hint = getComputedStyle(getByText("Daily"));
+  expect(hint.color).toBe(hex(colors.textMuted));
+  expect(hint.fontSize).toBe("12px");
+  const title = getComputedStyle(getByText("Notify"));
+  expect(title.fontSize).toBe("15px");
+  expect(title.fontWeight).toBe("700");
+});
+
+it("draws the icon in a 44 px tile without changing the switch name", () => {
+  const { getByRole, getByTestId } = render(
+    <LabelledSwitch
+      label="Notify"
+      hint="Daily"
+      icon="pause"
+      value={false}
+      onChange={() => {}}
+    />,
+  );
+  expect(getByRole("switch", { name: "Notify" })).toBeTruthy();
+  const tile = getComputedStyle(getByTestId("switch-icon"));
+  expect(tile.width).toBe("44px");
+  expect(tile.height).toBe("44px");
+  expect(tile.borderTopLeftRadius).toBe("14px");
+  expect(tile.backgroundColor).toBe(hex(colors.background));
+});

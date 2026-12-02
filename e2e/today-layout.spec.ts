@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 import { addChore, newUser, pair } from "./support/app";
 import { fitsWidth, titleLeavesChip } from "./support/layout";
@@ -7,6 +7,18 @@ import {
   openCheckin,
   setSundayEvening,
 } from "./support/checkin";
+
+/** The switch starts at or after the right edge of the hint beside it. */
+async function expectRightOf(
+  toggle: Locator,
+  text: { x: number; width: number } | null,
+) {
+  const box = await toggle.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box?.x ?? 0).toBeGreaterThanOrEqual(
+    (text?.x ?? 0) + (text?.width ?? 0),
+  );
+}
 
 test("the Today screen fits 320 px and scrolls the pause above the tab bar", async ({
   browser,
@@ -32,6 +44,7 @@ test("the Today screen fits 320 px and scrolls the pause above the tab bar", asy
     const row = await page.getByText(/^Wstrzymuje wysyłanie/).boundingBox();
     expect(tabs).not.toBeNull();
     expect(row).not.toBeNull();
+    await expectRightOf(pause, row);
     expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual(
       tabs?.y ?? 0,
     );
