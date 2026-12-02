@@ -52,6 +52,7 @@ export function PauseToggle({
       <LabelledSwitch
         label={t("pause.label")}
         hint={t("pause.hint")}
+        icon="pause"
         value={paused}
         onChange={change}
       />

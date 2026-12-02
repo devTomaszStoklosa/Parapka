@@ -2,12 +2,15 @@ import { useState } from "react";
 import { Pressable, Switch, View } from "react-native";
 
 import { AppText } from "./AppText";
+import { Icon, type IconName } from "./Icon";
 import { colors, MIN_TOUCH_TARGET, spacing } from "./theme";
 
 const TRACK_WIDTH = 52;
 const TRACK_HEIGHT = 32;
 const THUMB_SIZE = 26;
 const THUMB_GAP = 3;
+const ICON_TILE = 44;
+const ICON_TILE_RADIUS = 14;
 const THUMB_SHADOW = "0 1px 3px rgba(31,26,46,0.25)";
 
 /** A ring around the track, visible while the switch has focus. */
@@ -110,10 +113,34 @@ function SwitchControl({
   );
 }
 
-/** A labelled switch; the label is the name for assistive technology too. */
+/** A decorative icon in a rounded tile; the label carries the meaning. */
+function IconTile({ name }: { name: IconName }) {
+  return (
+    <View
+      testID="switch-icon"
+      accessible={false}
+      style={{
+        width: ICON_TILE,
+        height: ICON_TILE,
+        borderRadius: ICON_TILE_RADIUS,
+        backgroundColor: colors.background,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Icon name={name} color={colors.textMuted} />
+    </View>
+  );
+}
+
+/**
+ * A labelled switch with the switch at the end of the row; the label is the
+ * name for assistive technology too. The icon and the hint are decoration.
+ */
 export function LabelledSwitch(props: {
   label: string;
   hint?: string;
+  icon?: IconName;
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
@@ -126,11 +153,7 @@ export function LabelledSwitch(props: {
         minHeight: MIN_TOUCH_TARGET,
       }}
     >
-      <SwitchControl
-        label={props.label}
-        value={props.value}
-        onChange={props.onChange}
-      />
+      {props.icon ? <IconTile name={props.icon} /> : null}
       <Pressable
         accessible={false}
         onPress={() => {
@@ -142,9 +165,20 @@ export function LabelledSwitch(props: {
           justifyContent: "center",
         }}
       >
-        <AppText>{props.label}</AppText>
-        {props.hint ? <AppText>{props.hint}</AppText> : null}
+        <AppText style={{ fontSize: 15, fontWeight: "700" }}>
+          {props.label}
+        </AppText>
+        {props.hint ? (
+          <AppText style={{ fontSize: 12, color: colors.textMuted }}>
+            {props.hint}
+          </AppText>
+        ) : null}
       </Pressable>
+      <SwitchControl
+        label={props.label}
+        value={props.value}
+        onChange={props.onChange}
+      />
     </View>
   );
 }
