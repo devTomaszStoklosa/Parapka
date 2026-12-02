@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 
 import {
   CONSENT_CATEGORIES,
+  CONSENT_TEXT_VERSION,
   defaultConsent,
   visibleCategories,
 } from "./consent-model";
@@ -32,4 +33,8 @@ it("offers cycle hints only to a person with a cycle", () => {
     expect(visible).not.toContain("CYCLE_HINTS");
     expect(visible).toHaveLength(CONSENT_CATEGORIES.length - 1);
   }
+});
+
+it("raised the text version after the new consent text", () => {
+  expect(CONSENT_TEXT_VERSION).toBeGreaterThan(1);
 });

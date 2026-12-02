@@ -6,11 +6,18 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { createMemoryDatabase } from "../data/memory-database";
 import type { Profile } from "../data/profile";
 import { createProfileRepository } from "../data/profile-repository";
+import {
+  findPhrases,
+  parseForbiddenLists,
+} from "../../../../packages/content/src/forbidden";
+import forbiddenPhrases from "../../../../content/forbidden-phrases.json";
 import { pl } from "../i18n/pl";
 import { createConsentRepository } from "./consent-repository";
 import { PairingScreen } from "../pairing/PairingScreen";
@@ -209,4 +216,73 @@ it("says so when the profile cannot be read", async () => {
     await Promise.resolve();
   });
   expect(screen.getByRole("alert").textContent).toBe(c.saveFailed);
+});
+
+const SPEC = readFileSync(resolve(process.cwd(), "spec.md"), "utf8");
+
+/** The rows of the table in spec 4.1: data, what the partner sees, default. */
+function specRows() {
+  const section = SPEC.split("### 4.1")[1]?.split("### 4.2")[0] ?? "";
+  return section
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .slice(2)
+    .map((line) =>
+      line
+        .split("|")
+        .map((cell) => cell.trim())
+        .slice(1, 4),
+    );
+}
+
+const LOCAL_ROWS = {
+  cycleDates: "Daty miesiączki, fazy, prognozy",
+  wellbeing: "Wpisy samopoczucia, ochota, notatki",
+  deviceSettings: "Blokada, PIN, ustawienia powiadomień",
+} as const;
+
+it("lists on the dark card only data that spec 4.1 says is never shared", async () => {
+  await open("yes");
+  const items = Object.keys(pl.consent.alwaysLocal).filter(
+    (key) => key !== "title",
+  );
+  expect(items.sort()).toEqual(Object.keys(LOCAL_ROWS).sort());
+  const rows = specRows();
+  for (const [item, data] of Object.entries(LOCAL_ROWS)) {
+    const row = rows.find(([name]) => name === data);
+    expect(row?.[2]).toMatch(/^nic/);
+    expect(row?.[2]).not.toMatch(/chyba że/);
+    const text = c.alwaysLocal[item as keyof typeof LOCAL_ROWS];
+    expect(screen.getByText(`• ${text}`)).toBeTruthy();
+  }
+  expect(
+    screen.getByRole("heading", { name: c.alwaysLocal.title }),
+  ).toBeTruthy();
+});
+
+it("does not call a shareable category local-only (spec 4.1)", () => {
+  const { medical, sexual } = parseForbiddenLists(forbiddenPhrases);
+  const texts = Object.entries(c.alwaysLocal).map(([, text]) => text);
+  const shareable = Object.values(c.categories).map((x) => x.title);
+  for (const text of texts) {
+    for (const title of shareable) expect(text).not.toContain(title);
+    expect(findPhrases(text, [...medical, ...sexual])).toEqual([]);
+  }
+});
+
+it("starts with hints and check-in off and chores and items on", async () => {
+  await open("yes");
+  const state = (category: keyof typeof c.categories) =>
+    checkbox(category)?.getAttribute("aria-checked");
+  expect(state("CYCLE_HINTS")).toBe("false");
+  expect(state("CHECKIN")).toBe("false");
+  expect(state("SHARED_CHORES")).toBe("true");
+  expect(state("SHARED_MENTAL_LOAD")).toBe("true");
+});
+
+it("shows an example hint only while cycle hints are on", async () => {
+  await open("yes");
+  expect(screen.queryByText(c.hintPreview)).toBeNull();
+  fireEvent.click(checkbox("CYCLE_HINTS") as HTMLElement);
+  expect(screen.getByText(c.hintPreview)).toBeTruthy();
 });

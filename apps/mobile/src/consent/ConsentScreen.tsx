@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import type { ProfileRepository } from "../data/profile-repository";
 import { t } from "../i18n";
 import { Button } from "../onboarding/controls";
 import { AppText } from "../ui/AppText";
+import { Card } from "../ui/Card";
 import { colors, spacing } from "../ui/theme";
 import {
   defaultConsent,
@@ -14,6 +15,29 @@ import {
 } from "./consent-model";
 import type { ConsentRepository } from "./consent-repository";
 import { ConsentToggles } from "./ConsentToggles";
+
+const ALWAYS_LOCAL = ["cycleDates", "wellbeing", "deviceSettings"] as const;
+
+/** Data that never leaves the phone, as in the "nothing" rows of spec 4.1. */
+function AlwaysLocalCard() {
+  return (
+    <Card tone="dark">
+      <View style={{ gap: spacing.xs }}>
+        <AppText
+          accessibilityRole="header"
+          style={{ color: colors.surface, fontWeight: "700" }}
+        >
+          {t("consent.alwaysLocal.title")}
+        </AppText>
+        {ALWAYS_LOCAL.map((item) => (
+          <AppText key={item} style={{ color: colors.onDark }}>
+            {`• ${t(`consent.alwaysLocal.${item}`)}`}
+          </AppText>
+        ))}
+      </View>
+    </Card>
+  );
+}
 
 function ConsentForm({
   profile,
@@ -41,6 +65,7 @@ function ConsentForm({
         {t("consent.title")}
       </AppText>
       <AppText>{t("consent.intro")}</AppText>
+      <AlwaysLocalCard />
       <AppText>{t("consent.always")}</AppText>
       <ConsentToggles
         categories={visibleCategories(profile)}

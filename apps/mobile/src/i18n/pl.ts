@@ -1,5 +1,6 @@
 import { plCheckin } from "./pl-checkin";
 import { plCycle } from "./pl-cycle";
+import { plConsentExtra } from "./pl-consent";
 import { plData } from "./pl-data";
 import { plHead } from "./pl-head";
 import { plLockReset, plLockSettings } from "./pl-lock";
@@ -129,6 +130,7 @@ export const pl = {
     failed: "Nie udało się zmienić pauzy. Spróbuj jeszcze raz.",
   },
   consent: {
+    ...plConsentExtra,
     title: "Co widzi partner",
     intro:
       "Zdecyduj osobno, co z tego, co wpisujesz, zobaczy partner. Nic nie jest wysyłane, dopóki nie zapiszesz wyboru.",

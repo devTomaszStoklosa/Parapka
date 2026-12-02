@@ -168,3 +168,9 @@ it("tells the listeners of every instance on the database when the consent is cl
   await second.clear();
   expect(listener).toHaveBeenCalledTimes(1);
 });
+
+it("saves a consent with the raised text version", async () => {
+  const { consent } = await setup();
+  await consent.save(defaults);
+  expect((await consent.current())?.textVersion).toBeGreaterThan(1);
+});
