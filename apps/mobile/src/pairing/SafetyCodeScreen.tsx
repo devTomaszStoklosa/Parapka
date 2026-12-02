@@ -42,9 +42,10 @@ function CodeTiles({ code }: { code: string }) {
         gap: spacing.xs,
       }}
     >
-      {digits.map((digit, index) => (
+      {[digits.slice(0, 3), digits.slice(3)].map((group, index) => (
         <View
           key={index}
+          testID={`safety-code-group-${String(index + 1)}`}
           aria-hidden
           importantForAccessibility="no-hide-descendants"
           style={{
@@ -54,8 +55,9 @@ function CodeTiles({ code }: { code: string }) {
             gap: spacing.xs,
           }}
         >
-          {index === 3 && (
+          {index === 1 && (
             <View
+              testID="safety-code-separator"
               style={{
                 width: 8,
                 height: 2,
@@ -64,7 +66,9 @@ function CodeTiles({ code }: { code: string }) {
               }}
             />
           )}
-          <Tile digit={digit} />
+          {group.map((digit, position) => (
+            <Tile key={position} digit={digit} />
+          ))}
         </View>
       ))}
     </View>

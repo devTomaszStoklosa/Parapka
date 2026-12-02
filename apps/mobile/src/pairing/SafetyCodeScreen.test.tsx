@@ -38,4 +38,15 @@ it("shows one tile per digit in two groups of three, hidden from readers", () =>
   expect(image.contains(tiles[0] ?? null)).toBe(true);
   expect(image.contains(tiles[5] ?? null)).toBe(true);
   expect(screen.queryByText("012345")).toBeNull();
+
+  const first = screen.getByTestId("safety-code-group-1");
+  const second = screen.getByTestId("safety-code-group-2");
+  expect(first.textContent).toBe("012");
+  expect(second.textContent).toBe("345");
+  expect(first.contains(screen.getByTestId("safety-code-separator"))).toBe(
+    false,
+  );
+  expect(second.contains(screen.getByTestId("safety-code-separator"))).toBe(
+    true,
+  );
 });
