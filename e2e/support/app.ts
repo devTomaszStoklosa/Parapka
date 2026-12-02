@@ -81,7 +81,7 @@ export async function addChore(page: Page, title: string) {
   await page.getByLabel("Tytuł", { exact: true }).fill(title);
   await page.getByRole("radio", { name: "Codziennie" }).click();
   await page.getByRole("button", { name: "Zapisz", exact: true }).click();
-  await expect(page.getByText(title)).toBeVisible();
+  await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
 }
 
 /** The inviter copies the link of a new invitation and reads it back. */
