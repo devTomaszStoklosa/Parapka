@@ -234,3 +234,17 @@ it("stops listening to the consent and the profile when unmounted", async () => 
   expect(stopChanged).toHaveBeenCalledOnce();
   expect(stopProfile).toHaveBeenCalledOnce();
 });
+
+it("shows an example hint once cycle hints are on", async () => {
+  const consent = await open(true);
+  expect(screen.queryByText(c.hintPreview)).toBeNull();
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: c.categories.CYCLE_HINTS.title }),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(screen.getByText(c.hintPreview)).toBeTruthy();
+  expect((await consent.current())?.states.CYCLE_HINTS).toBe(true);
+});
