@@ -5,7 +5,8 @@ import { ScrollView } from "react-native";
 import { t } from "../i18n";
 import { usePlatform } from "../platform/context";
 import { AppText } from "../ui/AppText";
-import { spacing } from "../ui/theme";
+import { Card } from "../ui/Card";
+import { colors, spacing } from "../ui/theme";
 import { CycleCalendar } from "./CycleCalendar";
 import { CycleDisclaimer } from "./CycleDisclaimer";
 import { forecastText } from "./cycle-text";
@@ -20,18 +21,16 @@ function Forecast({ data }: { data: CycleData }) {
   const { forecast, phase } = data;
   if (forecast === null) {
     return (
-      <AppText style={{ marginTop: spacing.md }}>
-        {t("cycle.noForecast")}
-      </AppText>
+      <Card>
+        <AppText>{t("cycle.noForecast")}</AppText>
+      </Card>
     );
   }
   return (
-    <>
-      <AppText style={{ marginTop: spacing.md }}>
-        {forecastText(forecast)}
-      </AppText>
+    <Card>
+      <AppText>{forecastText(forecast)}</AppText>
       {phase?.isIrregular ? <AppText>{t("cycle.irregular")}</AppText> : null}
-    </>
+    </Card>
   );
 }
 
@@ -77,8 +76,8 @@ export function CycleScreen() {
   const state = useCycle(usePlatform());
   return (
     <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{ padding: spacing.md }}
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={{ padding: 20, gap: spacing.md }}
     >
       <AppText variant="title" accessibilityRole="header">
         {t("screens.cycle.title")}

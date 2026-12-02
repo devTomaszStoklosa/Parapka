@@ -6,7 +6,8 @@ import { Pressable, View } from "react-native";
 import { t, type TranslationKey } from "../i18n";
 import { Button } from "../onboarding/controls";
 import { AppText } from "../ui/AppText";
-import { colors, spacing } from "../ui/theme";
+import { Card } from "../ui/Card";
+import { colors, radii, spacing } from "../ui/theme";
 import { calendarMonth, type CalendarDay } from "./calendar-model";
 import { dayLabel } from "./cycle-text";
 import type { PeriodLog } from "./period-validation";
@@ -44,6 +45,36 @@ function weeksOf(days: readonly CalendarDay[]): (CalendarDay | null)[][] {
 
 const CELL = { width: "14.28%", minHeight: 44, alignItems: "center" } as const;
 
+function DayCircle({ day }: { day: CalendarDay }) {
+  return (
+    <View
+      style={{
+        minWidth: 32,
+        alignItems: "center",
+        borderRadius: radii.pill,
+        borderWidth: day.isPeriod ? 2 : 0,
+        borderColor: colors.personB,
+        backgroundColor: day.isToday
+          ? colors.text
+          : day.isPeriod
+            ? colors.personBTint
+            : day.inForecastRange
+              ? colors.surface
+              : undefined,
+      }}
+    >
+      <AppText
+        style={{
+          fontWeight: day.isNextStart ? "bold" : "normal",
+          color: day.isToday ? colors.surface : colors.text,
+        }}
+      >
+        {Number(day.date.slice(8, 10))}
+      </AppText>
+    </View>
+  );
+}
+
 function Cell(props: {
   day: CalendarDay | null;
   selected: CalendarDate | null;
@@ -63,16 +94,13 @@ function Cell(props: {
         CELL,
         {
           justifyContent: "center",
-          borderWidth: day.isToday || day.date === selected ? 2 : 0,
+          borderRadius: radii.field,
+          borderWidth: day.date === selected ? 2 : 0,
           borderColor: colors.accent,
-          backgroundColor:
-            day.isPeriod || day.inForecastRange ? colors.surface : undefined,
         },
       ]}
     >
-      <AppText style={{ fontWeight: day.isNextStart ? "bold" : "normal" }}>
-        {Number(day.date.slice(8, 10))}
-      </AppText>
+      <DayCircle day={day} />
       <AppText style={{ color: colors.textMuted }}>{markOf(day)}</AppText>
     </Pressable>
   );
@@ -188,10 +216,10 @@ export function CycleCalendar(props: {
     today,
   });
   return (
-    <View style={{ marginTop: spacing.md }}>
+    <Card>
       <MonthHeader shown={shown} onMove={move} />
       <Weeks days={days} selected={selected} onSelect={onSelect} />
       <Legend />
-    </View>
+    </Card>
   );
 }

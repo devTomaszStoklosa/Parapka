@@ -127,3 +127,26 @@ it("tells which day is selected", () => {
       .getAttribute("aria-selected"),
   ).toBe("true");
 });
+
+it("tells today and a saved period on one day, not by color alone", () => {
+  show(true, "2026-11-03");
+  const cell = screen.getAllByLabelText("3 listopada: miesiączka, dziś").at(-1);
+  expect(cell?.textContent).toContain("•●");
+});
+
+it("marks every forecast day as an estimate", () => {
+  show(true);
+  for (const day of [27, 28, 29, 30]) {
+    expect(
+      screen.getByLabelText(
+        new RegExp(`^${String(day)} listopada: .*\\(szacunek\\)$`),
+      ),
+    ).toBeTruthy();
+  }
+});
+
+it("keeps the day cell at least 44 points high", () => {
+  show(true);
+  const cell = screen.getByRole("button", { name: "20 listopada" });
+  expect(Number.parseInt(cell.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
+});
