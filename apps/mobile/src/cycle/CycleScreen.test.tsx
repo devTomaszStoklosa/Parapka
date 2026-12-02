@@ -84,7 +84,9 @@ describe("the cycle screen", () => {
       name: pl.cycle.disclaimer.button,
     });
     expect(screen.queryByText(pl.onboarding.disclaimer.text)).toBeNull();
+    expect(button.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText(pl.onboarding.disclaimer.text)).toBeTruthy();
     expect(pl.onboarding.disclaimer.text).toContain(
       "To nie jest metoda antykoncepcji ani narzędzie medyczne.",
