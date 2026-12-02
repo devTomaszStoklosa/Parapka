@@ -13,7 +13,7 @@ test("the notification switches in Settings fit 320 px", async ({
     const page = a.page;
     await page.setViewportSize({ width: 320, height: 640 });
     await openTab(page, "Ustawienia");
-    const switches = page.getByRole("checkbox");
+    const switches = page.getByRole("switch");
     await expect(switches.first()).toBeVisible();
     expect(await fitsWidth(page)).toBe(true);
     for (const box of await switches.all()) {
