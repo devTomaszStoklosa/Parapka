@@ -35,7 +35,9 @@ const rgb = (hex: string) => {
 const chip = (text: string) =>
   screen
     .getAllByText(text, { exact: true })
-    .find((node) => getComputedStyle(node).fontFamily.includes(fonts.bodyBold)) as HTMLElement;
+    .find((node) =>
+      getComputedStyle(node).fontFamily.includes(fonts.bodyBold),
+    ) as HTMLElement;
 
 describe("the look of a row", () => {
   it("colors the chip with the tone of the person", async () => {

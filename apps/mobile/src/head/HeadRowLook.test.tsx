@@ -37,7 +37,9 @@ const rgb = (hex: string) => {
 const chip = (text: string) =>
   screen
     .getAllByText(text, { exact: true })
-    .find((node) => getComputedStyle(node).fontFamily.includes(fonts.bodyBold)) as HTMLElement;
+    .find((node) =>
+      getComputedStyle(node).fontFamily.includes(fonts.bodyBold),
+    ) as HTMLElement;
 
 const size = (value: string) => parseFloat(value) || 0;
 const touchSize = (node: HTMLElement) => {
