@@ -32,6 +32,8 @@ export const shadows = {
 export const fonts = {
   heading: "BricolageGrotesque_700Bold",
   body: "PlusJakartaSans_400Regular",
+  bodySemiBold: "PlusJakartaSans_600SemiBold",
+  bodyBold: "PlusJakartaSans_700Bold",
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24 } as const;

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { pl } from "../i18n/pl";
 import type { PersonTones } from "../pairing/person-tone";
-import { colors, MIN_TOUCH_TARGET } from "../ui/theme";
+import { colors, fonts, MIN_TOUCH_TARGET } from "../ui/theme";
 import {
   headOf,
   setup,
@@ -37,7 +37,7 @@ const rgb = (hex: string) => {
 const chip = (text: string) =>
   screen
     .getAllByText(text, { exact: true })
-    .find((node) => getComputedStyle(node).fontWeight === "700") as HTMLElement;
+    .find((node) => getComputedStyle(node).fontFamily.includes(fonts.bodyBold)) as HTMLElement;
 
 const size = (value: string) => parseFloat(value) || 0;
 const touchSize = (node: HTMLElement) => {

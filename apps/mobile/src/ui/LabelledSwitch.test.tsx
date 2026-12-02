@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { LabelledSwitch } from "./LabelledSwitch";
-import { colors, contrastRatio, MIN_TOUCH_TARGET } from "./theme";
+import { colors, contrastRatio, fonts, MIN_TOUCH_TARGET } from "./theme";
 
 afterEach(cleanup);
 
@@ -108,7 +108,7 @@ it("puts the switch last in the row and mutes a 12 px hint", () => {
   expect(hint.fontSize).toBe("12px");
   const title = getComputedStyle(getByText("Notify"));
   expect(title.fontSize).toBe("15px");
-  expect(title.fontWeight).toBe("700");
+  expect(title.fontFamily).toContain(fonts.bodyBold);
 });
 
 it("draws the icon in a 44 px tile without changing the switch name", () => {

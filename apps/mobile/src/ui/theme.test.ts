@@ -58,3 +58,24 @@ it("does not import expo-* packages", () => {
     expect(code, path).not.toMatch(/from\s+["']expo(-|["'/])/);
   }
 });
+
+/** Whether the code sets a weight other than normal on a body font text. */
+const fakesBodyBold = (code: string) =>
+  code.includes("fonts.body,") &&
+  /fontWeight:\s*["']?(?!normal\b|400\b)\w+/.test(code);
+
+it("detects a body font with a weight", () => {
+  expect(fakesBodyBold('{ fontFamily: fonts.body, fontWeight: "700" }')).toBe(
+    true,
+  );
+  expect(fakesBodyBold('{ fontFamily: fonts.body, fontWeight: "400" }')).toBe(
+    false,
+  );
+});
+
+it("never combines the body font with a weight other than normal", () => {
+  for (const [path, code] of Object.entries(sources)) {
+    if (path.endsWith(".test.ts") || path.endsWith(".test.tsx")) continue;
+    expect(fakesBodyBold(code), path).toBe(false);
+  }
+});

@@ -3,14 +3,14 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { Chip } from "./Chip";
-import { MIN_TOUCH_TARGET } from "./theme";
+import { MIN_TOUCH_TARGET, fonts } from "./theme";
 
 afterEach(cleanup);
 
 it("is plain text without onPress", () => {
   const { getByText, queryByRole } = render(<Chip label="Ala" />);
   expect(queryByRole("button")).toBeNull();
-  expect(getByText("Ala").style.fontWeight).toBe("700");
+  expect(getByText("Ala").style.fontFamily).toContain(fonts.bodyBold);
 });
 
 it.each(["neutral", "personA", "personB", "dark"] as const)(

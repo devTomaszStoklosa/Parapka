@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { colors, contrastRatio } from "../ui/theme";
+import { colors, contrastRatio, fonts } from "../ui/theme";
 import { pl } from "../i18n/pl";
 import { CheckinForm, RatingButton } from "./CheckinForm";
 
@@ -114,7 +114,9 @@ it("makes the chosen rating clearly different from the others", () => {
   expect(other.getAttribute("aria-checked")).toBe("false");
   expect(chosen.style.backgroundColor).not.toBe(other.style.backgroundColor);
   expect(chosen.style.borderWidth).not.toBe(other.style.borderWidth);
-  expect(chosen.querySelector("div")?.style.fontWeight).toBe("bold");
+  expect(chosen.querySelector("div")?.style.fontFamily).toContain(
+    fonts.bodyBold,
+  );
   expect(contrastRatio(colors.accent, colors.background)).toBeGreaterThan(3);
   expect(contrastRatio(colors.onAccent, colors.accent)).toBeGreaterThan(4.5);
 });
