@@ -27,14 +27,15 @@ it("names the whole code digit by digit, starting with a zero", () => {
   expect(screen.getByLabelText("0 1 2 3 4 5")).toBeTruthy();
 });
 
-it("shows the code in two tiles of three digits, hidden from readers", () => {
+it("shows one tile per digit in two groups of three, hidden from readers", () => {
   show("012345");
-  const first = screen.getByText("012");
-  const second = screen.getByText("345");
-  for (const tile of [first, second]) {
+  const tiles = ["0", "1", "2", "3", "4", "5"].map((d) => screen.getByText(d));
+  for (const tile of tiles) {
     expect(tile.closest("[aria-hidden='true']")).not.toBeNull();
   }
-  expect(first.compareDocumentPosition(second)).toBe(
-    Node.DOCUMENT_POSITION_FOLLOWING,
-  );
+  expect(tiles.map((tile) => tile.textContent).join("")).toBe("012345");
+  const image = screen.getByRole("img", { name: "0 1 2 3 4 5" });
+  expect(image.contains(tiles[0] ?? null)).toBe(true);
+  expect(image.contains(tiles[5] ?? null)).toBe(true);
+  expect(screen.queryByText("012345")).toBeNull();
 });

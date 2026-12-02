@@ -100,7 +100,7 @@ it("builds the real dependencies and returns to the safety code", async () => {
   );
   openEntry(platform);
   await flush();
-  expect(screen.getByText(/^\d{6}$/)).toBeTruthy();
+  expect(screen.getByLabelText(/^\d( \d){5}$/)).toBeTruthy();
 });
 
 it("says the pairing is unavailable when the relay answers 500", async () => {

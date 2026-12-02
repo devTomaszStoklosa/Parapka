@@ -97,9 +97,9 @@ async function createInvitation(page: Page): Promise<string> {
 async function confirmPair(a: Page, b: Page) {
   const codes: string[] = [];
   for (const page of [a, b]) {
-    const code = page.getByText(/^\d{6}$/);
+    const code = page.getByRole("img", { name: /^\d( \d){5}$/ });
     await expect(code).toBeVisible();
-    codes.push(await code.innerText());
+    codes.push((await code.getAttribute("aria-label")) ?? "");
   }
   expect(codes[0]).toBe(codes[1]);
   for (const page of [a, b]) {

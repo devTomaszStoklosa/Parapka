@@ -4,45 +4,69 @@ import { View } from "react-native";
 import { t } from "../i18n";
 import { Button } from "../onboarding/controls";
 import { AppText } from "../ui/AppText";
-import { colors, radii, spacing } from "../ui/theme";
+import { colors, spacing } from "../ui/theme";
 import type { Inviter } from "./inviter";
 
-/** The code in two tiles of three digits; readers get one name for all of it. */
-function CodeTiles({ code }: { code: string }) {
+function Tile({ digit }: { digit: string }) {
   return (
-    <View style={{ marginVertical: spacing.md }}>
-      <AppText
-        accessibilityLabel={code.split("").join(" ")}
-        style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}
-      >
-        {code}
+    <View
+      style={{
+        width: 44,
+        flexShrink: 1,
+        height: 56,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 14,
+        backgroundColor: colors.surface,
+      }}
+    >
+      <AppText variant="title" style={{ fontSize: 28 }}>
+        {digit}
       </AppText>
-      <View
-        aria-hidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          flexDirection: "row",
-          justifyContent: "center",
-          gap: spacing.sm,
-        }}
-      >
-        {[code.slice(0, 3), code.slice(3)].map((group, index) => (
-          <View
-            key={index}
-            style={{
-              padding: spacing.md,
-              borderRadius: radii.field,
-              borderWidth: 1,
-              borderColor: colors.borderSubtle,
-              backgroundColor: colors.surface,
-            }}
-          >
-            <AppText variant="title" style={{ letterSpacing: 4 }}>
-              {group}
-            </AppText>
-          </View>
-        ))}
-      </View>
+    </View>
+  );
+}
+
+/** One tile per digit in two groups of three; readers get one name for all of it. */
+function CodeTiles({ code }: { code: string }) {
+  const digits = code.split("");
+  return (
+    <View
+      accessibilityRole="image"
+      accessibilityLabel={digits.join(" ")}
+      style={{
+        marginVertical: spacing.md,
+        flexDirection: "row",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: spacing.xs,
+      }}
+    >
+      {digits.map((digit, index) => (
+        <View
+          key={index}
+          aria-hidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            flexShrink: 1,
+            gap: spacing.xs,
+          }}
+        >
+          {index === 3 && (
+            <View
+              style={{
+                width: 8,
+                height: 2,
+                marginRight: spacing.xs,
+                backgroundColor: colors.borderSubtle,
+              }}
+            />
+          )}
+          <Tile digit={digit} />
+        </View>
+      ))}
     </View>
   );
 }
