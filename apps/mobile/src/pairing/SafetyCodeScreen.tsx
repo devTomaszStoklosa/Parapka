@@ -59,10 +59,11 @@ function CodeTiles({ code }: { code: string }) {
             <View
               testID="safety-code-separator"
               style={{
-                width: 8,
-                height: 2,
+                width: 10,
+                height: 3,
+                borderRadius: 2,
                 marginRight: spacing.xs,
-                backgroundColor: colors.borderSubtle,
+                backgroundColor: colors.border,
               }}
             />
           )}
@@ -105,7 +106,6 @@ export function SafetyCodeScreen({
         onPress={run(() => inviter.confirm(), onConfirmed)}
       />
       <Button
-        primary
         label={t("pairing.safety.different")}
         onPress={run(() => inviter.reject(), onRejected)}
       />

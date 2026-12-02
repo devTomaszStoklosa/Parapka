@@ -2,6 +2,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { t } from "../i18n";
+import { colors } from "../ui/theme";
 import { SafetyCodeScreen } from "./SafetyCodeScreen";
 
 afterEach(cleanup);
@@ -49,4 +51,30 @@ it("shows one tile per digit in two groups of three, hidden from readers", () =>
   expect(second.contains(screen.getByTestId("safety-code-separator"))).toBe(
     true,
   );
+});
+
+function colorOf(element: HTMLElement) {
+  const probe = document.createElement("div");
+  probe.style.backgroundColor = colors.border;
+  const expected = probe.style.backgroundColor;
+  return { actual: element.style.backgroundColor, expected };
+}
+
+it("draws the separator in the border colour", () => {
+  show("012345");
+  const { actual, expected } = colorOf(
+    screen.getByTestId("safety-code-separator"),
+  );
+  expect(actual).toBe(expected);
+  expect(actual).not.toBe("");
+});
+
+it("keeps the same-code button primary and the different button secondary", () => {
+  show("012345");
+  const same = screen.getByRole("button", { name: t("pairing.safety.same") });
+  const different = screen.getByRole("button", {
+    name: t("pairing.safety.different"),
+  });
+  expect(same.style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  expect(different.style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
 });
