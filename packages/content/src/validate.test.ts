@@ -4,6 +4,7 @@ import { DETAIL_TOPICS } from "./types.js";
 import {
   validateDetailedTemplateFile,
   validateEngineRuleFile,
+  validateExpectationFile,
   validateHintTemplateFile,
   validatePhaseFile,
 } from "./validate.js";
@@ -247,11 +248,51 @@ describe("tier and topic", () => {
   });
 });
 
+describe("expectations", () => {
+  const bare = {
+    id: "e1",
+    phase: "luteal",
+    kind: "may",
+    text,
+    review: "unreviewed",
+  };
+  const may = { ...bare, frequency: "often" };
+  const check = (entry: object) =>
+    errorsOf(validateExpectationFile("e.json", file([entry])))
+      .map((e) => e.message)
+      .join("\n");
+
+  it("accepts valid entries", () => {
+    const helps = { ...bare, kind: "helps" };
+    const doctor = { ...helps, id: "e2", phase: "any", kind: "doctor" };
+    expect(check(may)).toBe("");
+    expect(check(helps)).toBe("");
+    expect(check(doctor)).toBe("");
+  });
+
+  it("requires frequency for may only", () => {
+    expect(check(bare)).toContain('missing field "frequency"');
+    expect(check({ ...may, frequency: "sometimes" })).toContain(
+      "unknown frequency",
+    );
+    expect(check({ ...may, kind: "helps" })).toContain(
+      'field "frequency" is allowed only',
+    );
+  });
+
+  it('allows phase "any" for doctor only', () => {
+    expect(check({ ...may, phase: "any" })).toContain('phase "any"');
+    expect(check({ ...may, phase: "x" })).toContain("unknown phase");
+    expect(check({ ...may, kind: "x" })).toContain("unknown kind");
+  });
+});
+
 describe("loadLibrary", () => {
   const valid = {
     "content/phases.json": file([phase]),
     "content/hint-templates.json": file([template]),
     "content/engine-rules.json": file([rule]),
+    "content/symptom-expectations.json": file([]),
     ...Object.fromEntries(
       DETAIL_TOPICS.map((topic) => [detailedFileName(topic), file([])]),
     ),

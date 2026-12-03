@@ -1,5 +1,7 @@
 import {
   DETAIL_TOPICS,
+  EXPECTATION_KINDS,
+  FREQUENCIES,
   GRAMMATICAL_FORMS,
   HINT_CATEGORIES,
   PHASES,
@@ -8,6 +10,7 @@ import {
   type DetailTopic,
   type EngineRule,
   type HintTemplate,
+  type SymptomExpectation,
   type PhaseDescription,
   type ValidationError,
   type ValidationResult,
@@ -168,6 +171,26 @@ export function validateDetailedTemplateFile(
     },
     "id",
   );
+}
+
+function checkExpectation(raw: Obj, fail: Fail): void {
+  checkId(raw, fail);
+  checkOneOf(raw, "phase", [...PHASES, "any"], fail);
+  checkOneOf(raw, "kind", EXPECTATION_KINDS, fail);
+  checkText(raw, fail);
+  checkOneOf(raw, "review", REVIEW_STATUSES, fail);
+  if (raw["kind"] === "may") checkOneOf(raw, "frequency", FREQUENCIES, fail);
+  else if ("frequency" in raw)
+    fail(`field "frequency" is allowed only for kind "may"`);
+  if (raw["phase"] === "any" && raw["kind"] !== "doctor")
+    fail(`phase "any" is allowed only for kind "doctor"`);
+}
+
+export function validateExpectationFile(
+  file: string,
+  data: unknown,
+): ValidationResult<SymptomExpectation> {
+  return validateFile(file, data, checkExpectation, "id");
 }
 
 function checkCategories(raw: Obj, fail: Fail): void {

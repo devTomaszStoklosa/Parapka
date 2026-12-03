@@ -1,4 +1,5 @@
 import {
+  MAX_HINT_LENGTH,
   findPhrases,
   removeAllowedMessages,
   type ForbiddenLists,
@@ -52,6 +53,35 @@ export function checkHintText(
     !lists.noPressure.some((clause) => lower.includes(clause.toLowerCase()))
   )
     hits.push({ kind: "no-clause", found: "no note without pressure" });
+  return hits;
+}
+
+/**
+ * Checks one text of a symptom expectation: medical phrases, sexual words,
+ * certainty and length. The `revealing` list does not apply, because the
+ * descriptions speak about phases and menstruation.
+ */
+export function checkExpectationText(
+  text: string,
+  lists: ForbiddenLists,
+): Hit[] {
+  const hits: Hit[] = [];
+  const add = (kind: ViolationKind, phrases: string[]): void => {
+    for (const found of phrases) hits.push({ kind, found });
+  };
+  add(
+    "medical",
+    findPhrases(
+      removeAllowedMessages(text, lists.allowedMessages),
+      lists.medical,
+    ),
+  );
+  add("sexual", findPhrases(text, lists.sexual));
+  add("certainty", findPhrases(text, lists.certainty));
+  if (text.length > MAX_HINT_LENGTH)
+    add("length", [
+      `${String(text.length)} characters, limit ${String(MAX_HINT_LENGTH)}`,
+    ]);
   return hits;
 }
 

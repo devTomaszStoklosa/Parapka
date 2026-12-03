@@ -7,6 +7,7 @@ import detailedEnergyLow from "../../../../content/hint-templates-detailed-energ
 import detailedSleep from "../../../../content/hint-templates-detailed-sleep.json";
 import detailedMoodSensitivity from "../../../../content/hint-templates-detailed-mood-sensitivity.json";
 import detailedIntimacy from "../../../../content/hint-templates-detailed-intimacy.json";
+import expectations from "../../../../content/symptom-expectations.json";
 import hintTemplates from "../../../../content/hint-templates.json";
 import phases from "../../../../content/phases.json";
 
@@ -15,6 +16,7 @@ export const CONTENT_FILES: Record<string, unknown> = {
   "phases.json": phases,
   "hint-templates.json": hintTemplates,
   "engine-rules.json": engineRules,
+  "symptom-expectations.json": expectations,
   "hint-templates-detailed-body-tenderness.json": detailedBodyTenderness,
   "hint-templates-detailed-cramps.json": detailedCramps,
   "hint-templates-detailed-energy-low.json": detailedEnergyLow,

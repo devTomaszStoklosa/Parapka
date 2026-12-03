@@ -35,6 +35,12 @@ export type GrammaticalForm = (typeof GRAMMATICAL_FORMS)[number];
 export const REVIEW_STATUSES = ["unreviewed", "reviewed"] as const;
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 
+export const FREQUENCIES = ["often", "some", "rare"] as const;
+export type Frequency = (typeof FREQUENCIES)[number];
+
+export const EXPECTATION_KINDS = ["may", "helps", "doctor"] as const;
+export type ExpectationKind = (typeof EXPECTATION_KINDS)[number];
+
 export type FormTexts = Record<GrammaticalForm, string>;
 
 export interface PhaseDescription {
@@ -51,6 +57,17 @@ export interface HintTemplate {
   /** Absent means `basic`. */
   tier?: HintTier;
   topic?: DetailTopic;
+}
+
+export interface SymptomExpectation {
+  id: string;
+  /** `any` only for `doctor` entries. */
+  phase: Phase | "any";
+  kind: ExpectationKind;
+  /** Required for `may`, forbidden for the other kinds. */
+  frequency?: Frequency;
+  text: FormTexts;
+  review: ReviewStatus;
 }
 
 export interface EngineRule {

@@ -91,9 +91,9 @@
       "tier": "detailed",
       "topic": "mood_sensitivity",
       "text": {
-        "feminine": "Emocje mogą być dziś bliżej powierzchni. Nie spiesz z pocieszaniem, bądź w pobliżu.",
-        "masculine": "Emocje mogą być dziś bliżej powierzchni. Nie spiesz z pocieszaniem, bądź w pobliżu.",
-        "neutral": "Emocje mogą być dziś bliżej powierzchni. Nie spiesz z pocieszaniem, bądź w pobliżu."
+        "feminine": "Emocje mogą być dziś bliżej powierzchni. Nie spiesz się z pocieszaniem, bądź w pobliżu.",
+        "masculine": "Emocje mogą być dziś bliżej powierzchni. Nie spiesz się z pocieszaniem, bądź w pobliżu.",
+        "neutral": "Emocje mogą być dziś bliżej powierzchni. Nie spiesz się z pocieszaniem, bądź w pobliżu."
       },
       "review": "unreviewed"
     }

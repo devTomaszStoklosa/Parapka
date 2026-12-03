@@ -55,6 +55,7 @@ function library(hint: unknown, phase = "Spokojny dzień."): ContentLibrary {
     },
     detailedTemplates: { contentVersion: 1, entries: [] },
     engineRules: { contentVersion: 1, entries: [] },
+    expectations: { contentVersion: 1, entries: [] },
   };
 }
 
