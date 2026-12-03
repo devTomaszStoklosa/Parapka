@@ -18,7 +18,7 @@
 
 **Osoby, których dotyczy przetwarzanie:** użytkownicy w parach (osoba z cyklem i jej partner). Dane partnera na telefonie to wyłącznie to, co partner zgodził się udostępnić (inwentarz §1.1, kolumna „Wspólne”).
 
-**Przepływ.** Dane cyklu zostają na telefonie osoby z cyklem. Do partnera trafia tylko wskazówka (tekst, kategoria, dzień, status) jako zaszyfrowana koperta przez relay (inwentarz §1.4, kolumna „Sync”). Relay przekazuje koperty, nie odszyfrowuje ich (inwentarz §2).
+**Przepływ.** Dane cyklu zostają na telefonie osoby z cyklem. Do partnera trafia tylko wskazówka (tekst, kategoria, dzień, status; w serii #390 także poziom wskazówki `tier`) jako zaszyfrowana koperta przez relay (inwentarz §1.4, kolumna „Sync”). Relay przekazuje koperty, nie odszyfrowuje ich (inwentarz §2).
 
 **Hosting:** Oracle Cloud Always Free, region Frankfurt (`docs/deploy-oracle.md`, sekcja 1). Wybór dostawcy i regionu UE jest decyzją N-1 (`plan.md` §6), otwartą przed udostępnieniem poza pierwszą parę testową.
 
@@ -27,7 +27,7 @@
 | Pytanie | Stan techniczny | Odnośnik |
 |---|---|---|
 | Czy relay jest potrzebny? | Dwa telefony nie mają wspólnego serwera; relay przekazuje zaszyfrowane koperty także wtedy, gdy partner jest offline (okno do 30 dni). | spec §7.1, NFR-SYNC-02; inwentarz §2 |
-| Czy dane cyklu muszą opuszczać telefon? | Nie. Wychodzi tylko wskazówka: tekst, kategoria, dzień i status — bez fazy, dat miesiączki, objawów i wartości z wpisów. | FR-CYC-09; `apps/mobile/src/cycle/hint-codec.ts`; inwentarz §1.4 |
+| Czy dane cyklu muszą opuszczać telefon? | Nie. Wychodzi tylko wskazówka: tekst, kategoria, dzień i status — bez fazy, dat miesiączki i wartości z wpisów. Planowany tekst szczegółowy (seria #390, za osobną zgodą) może nazwać objaw lub temat, a partner widzi poziom wskazówki (`tier`), nie temat. Wzorce osoby, wpisy i tematy zostają na telefonie. | FR-CYC-09; `apps/mobile/src/cycle/hint-codec.ts`; inwentarz §1.4 |
 | Czy relay musi znać treść i tożsamość? | Nie. Zna losowe identyfikatory, klucze publiczne, szyfrogramy, rozmiar, czas i tokeny push. | NFR-PRV-03; inwentarz §2 |
 | Czy potrzebne są analityka i śledzenie? | Nie ma ich. Brak SDK reklamowych, analitycznych i zewnętrznego zgłaszania awarii; brak lokalizacji, statusu „online” i potwierdzeń odczytu. | NFR-PRV-04, FR-SEC-03; inwentarz §5 |
 | Czy dane są przechowywane dłużej niż trzeba? | Koperty do potwierdzenia, najwyżej 30 dni; zamknięta skrzynka najwyżej 30 dni; dane techniczne najwyżej 14 dni (z wyjątkami w §6). | NFR-SYNC-02, NFR-PRV-05; inwentarz §2 |
@@ -50,6 +50,9 @@ Skala wpływu i prawdopodobieństwa: `[DO UZUPEŁNIENIA]` przez właściciela i 
 | D-7 | Powiadomienie na ekranie blokady zdradza treść lub fakt używania aplikacji | powiadomienia tworzy telefon lokalnie (inwentarz §1.5) | S-6 |
 | D-8 | Dane partnera zostają na telefonie po rozłączeniu | usunięcie u partnera działa tylko jako polecenie, gdy telefon jest osiągalny (FR-PAIR-07) | S-7 |
 | D-9 | Wyciek kopii zapasowej relaya lub kopii pobranej poza serwer | `deploy/backup.sh` trzyma 14 kopii; kopie poza serwerem trzeba objąć usuwaniem (inwentarz §4) | S-3 |
+| D-10 | Presja i kontrola związana z tematem bliskości (`intimacy`): wskazówka odebrana jako nacisk albo użyta do wymuszenia | planowane w serii #390; tekst może nazwać bliskość (FR-CYC-10) | S-11 |
+| D-11 | Treści bez przeglądu specjalistów mylone z poradą medyczną | przeglądu nie będzie (decyzja właściciela z 2026-11-25; spec §8, R-8, R-10) | S-11 |
+| D-12 | Większe ryzyko odgadnięcia fazy (D-3) przy tekstach szczegółowych, bez limitu częstości, i przy widocznym dla partnera poziomie wskazówki (`tier`) | decyzje właściciela z 2026-11-26 (spec §11, R-1); ryzyko zaakceptowane | S-11 |
 
 ## 4. Istniejące środki
 
@@ -67,6 +70,7 @@ Wszystkie ścieżki są względem korzenia repozytorium i istnieją na `main`.
 | S-8 | Raport do badań liczony lokalnie, wychodzi tylko po kliknięciu udostępnienia | spec §10 | `apps/mobile/src/research/ResearchReport.tsx` | `apps/mobile/src/research/ResearchReport.test.tsx` | §1.6 |
 | S-9 | Brak analityki i zewnętrznego zgłaszania awarii; zależności nie zawierają takich pakietów (`apps/mobile/package.json`, `services/relay/package.json`) | NFR-PRV-04 | `apps/mobile/package.json`, `services/relay/package.json` | brak testu; kontrola przeglądem zależności | §5 |
 | S-10 | Brak pól lokalizacji, statusu obecności i potwierdzeń odczytu w modelu danych i API relaya | FR-SEC-03 | `services/relay/migrations/*.sql` | brak testu; kontrola przeglądem schematu | §5 |
+| S-11 | **Planowane w serii #390, jeszcze nie w kodzie:** osobna zgoda `CYCLE_DETAIL` i temat po temacie, podgląd z informacją o poziomie widocznym dla partnera, `intimacy` wyłączone domyślnie i tłumione przy ochocie ≤ 2, nota bez presji, etykieta „Treści orientacyjne, nie porada medyczna”, wycofanie po temacie i po poziomie, pauza; bez limitu częstości dla poziomu szczegółowego | FR-CYC-10, FR-CYC-16 do FR-CYC-19, FR-CYC-22 | do powstania w kolejnych issues serii | do powstania | §1.4 (podsekcja „Planowane”) |
 
 Wersja web (tylko do testów): klucze w IndexedDB bez sprzętowej ochrony (`apps/mobile/src/platform/indexeddb-key-store.ts`, test `indexeddb-key-store.test.ts`). Szyfrowana baza SQLCipher, Keychain/Keystore i wyłączone kopie systemowe są w M9 (NFR-PRV-01, NFR-PRV-02) i przed udostępnieniem poza pierwszą parę testową wymagają potwierdzenia (`docs/release-checklist.md`, uwagi).
 
@@ -92,6 +96,9 @@ Wersja web (tylko do testów): klucze w IndexedDB bez sprzętowej ochrony (`apps
 | RS-7 | Kolekcja `activity-log` nie jest ujęta w eksporcie; zakres pól do opisania | stan na `main` | inwentarz §1.6 |
 | RS-8 | PIN 6-cyfrowy może zostać odgadnięty przez kogoś z dostępem do odblokowanego telefonu i dużą liczbą prób | ostatni krok opóźnienia (5 min) powtarza się bez limitu łącznej liczby prób (`lock-state.ts`) | FR-SEC-01 |
 | RS-9 | W wersji web klucze są w IndexedDB bez sprzętowej ochrony | wersja tylko do testów, nie dla prawdziwych par | `plan.md`; inwentarz §1 |
+| RS-10 | Partner widzi poziom wskazówki (`tier`), więc może wnioskować, że osoba włączyła szczegółowe wskazówki; bez limitu częstości wzór wskazówek szczegółowych może coś zdradzać | świadoma decyzja właściciela z 2026-11-26; opisana na ekranie zgody | spec §11, R-1 |
+| RS-11 | Wskazówka o bliskości może zostać odebrana jako presja mimo noty i tłumienia | treść jest odbierana subiektywnie | spec §11, R-9 |
+| RS-12 | Treści orientacyjne mogą być potraktowane jak porada medyczna mimo etykiety | brak przeglądu specjalistów | spec §11, R-8, R-10 |
 
 ## 7. Otwarte punkty dla prawnika i właściciela
 
@@ -106,3 +113,4 @@ Wersja web (tylko do testów): klucze w IndexedDB bez sprzętowej ochrony (`apps
 | O-7 | Skala wpływu i prawdopodobieństwa ryzyk z §3; wnioski końcowe DPIA | właściciel, prawnik | §3 |
 | O-8 | Administrator, kontakt, inspektor ochrony danych (jeśli wymagany) | właściciel | `docs/privacy-policy.md`, §1 i §8 |
 | O-9 | Spójność z polityką prywatności i rejestrem czynności po ich uzupełnieniu | właściciel | `docs/privacy-policy.md`, `docs/records-of-processing.md` |
+| O-10 | Ocena zgody art. 9 na szczegółowe wskazówki (w tym `intimacy` i widoczny poziom wskazówki), ryzyk D-10 do D-12 oraz sformułowania etykiety i zapisu o braku przeglądu specjalistów; akceptacja ryzyka szczątkowego RS-10 do RS-12 | prawnik, właściciel | spec §9, §11; `docs/release-checklist.md`, poz. 1 i 9 |

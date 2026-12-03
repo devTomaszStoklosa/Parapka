@@ -22,6 +22,7 @@ Twoje dane leżą w lokalnej bazie na telefonie (inwentarz §1; `apps/mobile/src
 
 - **Dane cyklu** (`cycle-settings`, `period-logs`, `wellbeing-entries`) nie opuszczają telefonu (inwentarz §1.4). To dane o zdrowiu (RODO art. 9).
 - **Do partnera trafia tylko gotowa wskazówka**: jej tekst, kategoria, dzień i status (`apps/mobile/src/cycle/hint-codec.ts`, typ `SentHint`). Nie wysyłamy fazy cyklu, szablonu wskazówki ani dat miesiączki (inwentarz §1.4, kolekcja `cycle-hints`).
+- **Szczegółowe wskazówki (planowane w serii #390, jeszcze nie w aplikacji).** Za Twoją osobną zgodą wskazówka może nazwać objaw lub temat, także bliskość. Partner widzi wtedy, czy wskazówka jest podstawowa, czy szczegółowa (dodatkowe pole poziomu w zaszyfrowanej treści), ale nadal nie wysyłamy mu fazy, tematu ani dat. Wzorce, które aplikacja wylicza z Twoich wpisów, zostają na telefonie.
 - **Reakcja na wskazówkę** zostaje na Twoim telefonie (`apps/mobile/src/cycle/hint-reaction-repository.ts`; inwentarz §1.4, `hint-reactions`).
 - **Klucze** szyfrujące leżą w osobnym magazynie kluczy na telefonie, nie są synchronizowane ani eksportowane (inwentarz §1, „Magazyn kluczy”).
 - **Raport do badań** liczymy lokalnie; to same liczby (`apps/mobile/src/research/`, inwentarz §1.6). Nic z niego nie wychodzi z telefonu, dopóki sama/sam nie klikniesz „udostępnij”.
@@ -53,7 +54,12 @@ Relay nie zna imion, e-maili ani numerów telefonu (inwentarz §2; NFR-PRV-03). 
 ## 3. Cel i podstawa
 
 - **Dane cyklu** (zdrowie, RODO art. 9): przetwarzamy na podstawie Twojej wyraźnej zgody (art. 9 ust. 2 lit. a), zbieranej na ekranie zgody z zapisem daty i wersji tekstu (`apps/mobile/src/consent/consent-repository.ts`, FR-PAIR-03; `docs/release-checklist.md`, poz. 1). Na relayu dane cyklu są wyłącznie w zaszyfrowanych kopertach i w postaci gotowej wskazówki. Podstawa prawna: do weryfikacji z prawnikiem.
+- **Szczegółowe wskazówki** (planowane w serii #390): osobna, wyraźna zgoda z art. 9 ust. 2 lit. a, udzielana temat po temacie, z podglądem dokładnych tekstów i informacją, że partner zobaczy poziom wskazówki. Domyślnie wyłączone. Podstawa prawna i forma zgody: do weryfikacji z prawnikiem.
 - **Dane techniczne relaya** (identyfikatory, koperty, logi): dostarczanie wiadomości między Tobą a partnerem i bezpieczeństwo działania. Podstawa prawna: `[DO UZUPEŁNIENIA]` (do weryfikacji z prawnikiem).
+
+## Treści orientacyjne
+
+Opisy faz, oczekiwane objawy i szczegółowe wskazówki mają charakter informacyjny. Nie przechodzą przeglądu specjalistów i nie są poradą medyczną; aplikacja nie stawia diagnoz. W aplikacji oznacza je etykieta „Treści orientacyjne, nie porada medyczna” (planowana w serii #390). Sformułowanie zapisu i etykiety: do weryfikacji z prawnikiem.
 
 ## 4. Odbiorcy
 
@@ -67,7 +73,7 @@ W aplikacji nie ma SDK reklamowych ani analitycznych ani zewnętrznego zgłaszan
 
 ## 6. Powiadomienia
 
-Powiadomienia są lokalne. Tryb dyskretny jest domyślnie włączony: poza aplikacją widać tylko „Parapka” / „masz nowe przypomnienie” (`apps/mobile/src/notifications/delivery.ts`, `notification-settings.ts`; FR-NOT-04). Godziny ciszy domyślnie: 22:00–07:00 (`apps/mobile/src/notifications/quiet-hours.ts`).
+Powiadomienia są lokalne. Tryb dyskretny jest domyślnie włączony: poza aplikacją widać tylko „Parapka” / „masz nowe przypomnienie” (`apps/mobile/src/notifications/delivery.ts`, `notification-settings.ts`; FR-NOT-04). Godziny ciszy domyślnie: 22:00–07:00 (`apps/mobile/src/notifications/quiet-hours.ts`). Planowana w serii #390 zapowiedź najbliższych dni dla osoby z cyklem jest domyślnie włączona, w trybie dyskretnym ma ten sam tekst („Parapka: masz nowe przypomnienie”) i można ją wyłączyć (FR-NOT-05).
 
 ## 7. Twoje prawa i jak z nich skorzystać w aplikacji
 
@@ -94,3 +100,4 @@ Powiadomienia są lokalne. Tryb dyskretny jest domyślnie włączony: poza aplik
 - Zakres pól `activity-log` i jego brak w eksporcie (inwentarz §1.6).
 - Push (APNs, FCM), SQLCipher i Keychain/Keystore: M9.
 - Umowa powierzenia z Oracle (inwentarz §4).
+- Ocena prawna zgody na szczegółowe wskazówki (w tym widoczny dla partnera poziom wskazówki) oraz sformułowania etykiety „Treści orientacyjne, nie porada medyczna” i zapisu o braku przeglądu specjalistów.

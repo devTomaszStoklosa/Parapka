@@ -67,6 +67,16 @@ Oznaczenia: „wspólne” to dane widoczne dla obojga partnerów; „sync” to
 | `hint-reactions` | własne reakcje na wskazówki | nie | nie (tylko na tym telefonie, bez obsługi synchronizacji; `apps/mobile/src/cycle/hint-reaction-repository.ts`, ZP-2) | usunięciu danych | tak |
 | `hint-withdrawal` | stan wycofania wskazówek | nie | nie | usunięciu danych | nie (stan techniczny) |
 
+#### Planowane (seria #390, jeszcze nie w kodzie)
+
+Opis zmian z `spec.md` (FR-CYC-16 do FR-CYC-22). Sekcję trzeba zamienić w fakty po wdrożeniu kolejnych issues.
+
+- `cycle-settings`: nowe pola `detailTopics` (włączone tematy szczegółowych wskazówek) i `hormonalContext` (przełącznik z FR-CYC-18); nadal tylko lokalnie.
+- `consent`: nowy klucz `CYCLE_DETAIL` (zgoda lokalna, nie osobna encja synchronizacji).
+- `cycle-hints`: lokalne pole tematu wskazówki; temat, `templateId` i `contentVersion` nie idą do partnera.
+- `hint-withdrawal`: polecenie wycofania po identyfikatorach wskazówek (jeden temat) i po `tier` (cały poziom szczegółowy).
+- Kabel: jedno nowe pole `tier` (`basic` albo `detailed`) w zmianie `Hint`, zawsze obecne; brak pola u starszego nadawcy oznacza `basic`. Na kablu idą więc `forDate`, `text`, `category`, `status`, `tier`. Protokół i relay bez zmian.
+
 ### 1.5 Powiadomienia i stan synchronizacji
 
 | Kolekcja | Co zawiera | Wspólne | Sync | Usuwane przy | W eksporcie |
