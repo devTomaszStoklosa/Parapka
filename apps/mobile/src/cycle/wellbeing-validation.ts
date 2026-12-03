@@ -8,6 +8,9 @@ export const WELLBEING_TAGS = [
   "bloating",
   "sleep",
   "irritability",
+  "breast_tenderness",
+  "acne",
+  "cravings",
 ] as const;
 
 export type WellbeingTag = (typeof WELLBEING_TAGS)[number];
