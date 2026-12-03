@@ -110,6 +110,29 @@ describe("candidates", () => {
   });
 });
 
+describe("tier", () => {
+  it("takes the tier of the stored hint into the candidate", async () => {
+    const s = await setup();
+    await s.begin();
+    const current = await s.hints.forDate(TODAY);
+    expect((await s.choice.candidates(TODAY))[0]).toMatchObject({
+      tier: "basic",
+    });
+    await s.hints.replace({
+      templateId: current?.templateId ?? "",
+      contentVersion: 1,
+      category: "relief",
+      date: TODAY,
+      text: "Szczegółowa",
+      tier: "detailed",
+    });
+    expect((await s.choice.candidates(TODAY))[0]).toMatchObject({
+      text: "Szczegółowa",
+      tier: "detailed",
+    });
+  });
+});
+
 describe("choose", () => {
   it("replaces the hint of today in the same record and keeps it on refresh", async () => {
     const s = await setup();

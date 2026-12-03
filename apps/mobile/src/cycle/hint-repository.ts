@@ -82,6 +82,8 @@ export function currentHint(record: HintRecord): StoredHint {
     values[name] = field.value;
   }
   return {
+    // Records from before the tier hold only basic hints.
+    tier: "basic",
     ...values,
     ...record.pending.fields,
     ...record.local,
@@ -97,6 +99,7 @@ const fieldsOf = (hint: GeneratedHint): SentHint => ({
   text: hint.text,
   category: hint.category,
   status: "scheduled",
+  tier: hint.tier ?? "basic",
 });
 
 const emptyRecord = (id: string, shared: boolean): HintRecord => ({
@@ -147,7 +150,7 @@ async function resend(
   date: CalendarDate,
 ) {
   for (const { id, record } of await all()) {
-    const { forDate, text, category, status } = currentHint(record);
+    const { forDate, text, category, status, tier } = currentHint(record);
     if (forDate < date) {
       // A past hint stays on the phone but never leaves it as history.
       if (!record.shared) continue;
@@ -156,7 +159,7 @@ async function resend(
       continue;
     }
     record.shared = true;
-    record.pending.fields = { forDate, text, category, status };
+    record.pending.fields = { forDate, text, category, status, tier };
     await write(id, record);
   }
 }
@@ -210,12 +213,11 @@ async function withStatus(
 ) {
   const found = await access.find(date);
   if (!found) return false;
-  const { forDate, text, category, templateId, contentVersion } = currentHint(
-    found.record,
-  );
+  const { forDate, text, category, tier, templateId, contentVersion } =
+    currentHint(found.record);
   return change(
     access,
-    { forDate, text, category, status },
+    { forDate, text, category, status, tier },
     { templateId, contentVersion },
   );
 }

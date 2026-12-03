@@ -86,6 +86,8 @@ export interface GeneratedHint {
   category: HintCategory;
   date: CalendarDate;
   text: string;
+  /** Always set by the engine; a missing one counts as basic. */
+  tier?: HintTier;
   /** Stays on the phone: lets it withdraw the hints of a topic. */
   topic?: DetailTopic;
 }
@@ -242,6 +244,7 @@ function pickHint(
         category,
         date,
         text: template.text[input.form],
+        tier: template.tier ?? "basic",
         ...(template.tier === "detailed" && { topic: template.topic }),
       };
     }

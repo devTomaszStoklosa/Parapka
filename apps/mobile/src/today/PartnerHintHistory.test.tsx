@@ -20,6 +20,7 @@ const past = (
     text: `Tekst ${id}`,
     category: "space",
     status: "scheduled",
+    tier: "basic",
   },
   reaction,
 });

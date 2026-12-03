@@ -1,4 +1,4 @@
-import type { CalendarDate, HintCategory } from "@parapka/domain";
+import type { CalendarDate, HintCategory, HintTier } from "@parapka/domain";
 import type { ContentChange } from "@parapka/protocol";
 import type { Change } from "@parapka/sync";
 
@@ -17,16 +17,18 @@ export const CATEGORIES: readonly HintCategory[] = [
 ];
 export const STATUSES = ["scheduled", "skipped", "replaced"] as const;
 export type HintStatus = (typeof STATUSES)[number];
+export const TIERS: readonly HintTier[] = ["basic", "detailed"];
 
 /**
  * The only fields of a hint that leave the phone (FR-CYC-09): the text, its
- * category, the day and the status. The template and the content version stay.
+ * category, the day, the status and the tier. The template and the content version stay.
  */
 export interface SentHint {
   readonly forDate: CalendarDate;
   readonly text: string;
   readonly category: HintCategory;
   readonly status: HintStatus;
+  readonly tier: HintTier;
 }
 
 export interface Pending {
@@ -34,7 +36,12 @@ export interface Pending {
   life: "delete" | "restore" | null;
 }
 
-const FIELDS = ["forDate", "text", "category", "status"];
+const REQUIRED = ["forDate", "text", "category", "status"];
+const FIELDS = [...REQUIRED, "tier"];
+
+/** A missing or unknown tier is basic: only basic hints existed before it. */
+const tierOf = (value: unknown): HintTier =>
+  isValidField("tier", value) ? (value as HintTier) : "basic";
 
 /** True when a value may be kept as the field. */
 export function isValidField(name: string, value: unknown): boolean {
@@ -49,19 +56,29 @@ export function isValidField(name: string, value: unknown): boolean {
       );
     case "category":
       return CATEGORIES.includes(value as HintCategory);
+    case "tier":
+      return TIERS.includes(value as HintTier);
     default:
       return name === "status" && STATUSES.includes(value as HintStatus);
   }
 }
 
-/** The values of the fields when all four are valid, else null. */
+/**
+ * The values of the fields when the four required ones are valid, else null;
+ * the tier is optional and normalized.
+ */
 export function validHint(values: Record<string, unknown>): SentHint | null {
-  return FIELDS.every((name) => isValidField(name, values[name]))
-    ? (Object.fromEntries(
-        FIELDS.map((name) => [name, values[name]]),
-      ) as unknown as SentHint)
+  return REQUIRED.every((name) => isValidField(name, values[name]))
+    ? ({
+        ...Object.fromEntries(REQUIRED.map((name) => [name, values[name]])),
+        tier: tierOf(values["tier"]),
+      } as unknown as SentHint)
     : null;
 }
+
+/** The value of a field of a sent hint; a record from before the tier is basic. */
+const valueOf = (fields: SentHint, name: string) =>
+  name === "tier" ? tierOf(fields.tier) : fields[name as keyof SentHint];
 
 export function stampPending(
   id: string,
@@ -73,7 +90,7 @@ export function stampPending(
     const stamped: Record<string, { value: unknown; hlc: string }> = {};
     for (const name of FIELDS) {
       stamped[name] = {
-        value: fields[name as keyof SentHint],
+        value: valueOf(fields, name),
         hlc: nextHlc(),
       };
     }
@@ -94,9 +111,7 @@ export function settle(pending: Pending, change: ContentChange): void {
     const sent = pending.fields;
     if (
       sent !== null &&
-      FIELDS.every(
-        (name) => sent[name as keyof SentHint] === change.fields[name]?.value,
-      )
+      FIELDS.every((name) => valueOf(sent, name) === change.fields[name]?.value)
     ) {
       pending.fields = null;
     }
@@ -108,8 +123,8 @@ export function settle(pending: Pending, change: ContentChange): void {
 export const toMerge = (change: ContentChange) => change as Change;
 
 /**
- * The change of the partner: only an upsert with all four valid fields; other
- * fields are dropped, so nothing else is ever saved.
+ * The change of the partner: only an upsert with the four required fields
+ * valid; other fields and an invalid tier are dropped, so nothing else is saved.
  */
 export function sanitize(change: ContentChange): Change | null {
   if (change.op !== "upsert") return null;
@@ -118,7 +133,10 @@ export function sanitize(change: ContentChange): Change | null {
   );
   if (validHint(values) === null) return null;
   const fields = Object.fromEntries(
-    Object.entries(change.fields).filter(([name]) => FIELDS.includes(name)),
+    Object.entries(change.fields).filter(
+      ([name, field]) =>
+        FIELDS.includes(name) && isValidField(name, field.value),
+    ),
   );
   return toMerge({ ...change, fields });
 }

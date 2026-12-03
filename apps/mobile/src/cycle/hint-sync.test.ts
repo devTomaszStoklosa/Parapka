@@ -105,7 +105,7 @@ const run = async (from: Phone, to: Phone) => {
   await to.device.engine.pull();
 };
 
-it("sends the four fields once and gives the partner the same hint", async () => {
+it("sends the five fields once and gives the partner the same hint", async () => {
   const { a, b, changesOf } = await pair();
   await a.hints.put(hint(DAY, "Pierwsza"));
   await run(a, b);
@@ -124,6 +124,7 @@ it("sends the four fields once and gives the partner the same hint", async () =>
     "forDate",
     "status",
     "text",
+    "tier",
   ]);
   expect(Object.values(fields).every(({ hlc }) => hlc.length > 0)).toBe(true);
   expect(await b.received.today()).toEqual({
@@ -132,6 +133,7 @@ it("sends the four fields once and gives the partner the same hint", async () =>
     text: "Pierwsza",
     category: "relief",
     status: "scheduled",
+    tier: "basic",
   });
   const stored = await b.device.database.get(RECEIVED, "device-a-h1");
   expect(stored).toMatchObject({ state: { entity: "Hint" } });

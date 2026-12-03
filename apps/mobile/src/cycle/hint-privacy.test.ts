@@ -110,7 +110,7 @@ async function receiver(
 }
 
 it(
-  "puts only the four fields of a hint on the wire and nothing of the cycle in the base of the partner",
+  "puts only the five fields of a hint on the wire and nothing of the cycle in the base of the partner",
   async () => {
     const { set, cycle } = await setupCycleDevice();
     await cycle.savePeriod({
@@ -168,10 +168,17 @@ it(
         "forDate",
         "status",
         "text",
+        "tier",
       ]);
     }
     for (const content of contents) {
       for (const word of FORBIDDEN) expect(content).not.toContain(word);
+      expect(content).not.toContain("detailed");
+    }
+    // The relay sees only the encrypted bodies, so no field name or value.
+    for (const body of set.postedBodies()) {
+      expect(body).not.toContain("tier");
+      expect(body).not.toContain("detailed");
     }
 
     const b = await receiver(set.sodium);
@@ -185,6 +192,7 @@ it(
       await Promise.all(COLLECTIONS.map((name) => b.database.list(name))),
     );
     for (const word of FORBIDDEN) expect(dump).not.toContain(word);
+    expect(dump).not.toContain("detailed");
   },
   SLOW,
 );

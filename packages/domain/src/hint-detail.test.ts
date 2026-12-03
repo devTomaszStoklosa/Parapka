@@ -244,6 +244,20 @@ describe("backward compatibility (criterion 1)", () => {
   });
 });
 
+describe("tier of the result", () => {
+  it("is detailed for a detailed template", () => {
+    const entries = [{ date: TODAY, tags: ["cramps"] }];
+    const [hint] = generateHints(input({ entries }));
+    expect(hint?.tier).toBe("detailed");
+  });
+
+  it("is basic for a template without tier", () => {
+    const [hint] = generateHints(input({ allowedTopics: undefined }));
+    expect(hint?.templateId).toBe("basic-relief");
+    expect(hint?.tier).toBe("basic");
+  });
+});
+
 describe("determinism and rotation (criterion 8)", () => {
   it("gives the same result for the same data", () => {
     expect(generateHints(input())).toEqual(generateHints(input()));

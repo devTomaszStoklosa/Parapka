@@ -100,14 +100,14 @@ const fieldsOf = (changes: ContentChange[]) =>
     change.op === "upsert" ? Object.keys(change.fields).sort() : [change.op],
   );
 
-const FOUR = [["category", "forDate", "status", "text"]];
+const FIVE = [["category", "forDate", "status", "text", "tier"]];
 
-it("sends a skip as the four fields and the partner sees no hint", async () => {
+it("sends a skip as the five fields and the partner sees no hint", async () => {
   const { choice, received, changes, sync } = await pair();
   expect(await received.today()).toMatchObject({ status: "scheduled" });
   await choice.skip(DAY);
   await sync();
-  expect(fieldsOf(changes())).toEqual(FOUR);
+  expect(fieldsOf(changes())).toEqual(FIVE);
   expect(await received.today()).toMatchObject({ status: "skipped" });
   await choice.restore(DAY);
   await sync();
@@ -120,7 +120,7 @@ it("sends a chosen hint without the template or the candidates", async () => {
   expect(await choice.choose(DAY, second?.templateId ?? "")).toBe(true);
   await sync();
   const sent = changes();
-  expect(fieldsOf(sent)).toEqual(FOUR);
+  expect(fieldsOf(sent)).toEqual(FIVE);
   expect(await received.today()).toMatchObject({
     text: second?.text,
     status: "scheduled",
