@@ -48,11 +48,17 @@ export async function expectChore(
   if (oldTitle !== fields.title) {
     await expect(page.getByText(oldTitle, { exact: true })).toHaveCount(0);
   }
-  await openChore(page, fields.title);
-  await expect(page.getByLabel("Tytuł", { exact: true })).toHaveValue(
-    fields.title,
-  );
-  await expect(
-    page.getByLabel("Notatka (opcjonalna)", { exact: true }),
-  ).toHaveValue(fields.note);
+  // The editor shows the chore as it was at opening, and a note that is still
+  // on its way reads empty: open it again, after a reload, until it arrives.
+  await expect(async () => {
+    await page.reload();
+    await openChore(page, fields.title);
+    await expect(page.getByLabel("Tytuł", { exact: true })).toHaveValue(
+      fields.title,
+      { timeout: 2_000 },
+    );
+    await expect(
+      page.getByLabel("Notatka (opcjonalna)", { exact: true }),
+    ).toHaveValue(fields.note, { timeout: 2_000 });
+  }).toPass({ timeout: 45_000, intervals: [500, 1_000, 2_000] });
 }
