@@ -27,8 +27,30 @@ async function next(page: Page, label = "Dalej") {
   await page.getByRole("button", { name: label, exact: true }).click();
 }
 
-/** Onboarding of an adult without a cycle and without a PIN. */
-export async function onboard(page: Page, name: string, form: Form) {
+/** The cycle question: no cycle, or a cycle of the default lengths. */
+async function answerCycle(page: Page, withCycle: boolean) {
+  if (!withCycle) {
+    await page.getByRole("radio", { name: "Nie", exact: true }).click();
+    await next(page);
+    return;
+  }
+  await page.getByRole("radio", { name: "Tak, mam cykl" }).click();
+  await next(page);
+  await page.getByRole("checkbox", { name: "Rozumiem" }).click();
+  await next(page);
+  await page
+    .getByRole("checkbox", { name: "Nie wiem, zostaw wartości domyślne" })
+    .click();
+  await next(page);
+}
+
+/** Onboarding of an adult without a PIN, with a cycle only when asked for. */
+export async function onboard(
+  page: Page,
+  name: string,
+  form: Form,
+  withCycle = false,
+) {
   await page.getByLabel("Imię", { exact: true }).fill(name);
   await next(page);
   await page.getByRole("radio", { name: FORM_LABELS[form] }).click();
@@ -40,12 +62,16 @@ export async function onboard(page: Page, name: string, form: Form) {
   await page.getByRole("radio", { name: "Nie", exact: true }).click();
   await next(page);
   await next(page);
-  await page.getByRole("radio", { name: "Nie", exact: true }).click();
-  await next(page);
+  await answerCycle(page, withCycle);
   await page.getByRole("button", { name: "Pomiń na razie" }).click();
   await next(page);
   await next(page, "Zaczynamy");
   await expect(page.getByRole("tab", { name: "Ustawienia" })).toBeVisible();
+}
+
+export interface UserOptions {
+  readonly viewport?: { width: number; height: number };
+  readonly withCycle?: boolean;
 }
 
 /** A person with their own browser context, so with their own IndexedDB. */
@@ -53,15 +79,18 @@ export async function newUser(
   browser: Browser,
   name: string,
   form: Form,
+  options: UserOptions = {},
 ): Promise<User> {
-  const context = await browser.newContext();
+  const context = await browser.newContext(
+    options.viewport ? { viewport: options.viewport } : {},
+  );
   await context.grantPermissions(
     ["clipboard-read", "clipboard-write", "notifications"],
     { origin: WEB_URL },
   );
   const page = await context.newPage();
   await page.goto(WEB_URL);
-  await onboard(page, name, form);
+  await onboard(page, name, form, options.withCycle);
   return { name, context, page };
 }
 
