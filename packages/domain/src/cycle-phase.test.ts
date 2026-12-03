@@ -73,8 +73,21 @@ describe("28-day cycle", () => {
       phase: "menstruation",
       isIrregular: false,
       confidence: "normal",
+      overdue: false,
       isEstimate: true,
     });
+  });
+
+  it("is overdue from the predicted period day on", () => {
+    const last = history[history.length - 1] as string;
+    const at = (days: number) =>
+      estimateCyclePhase({
+        date: addDays(last, days),
+        periodStarts: history,
+        today: TODAY,
+      }).overdue;
+    expect(at(28)).toBe(true);
+    expect(at(27)).toBe(false);
   });
 
   it("uses recorded period days instead of the forecast length", () => {

@@ -33,6 +33,8 @@ export interface CyclePhaseEstimate {
   phase: CyclePhase;
   isIrregular: boolean;
   confidence: "low" | "normal";
+  /** The predicted period day has come or passed, and no new one is recorded. */
+  overdue: boolean;
   /** The result is always an estimate (FR-CYC-02). */
   isEstimate: true;
 }
@@ -81,6 +83,7 @@ export function estimateCyclePhase(input: CyclePhaseInput): CyclePhaseEstimate {
     phase,
     isIrregular: deviation > IRREGULAR_DEVIATION_DAYS,
     confidence: unknown || forecast.confidence === "low" ? "low" : "normal",
+    overdue: !inCurrentCycle,
     isEstimate: true,
   };
 }

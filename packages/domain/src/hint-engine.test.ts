@@ -35,6 +35,7 @@ function estimate(
     phase,
     isIrregular: false,
     confidence: "normal",
+    overdue: false,
     isEstimate: true,
     ...extra,
   };
@@ -116,9 +117,9 @@ describe("input (criterion 1)", () => {
       }),
     );
     expect(result).toHaveLength(3);
+    const phases = ["menstruation", "follicular", "luteal"] as const;
     result.forEach((hint, i) => {
-      const phase = (["menstruation", "follicular", "luteal"] as const)[i];
-      expect(phaseCategories[phase as CyclePhase]).toContain(hint.category);
+      expect(phaseCategories[phases[i] as CyclePhase]).toContain(hint.category);
     });
   });
 
@@ -180,10 +181,7 @@ function expectLow(result: GeneratedHint[]): void {
 
 describe("low energy (criterion 3)", () => {
   it("FR-CYC-08: follicular phase and entry energy 1", () => {
-    const result = generateHints(
-      input({ entries: [{ date: TODAY, energy: 1 }] }),
-    );
-    expectLow(result);
+    expectLow(generateHints(input({ entries: [{ date: TODAY, energy: 1 }] })));
   });
 
   it("FR-CHK-08: check-in energy 1 on the following days", () => {
@@ -309,9 +307,9 @@ describe("uncertain forecast (criterion 7)", () => {
 
 describe("rule conditions", () => {
   const count = (when: Record<string, unknown>): number => {
-    const rule = { id: "r", when, categories: ["space"], priority: 1 };
+    const rules = [{ id: "r", when, categories: ["space"], priority: 1 }];
     const entries = [{ date: TODAY, energy: 4, mood: 2 }];
-    return generateHints(input({ rules: [rule as EngineRule], entries }))
+    return generateHints(input({ rules: rules as EngineRule[], entries }))
       .length;
   };
 
