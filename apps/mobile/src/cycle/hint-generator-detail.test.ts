@@ -1,6 +1,6 @@
 import type { ContentLibrary, DetailTopic } from "@parapka/content";
 import { createUuid7Generator } from "@parapka/domain";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createMemoryDatabase } from "../data/memory-database";
 import { createProfileRepository } from "../data/profile-repository";
@@ -128,11 +128,22 @@ describe("detailed hints of the generator", () => {
     const before = await s.stored();
     expect(before.every((hint) => hint.tier === "basic")).toBe(true);
     s.change(["cramps"]);
-    await s.generator.refresh();
+    await vi.waitFor(async () => {
+      expect((await s.stored())[2]?.tier).toBe("detailed");
+    });
     const after = await s.stored();
     stop();
     expect(after[0]).toEqual(before[0]);
-    expect(after).toHaveLength(3);
+    expect(after[1]?.tier).toBe("detailed");
+  });
+
+  it("has no frequency limit: three days in a row are detailed", async () => {
+    const s = await setup(["cramps"]);
+    await s.cycle.saveWellbeing(crampsEntry("2026-11-08"));
+    await s.generator.refresh();
+    const stored = await s.stored();
+    expect(stored).toHaveLength(3);
+    for (const hint of stored) expect(hint.tier).toBe("detailed");
   });
 
   it("offers only allowed topics as candidates and saves the chosen detailed one", async () => {
