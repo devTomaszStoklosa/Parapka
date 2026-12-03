@@ -2,6 +2,7 @@ import type { ContentLibrary } from "@parapka/content";
 import { generateHints, HINT_HISTORY_DAYS } from "@parapka/domain";
 
 import type { ProfileRepository } from "../data/profile-repository";
+import type { WithdrawalQueue } from "./hint-withdrawal";
 import type { CycleService } from "./cycle-service";
 import { buildHintInput, type HintInputDeps } from "./hint-input";
 import { addDays, type HintRepository } from "./hint-repository";
@@ -25,6 +26,8 @@ export interface HintGeneratorDeps extends HintInputDeps {
   hints: HintRepository;
   cycle: HintInputDeps["cycle"] & Pick<CycleService, "periods" | "today">;
   library: () => ContentLibrary | null;
+  /** Takes the sent hints of a topic that was turned off back from the partner. */
+  withdrawal?: WithdrawalQueue;
 }
 
 /** Runs the task one at a time; calls during a run ask for one more run. */
@@ -54,6 +57,10 @@ function serialized(task: () => Promise<void>): () => Promise<void> {
 export function createHintGenerator(deps: HintGeneratorDeps): HintGenerator {
   const { cycle, hints } = deps;
   const generate = async () => {
+    const allowed = await deps.detail.allowedTopics();
+    const dropped = await hints.dropTopics(allowed);
+    // An empty list is taken back as a whole tier, by the handler.
+    if (allowed.length > 0) await deps.withdrawal?.add(dropped);
     const profile = await deps.profiles.get();
     if (profile?.cycle !== "yes") return;
     const library = deps.library();

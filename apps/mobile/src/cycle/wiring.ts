@@ -28,6 +28,7 @@ import {
   createReceivedHintRepository,
   type ReceivedHintRepository,
 } from "./received-hint-repository";
+import { createWithdrawalQueue } from "./hint-withdrawal";
 import { createWellbeingRepository } from "./wellbeing-repository";
 
 interface Wired {
@@ -76,6 +77,7 @@ function build(platform: Platform): Wired {
   const { consent } = wireConsent(platform);
   const detail = createDetailSettings({ database, consent });
   const generatorDeps = {
+    withdrawal: createWithdrawalQueue(database),
     cycle: service,
     checkin,
     hints,

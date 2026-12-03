@@ -128,6 +128,60 @@ describe("forgetSent", () => {
   });
 });
 
+describe("forgetByIds and forgetByTier", () => {
+  const hlc = (n: number) => `${String(n).padStart(15, "0")}-00000-a`;
+  const at = (
+    id: string,
+    forDate: string,
+    n: number,
+    tier?: string,
+  ): ContentChange => {
+    const sent = change(id, forDate, tier);
+    if (sent.op !== "upsert") throw new Error("not an upsert");
+    const fields = Object.fromEntries(
+      Object.entries(sent.fields).map(([name, { value }]) => [
+        name,
+        { value, hlc: hlc(n) },
+      ]),
+    );
+    return { ...sent, fields };
+  };
+  const ids = async (database: ReturnType<typeof setup>["database"]) =>
+    (await database.list(RECEIVED)).map(({ id }) => id).sort();
+
+  it("removes the hints with the given ids and their reactions, and tells the listeners", async () => {
+    const { received, database } = setup();
+    await received.merge(at("a", "2026-11-13", 1));
+    await received.merge(at("b", "2026-11-14", 1));
+    await database.put(HINT_REACTIONS, "a", { reaction: "done" });
+    let told = 0;
+    received.subscribe(() => (told += 1));
+    await received.forgetByIds(["a", "unknown"], hlc(5));
+    expect(await ids(database)).toEqual(["b"]);
+    expect(await database.list(HINT_REACTIONS)).toEqual([]);
+    expect(told).toBe(1);
+  });
+
+  it("removes the detailed hints of every day and keeps the basic ones", async () => {
+    const { received, database } = setup();
+    await received.merge(at("old", "2026-11-12", 1, "detailed"));
+    await received.merge(at("today", "2026-11-14", 1, "detailed"));
+    await received.merge(at("basic", "2026-11-13", 1, "basic"));
+    await received.merge(at("legacy", "2026-11-11", 1));
+    await received.forgetByTier("detailed", hlc(5));
+    expect(await ids(database)).toEqual(["basic", "legacy"]);
+  });
+
+  it("keeps a hint whose text was replaced after the command", async () => {
+    const { received, database } = setup();
+    await received.merge(at("late", "2026-11-14", 9, "detailed"));
+    await received.merge(at("late2", "2026-11-14", 9));
+    await received.forgetByTier("detailed", hlc(5));
+    await received.forgetByIds(["late2"], hlc(5));
+    expect(await ids(database)).toEqual(["late", "late2"]);
+  });
+});
+
 describe("the reactions", () => {
   const reacted = async (database: ReturnType<typeof setup>["database"]) =>
     (await database.list(HINT_REACTIONS)).map(({ id }) => id).sort();

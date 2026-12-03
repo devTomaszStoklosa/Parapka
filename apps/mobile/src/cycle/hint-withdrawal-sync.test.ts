@@ -12,6 +12,10 @@ import { addDays, createHintRepository, HINTS } from "./hint-repository";
 import { createReceivedHintRepository } from "./received-hint-repository";
 import { createHintWithdrawalHandler } from "./hint-withdrawal";
 
+const noDetail = {
+  allowedTopics: () => Promise.resolve([]),
+  subscribe: () => () => undefined,
+};
 const DAY = "2026-11-14";
 
 const hint = (date: string, text: string): GeneratedHint => ({
@@ -46,6 +50,7 @@ function phone(device: Device) {
       pause: { isPaused: () => Promise.resolve(flags.paused) },
       hints,
       received,
+      detail: noDetail,
     }),
   );
   const hintHandler = createHintHandler({
