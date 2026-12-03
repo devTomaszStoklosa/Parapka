@@ -325,6 +325,7 @@ it("mounts the content afresh after the reset from the lock screen", async () =>
 
   setAppState("hidden");
   setAppState("visible");
+  // A local helper keeps the file within max-lines (300).
   const click = (name: string) =>
     fireEvent.click(screen.getByRole("button", { name }));
   click(t("lock.pin.forgot"));
