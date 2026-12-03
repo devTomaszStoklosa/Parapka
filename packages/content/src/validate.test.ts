@@ -246,6 +246,17 @@ describe("tier and topic", () => {
     );
     expect(bad[0]?.message).toContain("unknown topic");
   });
+
+  it("needs a known topic in a pattern rule", () => {
+    const pattern = { ...rule, when: { pattern: true } };
+    const check = (topic?: string) =>
+      validateEngineRuleFile("r.json", file([{ ...pattern, topic }])).ok;
+    expect([check(), check("mood"), check("sleep")]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
 });
 
 describe("expectations", () => {

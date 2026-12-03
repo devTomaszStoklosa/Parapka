@@ -283,11 +283,25 @@ describe("determinism and rotation (criterion 8)", () => {
 describe("rules of the content library (criterion 10)", () => {
   it("gives every rule with a topic protocol categories", () => {
     const topical = rulesFile.entries.filter((entry) => "topic" in entry);
-    expect(topical).toHaveLength(13);
+    expect(topical).toHaveLength(19);
     for (const entry of topical) {
       for (const category of entry.categories) {
         expect(CATEGORIES).toContain(category);
       }
     }
+  });
+
+  it("has six pattern rules of priority 12, one per topic, and the same content version", () => {
+    const rules = rulesFile.entries.filter(({ id }) =>
+      id.startsWith("detail-pattern-"),
+    );
+    expect(rules).toHaveLength(6);
+    for (const rule of rules) {
+      expect([rule.when, rule.priority]).toEqual([{ pattern: true }, 12]);
+    }
+    expect(
+      new Set(rules.map((rule) => (rule as { topic: string }).topic)),
+    ).toEqual(new Set(TOPICS));
+    expect(rulesFile.contentVersion).toBe(4);
   });
 });

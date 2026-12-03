@@ -222,7 +222,12 @@ export function validateEngineRuleFile(
       if (!("when" in raw)) fail(`missing field "when"`);
       else if (!isObject(raw["when"])) fail(`field "when" must be an object`);
       checkCategories(raw, fail);
-      if ("topic" in raw && !isOneOf(DETAIL_TOPICS, raw["topic"]))
+      const patternRule =
+        isObject(raw["when"]) && raw["when"]["pattern"] === true;
+      if (
+        ("topic" in raw || patternRule) &&
+        !isOneOf(DETAIL_TOPICS, raw["topic"])
+      )
         fail(
           `unknown topic ${JSON.stringify(raw["topic"])}, expected one of ${DETAIL_TOPICS.join(", ")}`,
         );
