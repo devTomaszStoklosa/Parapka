@@ -30,6 +30,6 @@ export const plCycleDetail = {
   beforePairing:
     "Szczegółowe wskazówki włączysz po połączeniu w parę i zgodzie na wskazówki dotyczące cyklu.",
   consentSentence:
-    "Szczegółowe wskazówki włączysz osobno, w ustawieniach cyklu. Zobaczysz tam dokładne teksty, zanim cokolwiek trafi do partnera.",
+    "Partner zobaczy co najwyżej gotowy tekst wskazówki, a nie daty, fazy ani Twoje wpisy.",
   failed: "Nie udało się. Spróbuj jeszcze raz.",
 };
