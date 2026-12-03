@@ -15,6 +15,11 @@ export const plNotifications = {
     title: "Chwila dla siebie",
     body: "Jak się dziś czujesz? Możesz zapisać krótką notatkę.",
   },
+  /** Names neither the cycle nor a symptom; the details are in the app. */
+  cycleHeadsUp: {
+    title: "Nowe przypomnienie",
+    body: "Zajrzyj do Parapki, żeby zobaczyć najbliższe dni.",
+  },
   /** The partner took over a thing; the verb follows the form of the partner (NFR-UX-05). */
   handoverTaken: {
     feminine: { title: "{name} przejęła: {title}" },
@@ -58,6 +63,7 @@ export const plNotifications = {
       checkin: "Przypomnienie o check-inie",
       "partner-hint": "Wskazówka na dziś",
       wellbeing: "Przypomnienie o wpisie samopoczucia",
+      "cycle-headsup": "Zapowiedź najbliższych dni",
       "handover-taken": "Partner przejmuje rzecz",
       "checkin-results": "Wyniki check-inu są gotowe",
       "pair-status": "Zmiana stanu pary",

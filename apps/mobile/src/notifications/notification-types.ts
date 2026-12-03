@@ -38,6 +38,13 @@ export const NOTIFICATION_TYPES = [
     description: "Reminder to note the well-being (cycle settings)",
   },
   {
+    id: "cycle-headsup",
+    defaultEnabled: true,
+    source: "cycle",
+    description:
+      "Heads-up about the coming days, for the person with the cycle",
+  },
+  {
     id: "handover-taken",
     defaultEnabled: true,
     source: "handover",

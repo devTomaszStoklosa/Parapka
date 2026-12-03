@@ -59,6 +59,7 @@ it("shows the states after the installation (FR-NOT-05)", async () => {
   expect(toggle(types.checkin).checked).toBe(true);
   expect(toggle(types["partner-hint"]).checked).toBe(true);
   expect(toggle(types.wellbeing).checked).toBe(false);
+  expect(toggle(types["cycle-headsup"]).checked).toBe(true);
   expect(toggle(types["handover-taken"]).checked).toBe(true);
   expect(toggle(types["checkin-results"]).checked).toBe(true);
   expect(toggle(types["pair-status"]).checked).toBe(true);
@@ -73,6 +74,9 @@ it("hides the wellbeing without the cycle panel and the hint without a pair", as
   await open();
   expect(screen.queryByRole("switch", { name: types.wellbeing })).toBeNull();
   expect(
+    screen.queryByRole("switch", { name: types["cycle-headsup"] }),
+  ).toBeNull();
+  expect(
     screen.queryByRole("switch", { name: types["partner-hint"] }),
   ).toBeNull();
   expect(
@@ -85,6 +89,7 @@ it.each([
   ["checkin"],
   ["partner-hint"],
   ["wellbeing"],
+  ["cycle-headsup"],
   ["handover-taken"],
   ["checkin-results"],
   ["pair-status"],
