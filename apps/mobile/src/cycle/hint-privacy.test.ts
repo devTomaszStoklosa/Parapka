@@ -1,31 +1,21 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import { wireCheckin } from "../checkin/wiring";
-import { createMemoryDatabase } from "../data/memory-database";
-import { createPairRepository } from "../pairing/pair-repository";
-import { createMemoryKeyStore } from "../platform/memory-key-store";
-import { createHandlerRegistry } from "../sync/handler-registry";
-import { createSyncEngine } from "../sync/sync-engine";
-import { createMemoryRelay } from "../sync/transport";
 import {
   CYCLE,
   isRun,
-  keys,
   SLOW,
   start,
   stoppers,
 } from "../sync/wiring-test-support";
 import {
+  COLLECTIONS,
   decryptedEnvelopes,
   privacyClock,
+  receiver,
   setupCycleDevice,
 } from "./cycle-test-support";
-import { createHintHandler } from "./hint-sync";
-import { createHintRepository, HINTS } from "./hint-repository";
-import {
-  createReceivedHintRepository,
-  RECEIVED,
-} from "./received-hint-repository";
+import { createHintRepository } from "./hint-repository";
 
 afterEach(() => {
   for (const stop of stoppers.splice(0)) stop();
@@ -53,62 +43,6 @@ const FORBIDDEN = [
   "phase",
   "startDate",
 ];
-const COLLECTIONS = [
-  RECEIVED,
-  HINTS,
-  "sync-state",
-  "sync-applied",
-  "sync-held",
-  "sync-errors",
-  "pair",
-  "partner-profile",
-];
-
-// B has no cycle: its engine takes the envelopes of A with a hint handler.
-async function receiver(
-  sodium: Parameters<typeof createSyncEngine>[0]["sodium"],
-) {
-  const database = createMemoryDatabase();
-  const pairs = createPairRepository(database, createMemoryKeyStore());
-  await pairs.savePending(
-    {
-      pairMailboxId: "mailbox-1",
-      deviceId: "me",
-      signingPublicKey: "s",
-      agreementPublicKey: "a",
-    },
-    { sendKey: keys.receiveKey, receiveKey: keys.sendKey },
-  );
-  await pairs.confirm();
-  const relay = createMemoryRelay();
-  const received = createReceivedHintRepository({
-    database,
-    today: () => "2026-11-14",
-  });
-  const registry = createHandlerRegistry();
-  registry.register(
-    createHintHandler({
-      hints: {
-        sync: {} as never,
-        subscribe: () => () => undefined,
-        resendFrom: () => Promise.resolve(),
-      },
-      received,
-      today: () => "2026-11-14",
-    }),
-  );
-  const engine = createSyncEngine({
-    database,
-    pairs,
-    identity: { deviceId: () => Promise.resolve("device-b") },
-    sodium,
-    clock: privacyClock,
-    transport: relay.connect("device-b"),
-    registry,
-  });
-  return { database, received, engine, partner: relay.connect("me") };
-}
-
 it(
   "puts only the five fields of a hint on the wire and nothing of the cycle in the base of the partner",
   async () => {

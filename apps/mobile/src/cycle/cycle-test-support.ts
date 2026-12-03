@@ -5,8 +5,20 @@ import { vi } from "vitest";
 
 import { defaultConsent } from "../consent/consent-model";
 import { createCycleSettingsRepository } from "../data/cycle-settings";
+import { createMemoryDatabase } from "../data/memory-database";
+import { createPairRepository } from "../pairing/pair-repository";
+import { createMemoryKeyStore } from "../platform/memory-key-store";
 import { base64Decode } from "../sync/base64";
+import { createHandlerRegistry } from "../sync/handler-registry";
+import { createSyncEngine } from "../sync/sync-engine";
+import { createMemoryRelay } from "../sync/transport";
 import { keys, profile, setup } from "../sync/wiring-test-support";
+import { HINTS } from "./hint-repository";
+import { createHintHandler } from "./hint-sync";
+import {
+  createReceivedHintRepository,
+  RECEIVED,
+} from "./received-hint-repository";
 import { wireCycle } from "./wiring";
 
 /**
@@ -60,4 +72,60 @@ export async function setupCycleDevice() {
     storage,
     cycle: wireCycle({ ...set.platform, clock: privacyClock }),
   };
+}
+
+export const COLLECTIONS = [
+  RECEIVED,
+  HINTS,
+  "sync-state",
+  "sync-applied",
+  "sync-held",
+  "sync-errors",
+  "pair",
+  "partner-profile",
+];
+
+// B has no cycle: its engine takes the envelopes of A with a hint handler.
+export async function receiver(
+  sodium: Parameters<typeof createSyncEngine>[0]["sodium"],
+) {
+  const database = createMemoryDatabase();
+  const pairs = createPairRepository(database, createMemoryKeyStore());
+  await pairs.savePending(
+    {
+      pairMailboxId: "mailbox-1",
+      deviceId: "me",
+      signingPublicKey: "s",
+      agreementPublicKey: "a",
+    },
+    { sendKey: keys.receiveKey, receiveKey: keys.sendKey },
+  );
+  await pairs.confirm();
+  const relay = createMemoryRelay();
+  const received = createReceivedHintRepository({
+    database,
+    today: () => "2026-11-14",
+  });
+  const registry = createHandlerRegistry();
+  registry.register(
+    createHintHandler({
+      hints: {
+        sync: {} as never,
+        subscribe: () => () => undefined,
+        resendFrom: () => Promise.resolve(),
+      },
+      received,
+      today: () => "2026-11-14",
+    }),
+  );
+  const engine = createSyncEngine({
+    database,
+    pairs,
+    identity: { deviceId: () => Promise.resolve("device-b") },
+    sodium,
+    clock: privacyClock,
+    transport: relay.connect("device-b"),
+    registry,
+  });
+  return { database, received, engine, partner: relay.connect("me") };
 }

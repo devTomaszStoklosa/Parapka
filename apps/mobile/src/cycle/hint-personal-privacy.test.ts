@@ -17,8 +17,10 @@ import { loadContent } from "./content";
 import { createCycleRepository } from "./cycle-repository";
 import { createCycleService, type CycleService } from "./cycle-service";
 import {
+  COLLECTIONS,
   decryptedEnvelopes,
   privacyClock,
+  receiver,
   setupCycleDevice,
 } from "./cycle-test-support";
 import { createHintChoice } from "./hint-choice";
@@ -141,6 +143,18 @@ describe("a hint made from a pattern", () => {
       for (const content of contents) {
         for (const word of FORBIDDEN) expect(content).not.toContain(word);
       }
+
+      const b = await receiver(set.sodium);
+      for (const body of set.postedBodies()) {
+        const { envelope } = JSON.parse(body) as { envelope: never };
+        await b.partner.send(envelope);
+      }
+      await b.engine.pull();
+      expect(await b.received.today()).not.toBeNull();
+      const dump = JSON.stringify(
+        await Promise.all(COLLECTIONS.map((name) => b.database.list(name))),
+      );
+      for (const word of FORBIDDEN) expect(dump).not.toContain(word);
     },
     SLOW,
   );
@@ -274,31 +288,12 @@ describe("personalData", () => {
     await cycle.saveWellbeing(wellbeing("2026-11-14", 2));
     const data = await cycle.personalData();
     expect(data.periodStarts).toEqual(starts);
+    const saved = { ...wellbeing("2026-03-02"), note: undefined };
+    delete saved.note;
     expect(data.entries).toEqual([
-      {
-        date: "2026-03-02",
-        energy: 3,
-        mood: 4,
-        tension: 2,
-        desire: 5,
-        tags: ["cramps"],
-      },
-      {
-        date: "2026-03-14",
-        energy: 3,
-        mood: 4,
-        tension: 2,
-        desire: 5,
-        tags: ["cramps"],
-      },
-      {
-        date: "2026-11-14",
-        energy: 2,
-        mood: 4,
-        tension: 2,
-        desire: 5,
-        tags: ["cramps"],
-      },
+      saved,
+      { ...saved, date: "2026-03-14" },
+      { ...saved, date: "2026-11-14", energy: 2 },
     ]);
     for (const entry of data.entries) expect(entry).not.toHaveProperty("note");
     expect((await cycle.wellbeingOn("2026-03-02"))?.note).toBe("note");
