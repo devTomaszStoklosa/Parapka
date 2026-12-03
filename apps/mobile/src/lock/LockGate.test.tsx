@@ -325,16 +325,16 @@ it("mounts the content afresh after the reset from the lock screen", async () =>
 
   setAppState("hidden");
   setAppState("visible");
-  fireEvent.click(screen.getByRole("button", { name: t("lock.pin.forgot") }));
-  fireEvent.click(
-    screen.getByRole("button", { name: t("lock.reset.continue") }),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: t("lock.reset.confirm") }),
-  );
+  const click = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name }));
+  click(t("lock.pin.forgot"));
+  click(t("lock.reset.continue"));
+  click(t("lock.reset.confirm"));
   expect(await screen.findByText("secret content 0")).toBeTruthy();
   expect(screen.queryByText("secret content 1")).toBeNull();
-  expect(mounts).toBe(2);
+  await waitFor(() => {
+    expect(mounts).toBe(2);
+  });
 });
 
 it("does not mount the content before the first unlock", async () => {
