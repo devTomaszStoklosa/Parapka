@@ -5,17 +5,16 @@ import {
   toDayNumber,
 } from "./cycle-forecast.js";
 import type { CyclePhaseEstimate } from "./cycle-phase.js";
-import {
-  type DetailTopic,
-  type HintTier,
-  isInPool,
-  isRuleAllowed,
-} from "./hint-detail.js";
+import { type DetailTopic, type HintTier, isInPool } from "./hint-detail.js";
+import { type PersonalInsight, isRuleUsable } from "./hint-personal.js";
 import {
   type DataPoint,
   type EngineRule,
+  hash,
   isDataRule,
+  isPatternRule,
   ruleMatches,
+  seeded,
 } from "./hint-rules.js";
 
 export type HintCategory =
@@ -77,6 +76,8 @@ export interface HintEngineInput {
   contentVersion: number;
   /** Missing means no detailed topic is allowed. */
   allowedTopics?: readonly DetailTopic[];
+  /** The person's patterns; missing means the calendar alone decides. */
+  personal?: PersonalInsight;
 }
 
 /** Contains nothing but these fields (FR-CYC-09). */
@@ -106,26 +107,6 @@ function byPriority(date: CalendarDate) {
     rule.topic === undefined ? 0 : hash(`${date}|${rule.id}`);
   return (a: EngineRule, b: EngineRule): number =>
     b.priority - a.priority || key(a) - key(b) || compareIds(a.id, b.id);
-}
-
-function hash(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  }
-  return h >>> 0;
-}
-
-/** A small deterministic generator (mulberry32). */
-function seeded(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 function shuffled<T>(items: readonly T[], random: () => number): T[] {
@@ -182,11 +163,12 @@ export function generateHints(input: HintEngineInput): GeneratedHint[] {
   const result: GeneratedHint[] = [];
   for (const [dayNumber, day] of days) {
     const date = fromDayNumber(dayNumber);
-    // Data rules go first whatever the priority (FR-CYC-08).
+    // Data rules go first whatever the priority (FR-CYC-08), then patterns.
     const sorted = [...input.rules].sort(byPriority(date));
     const ordered = [
       ...sorted.filter(isDataRule),
-      ...sorted.filter((rule) => !isDataRule(rule)),
+      ...sorted.filter(isPatternRule),
+      ...sorted.filter((rule) => !isDataRule(rule) && !isPatternRule(rule)),
     ];
     const blocked = new Set(
       used
@@ -225,7 +207,9 @@ function pickHint(
       estimate: day.estimate,
       points,
     };
-    if (!isRuleAllowed(rule, detail)) continue;
+    if (!isRuleUsable(rule, { ...detail, date, personal: input.personal })) {
+      continue;
+    }
     const random = seeded(hash(`${date}|${rule.id}`));
     for (const category of shuffled(rule.categories, random)) {
       const candidates = input.templates

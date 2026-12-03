@@ -62,6 +62,23 @@ describe("28-day cycle", () => {
     ]);
   });
 
+  it("counts the cycle day and the days to the next period", () => {
+    const last = "2026-03-26";
+    const at = (days: number) =>
+      estimateCyclePhase({
+        date: addDays(last, days),
+        periodStarts: history,
+        today: TODAY,
+      });
+    const pick = (days: number) => {
+      const { cycleDay, daysToNext, overdue } = at(days);
+      return { cycleDay, daysToNext, overdue };
+    };
+    expect(pick(0)).toEqual({ cycleDay: 1, daysToNext: 28, overdue: false });
+    expect(pick(27)).toEqual({ cycleDay: 28, daysToNext: 1, overdue: false });
+    expect(pick(28)).toEqual({ cycleDay: 29, daysToNext: 0, overdue: true });
+  });
+
   it("is regular with normal confidence", () => {
     expect(
       estimateCyclePhase({
@@ -74,6 +91,8 @@ describe("28-day cycle", () => {
       isIrregular: false,
       confidence: "normal",
       overdue: false,
+      cycleDay: 5,
+      daysToNext: 24,
       isEstimate: true,
     });
   });

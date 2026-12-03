@@ -7,5 +7,6 @@ export * from "./cycle-patterns.js";
 export * from "./cycle-phase.js";
 export * from "./hint-detail.js";
 export * from "./hint-engine.js";
+export * from "./hint-personal.js";
 export * from "./mental-load.js";
 export * from "./uuid7.js";

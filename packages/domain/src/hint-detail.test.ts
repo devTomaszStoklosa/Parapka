@@ -37,6 +37,8 @@ function estimate(
     isIrregular: false,
     confidence: "normal",
     overdue: false,
+    cycleDay: 9,
+    daysToNext: 20,
     isEstimate: true,
     ...extra,
   };
