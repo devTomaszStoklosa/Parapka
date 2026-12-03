@@ -1,5 +1,5 @@
 import type { ContentLibrary, DetailTopic } from "@parapka/content";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { loadContent } from "./content";
 import { buildHintInput, type HintInputDeps } from "./hint-input";
@@ -36,6 +36,7 @@ function deps(topics: DetailTopic[]): HintInputDeps {
   return {
     cycle: {
       phaseOn: () => Promise.resolve(estimate),
+      personalData: () => Promise.resolve({ periodStarts: [], entries: [] }),
       wellbeingForHints: () =>
         Promise.resolve([{ date: TODAY, tags: ["cramps"], desire: 4 }]),
     },
@@ -82,5 +83,36 @@ describe("buildHintInput with the detail settings", () => {
     expect(input?.entries).toEqual([
       { date: TODAY, tags: ["cramps"], desire: 4 },
     ]);
+  });
+
+  it("passes the patterns and the quiet topics of the person's data", async () => {
+    const input = await buildHintInput(deps(["cramps"]), context(7));
+    expect(input?.personal).toEqual({ patterns: [], quietTopics: [] });
+  });
+
+  it("finds the patterns of three closed cycles", async () => {
+    const own = deps(["cramps"]);
+    const starts = ["2026-08-16", "2026-09-13", "2026-10-11", "2026-11-08"];
+    own.cycle.personalData = () =>
+      Promise.resolve({
+        periodStarts: starts,
+        entries: starts.slice(0, 3).map((start) => ({
+          date: `${start.slice(0, 8)}${String(Number(start.slice(8)) + 8).padStart(2, "0")}`,
+          energy: 3,
+          mood: 3,
+          tension: 3,
+          tags: ["cramps"],
+        })),
+      });
+    const input = await buildHintInput(own, context(7));
+    expect(input?.personal?.patterns.length).toBeGreaterThan(0);
+  });
+
+  it("does not ask for the personal data without an allowed topic", async () => {
+    const own = deps([]);
+    const personalData = vi.spyOn(own.cycle, "personalData");
+    const input = await buildHintInput(own, context(7));
+    expect(personalData).not.toHaveBeenCalled();
+    expect(input).not.toHaveProperty("personal");
   });
 });

@@ -175,6 +175,48 @@
       "topic": "intimacy",
       "categories": ["tenderness", "appreciation", "attention"],
       "priority": 6
+    },
+    {
+      "id": "detail-pattern-breast",
+      "when": { "pattern": true },
+      "topic": "body_tenderness",
+      "categories": ["tenderness", "attention"],
+      "priority": 12
+    },
+    {
+      "id": "detail-pattern-cramps",
+      "when": { "pattern": true },
+      "topic": "cramps",
+      "categories": ["relief", "tenderness"],
+      "priority": 12
+    },
+    {
+      "id": "detail-pattern-energy",
+      "when": { "pattern": true },
+      "topic": "energy_low",
+      "categories": ["relief", "space"],
+      "priority": 12
+    },
+    {
+      "id": "detail-pattern-sleep",
+      "when": { "pattern": true },
+      "topic": "sleep",
+      "categories": ["relief", "space"],
+      "priority": 12
+    },
+    {
+      "id": "detail-pattern-mood",
+      "when": { "pattern": true },
+      "topic": "mood_sensitivity",
+      "categories": ["attention", "tenderness", "space"],
+      "priority": 12
+    },
+    {
+      "id": "detail-pattern-intimacy",
+      "when": { "pattern": true },
+      "topic": "intimacy",
+      "categories": ["tenderness", "appreciation", "attention"],
+      "priority": 12
     }
   ]
 }

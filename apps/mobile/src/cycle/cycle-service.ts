@@ -7,6 +7,7 @@ import {
   type CycleForecast,
   type CyclePhaseEstimate,
   type HintWellbeingEntry,
+  type CyclePatternsInput,
 } from "@parapka/domain";
 
 import { toLocalDateTime } from "../checkin/local-time";
@@ -49,9 +50,14 @@ export interface CycleService {
     from: CalendarDate,
     to: CalendarDate,
   ): Promise<HintWellbeingEntry[]>;
+  /** The period starts and entries (no note) of about the last six cycles, for the patterns. */
+  personalData(): Promise<CyclePatternsInput>;
   /** Informs about every saved or deleted wellbeing entry. */
   subscribeWellbeing(listener: () => void): () => void;
 }
+
+/** Closed cycles read for the patterns: entries start at the seventh start from the end. */
+const PATTERN_CYCLES = 6;
 
 const pad = (value: number, length = 2) => String(value).padStart(length, "0");
 
@@ -100,6 +106,28 @@ function wellbeingMethods(
   };
 }
 
+async function personalData(
+  repository: CycleRepository,
+  wellbeing: WellbeingRepository,
+  today: CalendarDate,
+): Promise<CyclePatternsInput> {
+  const starts = (await repository.periods()).map((p) => p.startDate);
+  const from = starts[Math.max(0, starts.length - PATTERN_CYCLES - 1)];
+  if (from === undefined) return { periodStarts: [], entries: [] };
+  const entries = await wellbeing.range(from, today);
+  return {
+    periodStarts: starts,
+    entries: entries.map(({ date, energy, mood, tension, desire, tags }) => ({
+      date,
+      energy,
+      mood,
+      tension,
+      desire,
+      tags,
+    })),
+  };
+}
+
 /** The cycle data of the phone: validation and estimates on top of the repository. */
 export function createCycleService(deps: {
   clock: Clock;
@@ -119,6 +147,7 @@ export function createCycleService(deps: {
     subscribe: (listener) => repository.subscribe(listener),
     deletePeriod: (id) => repository.deletePeriod(id),
     today,
+    personalData: () => personalData(repository, wellbeing, today()),
     ...wellbeingMethods(wellbeing, today),
     savePeriod: async (period) => {
       const [profile, periods] = await load();

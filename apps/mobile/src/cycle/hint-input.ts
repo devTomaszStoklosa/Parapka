@@ -8,6 +8,7 @@ import {
   type HintCheckin,
   type HintDay,
   type HintEngineInput,
+  personalInsight,
 } from "@parapka/domain";
 
 import type { CheckinService } from "../checkin/checkin-service";
@@ -16,7 +17,7 @@ import type { DetailSettings } from "./detail-settings";
 import { addDays, type HintRepository } from "./hint-repository";
 
 export interface HintInputDeps {
-  cycle: Pick<CycleService, "phaseOn" | "wellbeingForHints">;
+  cycle: Pick<CycleService, "phaseOn" | "wellbeingForHints" | "personalData">;
   checkin: Pick<CheckinService, "hintCheckin">;
   hints: Pick<HintRepository, "forDate" | "range">;
   detail: Pick<DetailSettings, "allowedTopics">;
@@ -59,6 +60,12 @@ export async function buildHintInput(
     addDays(first.date, -1),
   );
   const checkin: HintCheckin | null = await deps.checkin.hintCheckin();
+  const allowedTopics = await deps.detail.allowedTopics();
+  // Without any allowed topic no entry beyond the last days is read.
+  const personal =
+    allowedTopics.length === 0
+      ? null
+      : personalInsight(await deps.cycle.personalData());
   return {
     today,
     days,
@@ -73,7 +80,8 @@ export async function buildHintInput(
     })),
     form,
     rules: library.engineRules.entries,
-    allowedTopics: await deps.detail.allowedTopics(),
+    allowedTopics,
+    ...(personal === null ? {} : { personal }),
     templates: [
       ...library.hintTemplates.entries,
       ...library.detailedTemplates.entries,
