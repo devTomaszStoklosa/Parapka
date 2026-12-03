@@ -125,14 +125,23 @@ describe("dropTopics", () => {
   });
 
   it("returns no id of a hint that never left the phone", async () => {
-    const { hints, database, markSent, recordOf } = setup();
+    const { hints, database, recordOf } = setup();
     await hints.put(detailed("2026-11-13", "cramps"));
     await hints.put(detailed("2026-11-14", "cramps"));
-    await markSent("h2");
     const record = await recordOf("h2");
     record.shared = false;
     await database.put(HINTS, "h2", record as never);
     expect(await hints.dropTopics([])).toEqual([]);
+    expect(await database.list(HINTS)).toEqual([]);
+  });
+
+  it("returns the id of a sent hint that turned private after a pause", async () => {
+    const { hints, database, markSent, recordOf } = setup();
+    await hints.put(detailed("2026-11-13", "cramps"));
+    await markSent("h1");
+    await hints.resendFrom("2026-11-20");
+    expect((await recordOf("h1")).shared).toBe(false);
+    expect(await hints.dropTopics([])).toEqual(["h1"]);
     expect(await database.list(HINTS)).toEqual([]);
   });
 

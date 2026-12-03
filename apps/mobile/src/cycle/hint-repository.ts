@@ -194,9 +194,8 @@ async function dropOutside(
     if (!outside) continue;
     await database.delete(HINTS, id);
     dropped += 1;
-    if (record.shared && Object.keys(record.state.fields).length > 0) {
-      sent.push(id);
-    }
+    // A past hint turned private after a pause is still on the partner's phone.
+    if (Object.keys(record.state.fields).length > 0) sent.push(id);
   }
   if (dropped > 0) access.changes.notify();
   return sent;
