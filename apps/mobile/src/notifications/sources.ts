@@ -1,7 +1,9 @@
+import { isCalendarReliable } from "@parapka/domain";
+
 import { wireCheckin } from "../checkin/wiring";
 import { wireConsent } from "../consent/wiring";
 import { wireChores } from "../chores/wiring";
-import { wireCycleHints } from "../cycle/wiring";
+import { wireCycle, wireCycleHints } from "../cycle/wiring";
 import { createWellbeingRepository } from "../cycle/wellbeing-repository";
 import { createCycleSettingsRepository } from "../data/cycle-settings";
 import { createProfileRepository } from "../data/profile-repository";
@@ -9,14 +11,42 @@ import type { Platform } from "../platform/context";
 import { planCheckinReminders } from "./checkin-reminders";
 import { dateOf, planChoreReminders } from "./chore-reminders";
 import { listQueued } from "./delivery";
+import { planHeadsUpReminders } from "./headsup-reminders";
 import { planHintReminders } from "./hint-reminders";
 import type { NotificationSettings } from "./notification-settings";
 import type { PlannedNotification } from "./planned";
 import { planWellbeingReminders } from "./wellbeing-reminders";
 
 /**
+ * The heads-up of the coming days: only for a profile with the cycle panel,
+ * without the hormonal flag and with a forecast that can be trusted.
+ */
+async function headsUpSource(
+  platform: Platform,
+  range: { fromMs: number; toMs: number },
+): Promise<PlannedNotification[]> {
+  const { database } = platform;
+  if ((await createProfileRepository(database).get())?.cycle !== "yes") {
+    return [];
+  }
+  if ((await createCycleSettingsRepository(database).get())?.hormonalContext) {
+    return [];
+  }
+  const cycle = wireCycle(platform);
+  const today = cycle.today();
+  const phase = await cycle.phaseOn(today, today);
+  const forecast = await cycle.forecast(today);
+  return planHeadsUpReminders({
+    enabled: phase !== null && isCalendarReliable(phase),
+    nextStart: forecast?.nextStart ?? null,
+    today,
+    ...range,
+  });
+}
+
+/**
  * Every source of notifications, read from the local data only: the chores,
- * the check-in, the hint of the partner, the wellbeing reminder and the queue of the events. The
+ * the check-in, the hint of the partner, the wellbeing reminder, the heads-up and the queue of the events. The
  * quiet hours and the turned off types are applied by `planNotifications`.
  */
 export async function collectSources(
@@ -55,6 +85,7 @@ export async function collectSources(
       entryDates: entries.map(({ date }) => date),
       ...range,
     }),
+    await headsUpSource(platform, range),
     await listQueued(platform.database),
   ];
 }

@@ -10,6 +10,7 @@ const defaults = {
   checkin: true,
   "partner-hint": true,
   wellbeing: false,
+  "cycle-headsup": true,
   "handover-taken": true,
   "checkin-results": true,
   "pair-status": true,

@@ -8,7 +8,12 @@ import {
   type NotificationTypeId,
 } from "./notification-types";
 
-/** One switch per type; the wellbeing needs the cycle panel, the hint a pair. */
+const CYCLE_TYPES: ReadonlySet<string> = new Set([
+  "wellbeing",
+  "cycle-headsup",
+]);
+
+/** One switch per type; the wellbeing and the heads-up need the cycle panel, the hint a pair. */
 export function NotificationTypeToggles(props: {
   enabled: Readonly<Record<NotificationTypeId, boolean>>;
   cyclePanel: boolean;
@@ -18,7 +23,7 @@ export function NotificationTypeToggles(props: {
   const { enabled, cyclePanel, paired, onChange } = props;
   const shown = NOTIFICATION_TYPES.filter(
     ({ id }) =>
-      (id !== "wellbeing" || cyclePanel) && (id !== "partner-hint" || paired),
+      (!CYCLE_TYPES.has(id) || cyclePanel) && (id !== "partner-hint" || paired),
   );
   return (
     <View

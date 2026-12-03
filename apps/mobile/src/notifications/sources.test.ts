@@ -23,6 +23,7 @@ import { createNotificationSettingsRepository } from "./notification-settings";
 import { collectSources } from "./sources";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -49,7 +50,7 @@ async function setup(paired: boolean, shared = true, partnerFilled = false) {
     windowEnd: { sweep: () => Promise.resolve() },
   } as unknown as Parameters<typeof createCheckinService>[0]);
   vi.spyOn(checkinWiring, "wireCheckin").mockReturnValue({
-    checkin,
+    checkin: { ...checkin, subscribe: none },
   } as unknown as ReturnType<typeof checkinWiring.wireCheckin>);
   vi.spyOn(cycleWiring, "wireCycleHints").mockReturnValue({
     received: {
@@ -194,4 +195,84 @@ it("collects the wellbeing reminder until the day has an entry, the rest unchang
   const others = (items: typeof before) =>
     items.filter(({ id }) => id !== "wellbeing:2026-11-16");
   expect(others(after)).toEqual(others(before));
+});
+
+const STEADY = ["2026-12-19", "2027-01-16", "2027-02-13", "2027-03-13"];
+
+/** A person with the cycle panel and the given period starts, on the given day. */
+async function withPeriods(starts: string[], today: Date, hormonal = false) {
+  const result = await withCycle(false);
+  const { database } = result.platform;
+  await createCycleSettingsRepository(database).save({
+    ...UNKNOWN_CYCLE_SETTINGS,
+    unknown: false,
+    hormonalContext: hormonal,
+  });
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(today);
+  const cycle = cycleWiring.wireCycle(result.platform);
+  for (const [i, startDate] of starts.entries()) {
+    await cycle.savePeriod({ id: `p${String(i)}`, startDate, endDate: null });
+  }
+  return result;
+}
+
+const headsUpIds = async (
+  platform: Platform,
+  settings: Awaited<ReturnType<typeof setup>>["settings"],
+) =>
+  (
+    await collectSources(platform, settings, {
+      fromMs: new Date(2027, 3, 1).getTime(),
+      toMs: new Date(2027, 3, 5).getTime(),
+    })
+  )
+    .flat()
+    .filter(({ type }) => type === "cycle-headsup")
+    .map(({ id }) => id);
+
+const APRIL_1 = new Date(2027, 3, 1, 12);
+
+it("collects the heads-up of a reliable forecast", async () => {
+  const { platform, settings } = await withPeriods(STEADY, APRIL_1);
+  expect(await headsUpIds(platform, settings)).toEqual([
+    "cycle-headsup:2027-04-10",
+  ]);
+});
+
+it("collects no heads-up with the hormonal flag, and again without it", async () => {
+  const { platform, settings } = await withPeriods(STEADY, APRIL_1, true);
+  expect(await headsUpIds(platform, settings)).toEqual([]);
+  await createCycleSettingsRepository(platform.database).save({
+    ...UNKNOWN_CYCLE_SETTINGS,
+    unknown: false,
+    hormonalContext: false,
+  });
+  expect(await headsUpIds(platform, settings)).toEqual([
+    "cycle-headsup:2027-04-10",
+  ]);
+});
+
+it.each([
+  ["a low confidence", ["2027-03-13"], APRIL_1],
+  [
+    "an irregular cycle",
+    ["2026-12-19", "2027-01-08", "2027-02-13", "2027-03-09"],
+    APRIL_1,
+  ],
+  ["a late period", STEADY, new Date(2027, 3, 14, 12)],
+])("collects no heads-up for %s", async (_reason, starts, today) => {
+  const { platform, settings } = await withPeriods(starts, today);
+  expect(await headsUpIds(platform, settings)).toEqual([]);
+});
+
+it("collects no heads-up before any period is saved", async () => {
+  const { platform, settings } = await withPeriods([], APRIL_1);
+  expect(await headsUpIds(platform, settings)).toEqual([]);
+});
+
+it("collects no heads-up for a profile without a cycle", async () => {
+  const { platform, settings, profiles } = await withPeriods(STEADY, APRIL_1);
+  await profiles.save({ ...PROFILE, cycle: "no" });
+  expect(await headsUpIds(platform, settings)).toEqual([]);
 });

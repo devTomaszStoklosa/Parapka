@@ -9,7 +9,10 @@ import { plNotifications } from "./pl-notifications";
 
 it("does not give away the cycle in the wellbeing reminder (FR-NOT-05, R-1)", () => {
   const { revealing } = parseForbiddenLists(forbidden);
-  const texts = Object.values(plNotifications.wellbeing);
+  const texts = [
+    ...Object.values(plNotifications.wellbeing),
+    ...Object.values(plNotifications.cycleHeadsUp),
+  ];
   const found = texts.flatMap((text) => findPhrases(text, [...revealing]));
   expect(found).toEqual([]);
 });

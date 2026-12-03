@@ -94,6 +94,21 @@ it("gives the fixed text in the discreet mode, also for a digest", () => {
   expect(`${one.title}${one.body}`).not.toMatch(/Śmieci/);
 });
 
+it("gives the fixed text in the discreet mode for the cycle heads-up", () => {
+  const headsUp: PlannedNotification = {
+    id: "cycle-headsup:2027-04-10",
+    type: "cycle-headsup",
+    atMs: NOW,
+    title: { key: "notifications.cycleHeadsUp.title" },
+    body: { key: "notifications.cycleHeadsUp.body" },
+  };
+  const message = messageFor([headsUp], true);
+  expect({ title: message.title, body: message.body }).toEqual({
+    title: "Parapka",
+    body: "masz nowe przypomnienie",
+  });
+});
+
 it("gives the full text, or a digest of several, in the full mode", () => {
   expect(messageFor([planned("a", NOW)], false)).toEqual({
     title: "Obowiązek: Śmieci",
