@@ -27,11 +27,12 @@ export function DetailTopicRow(props: {
       {props.examples.map((text) => (
         <AppText key={text}>{text}</AppText>
       ))}
-      <View
-        aria-disabled={props.paused}
-        pointerEvents={props.paused ? "none" : "auto"}
-        style={{ opacity: props.paused ? 0.5 : 1 }}
-      >
+      {props.paused ? (
+        // Paused: no switch at all, so nothing can focus or change it.
+        <AppText style={{ fontWeight: "700", opacity: 0.5 }}>
+          {t(labelKey(props.topic))}
+        </AppText>
+      ) : (
         <LabelledSwitch
           label={t(labelKey(props.topic))}
           hint={
@@ -42,7 +43,7 @@ export function DetailTopicRow(props: {
           value={props.value}
           onChange={props.onChange}
         />
-      </View>
+      )}
     </View>
   );
 }

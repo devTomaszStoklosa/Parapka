@@ -40,7 +40,11 @@ afterEach(cleanup);
 const noLibrary = () => null;
 
 async function show(
-  options: { paired?: boolean; load?: typeof loadContent } = {},
+  options: {
+    paired?: boolean;
+    hints?: boolean;
+    load?: typeof loadContent;
+  } = {},
 ) {
   const memory = createMemoryDatabase();
   const control = { fail: false };
@@ -64,7 +68,10 @@ async function show(
   await createProfileRepository(memory).save(profile);
   const { consent } = wireConsent(platform);
   if (options.paired ?? true) {
-    await consent.save({ ...defaultConsent(profile), CYCLE_HINTS: true });
+    await consent.save({
+      ...defaultConsent(profile),
+      CYCLE_HINTS: options.hints ?? true,
+    });
     await createCycleSettingsRepository(memory).save(UNKNOWN_CYCLE_SETTINGS);
   }
   const { detail } = wireCycleHints(platform);
@@ -90,6 +97,12 @@ it("only explains before the pairing, without switches", async () => {
   expect(screen.queryAllByRole("switch")).toEqual([]);
 });
 
+it("only explains while the cycle hints are off, without switches", async () => {
+  await show({ hints: false });
+  expect(await screen.findByText(d.beforePairing)).toBeTruthy();
+  expect(screen.queryAllByRole("switch")).toEqual([]);
+});
+
 it("says the honest things before the main switch is on", async () => {
   await show();
   await mainSwitch();
@@ -104,6 +117,9 @@ it("saves the consent, then shows the topics with the two texts, all off", async
   fireEvent.click(await mainSwitch());
   await screen.findByRole("switch", { name: d.topics.sleep });
   expect(await consent.isShared("CYCLE_DETAIL")).toBe(true);
+  const record = await consent.current();
+  expect(record?.savedAtMs).toBe(5_000);
+  expect(record?.textVersion).toBe(3);
   expect(await detail.topics()).toEqual([]);
   const library = loadContent();
   const entries = library?.detailedTemplates.entries ?? [];
@@ -176,6 +192,8 @@ it("pauses the topics while the hormonal switch is on", async () => {
   fireEvent.click(screen.getByRole("switch", { name: d.hormonal.label }));
   expect(await screen.findByText(d.paused)).toBeTruthy();
   expect(await detail.allowedTopics()).toEqual([]);
+  expect(screen.queryByRole("switch", { name: d.topics.sleep })).toBeNull();
+  expect(await detail.topics()).toEqual(["sleep"]);
   fireEvent.click(screen.getByRole("switch", { name: d.hormonal.label }));
   await waitFor(() => {
     expect(screen.queryByText(d.paused)).toBeNull();
