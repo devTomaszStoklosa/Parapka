@@ -8,6 +8,7 @@ import { plHead } from "./pl-head";
 import { plLockReset, plLockSettings } from "./pl-lock";
 import { plResearch } from "./pl-research";
 import { plNotifications } from "./pl-notifications";
+import { plPatterns } from "./pl-patterns";
 import { plannerEdit } from "./pl-planner";
 import { plShare } from "./pl-share";
 import { plToday } from "./pl-today";
@@ -69,6 +70,7 @@ export const pl = {
   cycle: plCycle,
   cycleDetail: plCycleDetail,
   ...plExpectations,
+  ...plPatterns,
   checkin: plCheckin,
   notifications: plNotifications,
   data: plData,

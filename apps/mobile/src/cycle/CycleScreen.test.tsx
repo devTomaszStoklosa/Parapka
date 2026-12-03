@@ -261,5 +261,31 @@ describe("the cycle screen", () => {
         vi.mocked(loadContent).mockRestore();
       }
     });
+
+    it("shows the patterns card only with enough finished cycles, locally", async () => {
+      const { platform } = await setup(false);
+      const cycle = cycleOf(platform);
+      const starts = ["2026-07-08", "2026-08-05", "2026-09-02", "2026-09-30"];
+      for (const [i, start] of [...starts, "2026-10-28"].entries()) {
+        await cycle.savePeriod(period(`q${String(i)}`, start));
+      }
+      for (const start of starts) {
+        const day = Date.parse(start) + 23 * 86_400_000;
+        await cycle.saveWellbeing({
+          date: new Date(day).toISOString().slice(0, 10),
+          energy: 3,
+          mood: 3,
+          tension: 3,
+          tags: ["cramps"],
+        });
+      }
+      const outbox = (await platform.database.list("sync-outbox")).length;
+      show(platform);
+      expect(await screen.findByText(pl.patterns.title)).toBeTruthy();
+      expect(
+        screen.getByText("W 24. dniu cyklu najczęściej zapisujesz: skurcze"),
+      ).toBeTruthy();
+      expect(await platform.database.list("sync-outbox")).toHaveLength(outbox);
+    });
   });
 });
