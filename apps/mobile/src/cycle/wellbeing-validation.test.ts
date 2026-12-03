@@ -40,6 +40,11 @@ describe("validateWellbeing", () => {
     },
   );
 
+  it("accepts the breast tenderness, acne and cravings tags", () => {
+    const tags = ["breast_tenderness", "acne", "cravings"] as const;
+    expect(validateWellbeing({ ...valid, tags: [...tags] }).tags).toEqual(tags);
+  });
+
   it("rejects unknown and repeated tags", () => {
     expect(invalid({ tags: ["unknown"] })).toThrow("unknown tag");
     expect(invalid({ tags: ["sleep", "sleep"] })).toThrow("duplicated tag");

@@ -76,6 +76,17 @@ describe("the wellbeing form", () => {
     });
   });
 
+  it("offers the breast tenderness, acne and cravings chips", async () => {
+    await open();
+    for (const name of [
+      "Tkliwe piersi",
+      "Wypryski",
+      "Zachcianki na słodycze",
+    ]) {
+      expect(screen.getByRole("checkbox", { name })).toBeTruthy();
+    }
+  });
+
   it("opens today's entry and corrects it", async () => {
     const { platform } = await setup(false);
     const cycle = cycleOf(platform);
