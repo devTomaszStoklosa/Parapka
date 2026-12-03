@@ -12,7 +12,7 @@ export interface HintGenerator {
    * a run do not run in parallel: one more run follows the current one.
    */
   refresh(): Promise<void>;
-  /** Refreshes after every change of the sources; returns the unsubscribe. */
+  /** Refreshes after every change of the sources (cycle data, entries, check-in, profile, detail settings); returns the unsubscribe. */
   start(
     sources: {
       subscribe: (listener: () => void) => () => void;

@@ -12,12 +12,14 @@ import {
 
 import type { CheckinService } from "../checkin/checkin-service";
 import type { CycleService } from "./cycle-service";
+import type { DetailSettings } from "./detail-settings";
 import { addDays, type HintRepository } from "./hint-repository";
 
 export interface HintInputDeps {
   cycle: Pick<CycleService, "phaseOn" | "wellbeingForHints">;
   checkin: Pick<CheckinService, "hintCheckin">;
   hints: Pick<HintRepository, "forDate" | "range">;
+  detail: Pick<DetailSettings, "allowedTopics">;
 }
 
 /** The days to generate: today when it has no hint yet, and the next ones. */
@@ -71,7 +73,14 @@ export async function buildHintInput(
     })),
     form,
     rules: library.engineRules.entries,
-    templates: library.hintTemplates.entries,
-    contentVersion: library.hintTemplates.contentVersion,
+    allowedTopics: await deps.detail.allowedTopics(),
+    templates: [
+      ...library.hintTemplates.entries,
+      ...library.detailedTemplates.entries,
+    ],
+    contentVersion: Math.max(
+      library.hintTemplates.contentVersion,
+      library.detailedTemplates.contentVersion,
+    ),
   };
 }

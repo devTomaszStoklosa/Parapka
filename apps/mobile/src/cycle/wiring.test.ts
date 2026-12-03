@@ -1,6 +1,8 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
+import { createCycleSettingsRepository } from "../data/cycle-settings";
 import { profile, setup } from "../sync/wiring-test-support";
+import { HINTS } from "./hint-repository";
 import { wireCycle, wireCycleHints } from "./wiring";
 
 it("shares one cycle facade per platform", async () => {
@@ -62,4 +64,26 @@ it("shares one detail settings instance per platform", async () => {
   expect(wireCycleHints(platform).detail).not.toBe(
     wireCycleHints(other.platform).detail,
   );
+});
+
+it("makes the hints again after a change of the detail settings", async () => {
+  const { platform, profiles } = await setup();
+  const clock = { nowMs: () => new Date(2026, 10, 8, 12).getTime() };
+  const own = { ...platform, clock };
+  await profiles.save({ ...profile, cycle: "yes" });
+  await createCycleSettingsRepository(own.database).save({
+    unknown: false,
+    lastPeriodStart: "2026-11-01",
+    cycleLength: 28,
+    periodLength: 5,
+  });
+  const { hints, generator, detail } = wireCycleHints(own);
+  await generator.refresh();
+  for (const record of await own.database.list(HINTS)) {
+    await own.database.delete(HINTS, record.id);
+  }
+  await detail.setHormonal(true);
+  await vi.waitFor(async () => {
+    expect(await hints.range("2026-11-09", "2026-11-10")).toHaveLength(2);
+  });
 });

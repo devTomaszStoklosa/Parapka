@@ -9,7 +9,11 @@ import { createCycleRepository } from "./cycle-repository";
 import { createDetailSettings, type DetailSettings } from "./detail-settings";
 import { createCycleService, type CycleService } from "./cycle-service";
 import { createHintChoice, type HintChoice } from "./hint-choice";
-import { createHintGenerator, type HintGenerator } from "./hint-generator";
+import {
+  createHintGenerator,
+  type HintGenerator,
+  type HintGeneratorDeps,
+} from "./hint-generator";
 import {
   createHintFeedbackRepository,
   followFirstHint,
@@ -37,7 +41,16 @@ interface Wired {
   detail: DetailSettings;
 }
 
+type Subscribable = { subscribe: (listener: () => void) => () => void };
+
 const wired = new WeakMap<Platform, Wired>();
+
+/** The hints follow the cycle data, the entries, the own check-in, the form and the detail settings. */
+function startGenerator(deps: HintGeneratorDeps, sources: Subscribable[]) {
+  const generator = createHintGenerator(deps);
+  generator.start(sources);
+  return { generator, choice: createHintChoice(deps) };
+}
 
 function build(platform: Platform): Wired {
   const { database, clock, sodium } = platform;
@@ -60,24 +73,23 @@ function build(platform: Platform): Wired {
   followFirstHint(hints, feedback);
   const profiles = createProfileRepository(database);
   const { checkin } = wireCheckin(platform);
+  const { consent } = wireConsent(platform);
+  const detail = createDetailSettings({ database, consent });
   const generatorDeps = {
     cycle: service,
     checkin,
     hints,
+    detail,
     profiles,
     library: () => loadContent(),
   };
-  const generator = createHintGenerator(generatorDeps);
-  const choice = createHintChoice(generatorDeps);
-  // The hints follow the cycle data, the entries, the own check-in and the form.
-  generator.start([
+  const { generator, choice } = startGenerator(generatorDeps, [
     { subscribe: (listener) => service.subscribe(listener) },
     { subscribe: (listener) => service.subscribeWellbeing(listener) },
     checkin,
     profiles,
+    detail,
   ]);
-  const { consent } = wireConsent(platform);
-  const detail = createDetailSettings({ database, consent });
   return {
     service,
     hints,

@@ -37,6 +37,7 @@ async function setup(withProfile = true) {
     checkin: { hintCheckin: () => Promise.resolve(null) },
     hints,
     profiles,
+    detail: { allowedTopics: () => Promise.resolve([]) },
     library: () => loadContent(),
   };
   const generator = createHintGenerator(deps);

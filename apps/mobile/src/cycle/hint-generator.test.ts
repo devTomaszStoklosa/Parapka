@@ -68,13 +68,15 @@ function setup(
       return () => listeners.delete(listener);
     },
   };
-  const generator = createHintGenerator({
+  const deps = {
     cycle,
     checkin,
     hints,
     profiles,
+    detail: { allowedTopics: () => Promise.resolve([]) },
     library: options.library ?? (() => loadContent()),
-  });
+  };
+  const generator = createHintGenerator(deps);
   const stored = () => hints.range("2000-01-01", "2100-01-01");
   const nextChange = (count = 1) =>
     new Promise<void>((resolve) => {
@@ -90,6 +92,7 @@ function setup(
     (await database.list(HINTS)).map(({ id }) => id).sort();
   return {
     database,
+    deps,
     time,
     cycle,
     hints,
@@ -149,7 +152,8 @@ describe("scope and replacement (criteria 2-4)", () => {
       "2026-11-09",
       "2026-11-10",
     ]);
-    expect(hints.map((h) => h.contentVersion)).toEqual([3, 3, 3]);
+    // The larger version of the basic and the detailed templates.
+    expect(hints.map((h) => h.contentVersion)).toEqual([4, 4, 4]);
   });
 
   it("does not change an unchanged result, nor tell anybody", async () => {
@@ -185,11 +189,8 @@ describe("scope and replacement (criteria 2-4)", () => {
     await s.profiles.save(profile);
     await start(s.cycle, "2026-11-01");
     const other = createHintGenerator({
-      cycle: s.cycle,
-      checkin: s.checkin,
+      ...s.deps,
       hints: createHintRepository({ database: s.database, newId: randomUUID }),
-      profiles: s.profiles,
-      library: () => loadContent(),
     });
     await Promise.all([s.generator.refresh(), other.refresh()]);
     expect(await s.database.list(HINTS)).toHaveLength(3);

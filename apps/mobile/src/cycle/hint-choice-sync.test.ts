@@ -65,6 +65,7 @@ async function pair() {
     checkin: { hintCheckin: () => Promise.resolve(null) },
     hints: own.hints,
     profiles,
+    detail: { allowedTopics: () => Promise.resolve([]) },
     library: () => loadContent(),
   };
   await cycle.savePeriod({ id: "p1", startDate: "2026-11-01", endDate: null });
