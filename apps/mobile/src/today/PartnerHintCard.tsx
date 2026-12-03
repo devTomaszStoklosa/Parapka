@@ -8,6 +8,7 @@ import { Card } from "../ui/Card";
 import { Chip } from "../ui/Chip";
 import { Icon } from "../ui/Icon";
 import { colors, MIN_TOUCH_TARGET, radii, spacing } from "../ui/theme";
+import { InformationalLabel } from "../cycle/InformationalLabel";
 import { CategoryChip } from "./HintHistory";
 import { PartnerHintHistory } from "./PartnerHintHistory";
 import { usePartnerHint, type PartnerHintData } from "./use-partner-hint";
@@ -73,6 +74,7 @@ function Hint(props: {
           : t("todayHint.title", { name: partnerName })}
       </AppText>
       <AppText variant="title">{hint.text}</AppText>
+      {hint.tier === "detailed" ? <InformationalLabel /> : null}
       <View
         style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}
       >

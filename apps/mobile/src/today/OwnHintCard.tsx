@@ -8,6 +8,7 @@ import { AppText } from "../ui/AppText";
 import { Card } from "../ui/Card";
 import { spacing } from "../ui/theme";
 import type { StoredHint } from "../cycle/hint-repository";
+import { InformationalLabel } from "../cycle/InformationalLabel";
 import { OwnHintActions } from "./OwnHintActions";
 import {
   CategoryChip,
@@ -36,6 +37,7 @@ const upcoming = (label: string, hint: StoredHint | null): HintEntry[] =>
           label: `${label} (${pl.cycle.ownHint.upcomingNote})`,
           text: hint.text,
           category: hint.category,
+          detailed: hint.tier === "detailed",
         },
       ];
 
@@ -51,6 +53,7 @@ function Body({ data }: { data: OwnHintsData }) {
       <AppText>{c[data.sharing]}</AppText>
       {today === null ? null : <CategoryChip category={today.category} />}
       <AppText variant="title">{today === null ? c.none : today.text}</AppText>
+      {today?.tier === "detailed" ? <InformationalLabel /> : null}
       <OwnHintActions hasHint={today !== null} skipped={data.todaySkipped} />
       <HintDays title={c.upcoming} entries={days} />
       <HintHistory
@@ -61,6 +64,7 @@ function Body({ data }: { data: OwnHintsData }) {
           label: dayOf(hint),
           text: hint.text,
           category: hint.category,
+          detailed: hint.tier === "detailed",
         }))}
       />
     </>

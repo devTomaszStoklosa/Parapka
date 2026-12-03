@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { dateText } from "../cycle/cycle-text";
+import { InformationalLabel } from "../cycle/InformationalLabel";
 import { t, type TranslationKey } from "../i18n";
 import { Button } from "../onboarding/controls";
 import { AppText } from "../ui/AppText";
@@ -49,6 +50,7 @@ export function PartnerHintHistory({
                 <AppText>{dayLabel(hint.forDate)}</AppText>
                 <CategoryChip category={hint.category} tone="personB" />
                 <AppText>{hint.text}</AppText>
+                {hint.tier === "detailed" ? <InformationalLabel /> : null}
                 {reaction === null ? null : (
                   <AppText>
                     {t(
