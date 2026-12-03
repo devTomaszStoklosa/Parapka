@@ -18,5 +18,44 @@
     "cykl"
   ],
   "sexual": ["seks", "sex", "erotyc", "intymn", "zbliżeni", "stosun", "łóżk"],
-  "allowedMessages": ["to nie jest metoda antykoncepcji ani narzędzie medyczne"]
+  "allowedMessages": [
+    "to nie jest metoda antykoncepcji ani narzędzie medyczne"
+  ],
+  "topicTerms": {
+    "body_tenderness": ["piers", "biust", "tkliw"],
+    "cramps": ["skurcz", "brzuch", "termofor"],
+    "energy_low": ["mniej sił", "brak sił", "wyczerp", "zmęcz"],
+    "sleep": ["zasn", "bezsenn", "przespa", "wyspa"],
+    "mood_sensitivity": ["wrażliw", "drażliw", "rozdrażn", "płaczliw"],
+    "intimacy": ["ochot", "libido", "pożąda", "podniec"]
+  },
+  "certainty": [
+    "na pewno",
+    "z pewnością",
+    "zawsze",
+    "każd",
+    "musi",
+    "koniecznie",
+    "bez wątpienia",
+    "gwarant",
+    "na bank",
+    "będzie"
+  ],
+  "hedges": [
+    "może",
+    "mogą",
+    "bywa",
+    "bywają",
+    "czasem",
+    "często",
+    "niekiedy",
+    "zdarza się",
+    "u części"
+  ],
+  "noPressure": [
+    "bez oczekiwań",
+    "bez presji",
+    "„nie” jest w porządku",
+    "«nie» jest w porządku"
+  ]
 }

@@ -1,9 +1,11 @@
 import {
+  DETAIL_TOPICS,
   GRAMMATICAL_FORMS,
   HINT_CATEGORIES,
   PHASES,
   REVIEW_STATUSES,
   type ContentFile,
+  type DetailTopic,
   type EngineRule,
   type HintTemplate,
   type PhaseDescription,
@@ -126,6 +128,13 @@ export function validatePhaseFile(
   );
 }
 
+function checkTemplate(raw: Obj, fail: Fail): void {
+  checkId(raw, fail);
+  checkOneOf(raw, "category", HINT_CATEGORIES, fail);
+  checkText(raw, fail);
+  checkOneOf(raw, "review", REVIEW_STATUSES, fail);
+}
+
 export function validateHintTemplateFile(
   file: string,
   data: unknown,
@@ -134,10 +143,28 @@ export function validateHintTemplateFile(
     file,
     data,
     (raw, fail) => {
-      checkId(raw, fail);
-      checkOneOf(raw, "category", HINT_CATEGORIES, fail);
-      checkText(raw, fail);
-      checkOneOf(raw, "review", REVIEW_STATUSES, fail);
+      checkTemplate(raw, fail);
+      if ("tier" in raw && raw["tier"] !== "basic")
+        fail(`field "tier" must be "basic" or absent in the basic file`);
+      if ("topic" in raw)
+        fail(`field "topic" is not allowed in the basic file`);
+    },
+    "id",
+  );
+}
+
+export function validateDetailedTemplateFile(
+  file: string,
+  data: unknown,
+  topic: DetailTopic,
+): ValidationResult<HintTemplate> {
+  return validateFile(
+    file,
+    data,
+    (raw, fail) => {
+      checkTemplate(raw, fail);
+      if (raw["tier"] !== "detailed") fail(`field "tier" must be "detailed"`);
+      if (raw["topic"] !== topic) fail(`field "topic" must be "${topic}"`);
     },
     "id",
   );
@@ -172,6 +199,10 @@ export function validateEngineRuleFile(
       if (!("when" in raw)) fail(`missing field "when"`);
       else if (!isObject(raw["when"])) fail(`field "when" must be an object`);
       checkCategories(raw, fail);
+      if ("topic" in raw && !isOneOf(DETAIL_TOPICS, raw["topic"]))
+        fail(
+          `unknown topic ${JSON.stringify(raw["topic"])}, expected one of ${DETAIL_TOPICS.join(", ")}`,
+        );
       if (!("priority" in raw)) fail(`missing field "priority"`);
       else if (
         typeof raw["priority"] !== "number" ||

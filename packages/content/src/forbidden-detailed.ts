@@ -1,0 +1,90 @@
+import {
+  findPhrases,
+  removeAllowedMessages,
+  type ForbiddenLists,
+  type Violation,
+  type ViolationKind,
+} from "./forbidden.js";
+import { detailedFileName, type ContentLibrary } from "./library.js";
+import { DETAIL_TOPICS, GRAMMATICAL_FORMS, type DetailTopic } from "./types.js";
+
+interface Hit {
+  kind: ViolationKind;
+  found: string;
+}
+
+const escapeRegExp = (text: string): string =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Whole-word match: "możesz" is not the hedge "może". */
+const hasWord = (text: string, word: string): boolean =>
+  new RegExp(
+    `(?<!\\p{L})${escapeRegExp(word.toLowerCase())}(?!\\p{L})`,
+    "u",
+  ).test(text);
+
+/**
+ * Checks of one text of a hint template that depend on its topic. A template
+ * without a topic is a basic one: it may use no topic term at all.
+ */
+export function checkHintText(
+  text: string,
+  topic: DetailTopic | undefined,
+  lists: ForbiddenLists,
+): Hit[] {
+  const hits: Hit[] = [];
+  for (const other of DETAIL_TOPICS)
+    if (other !== topic)
+      for (const phrase of findPhrases(text, lists.topicTerms[other]))
+        hits.push({ kind: "topic-term", found: phrase });
+  if (!topic) return hits;
+
+  const lower = text.toLowerCase();
+  for (const phrase of findPhrases(
+    removeAllowedMessages(text, lists.noPressure),
+    lists.certainty,
+  ))
+    hits.push({ kind: "certainty", found: phrase });
+  if (!lists.hedges.some((word) => hasWord(lower, word)))
+    hits.push({ kind: "no-hedge", found: "no hedge word" });
+  if (
+    topic === "intimacy" &&
+    !lists.noPressure.some((clause) => lower.includes(clause.toLowerCase()))
+  )
+    hits.push({ kind: "no-clause", found: "no note without pressure" });
+  return hits;
+}
+
+/** Reports topics with fewer than `minimum` templates and templates lacking a form. */
+export function checkDetailedCoverage(
+  library: ContentLibrary,
+  topics: readonly DetailTopic[],
+  minimum: number,
+): Violation[] {
+  const violations: Violation[] = [];
+  for (const topic of topics) {
+    const file = detailedFileName(topic);
+    const entries = library.detailedTemplates.entries.filter(
+      (entry) => entry.topic === topic,
+    );
+    if (entries.length < minimum)
+      violations.push({
+        file,
+        entry: "",
+        form: "",
+        kind: "coverage",
+        found: `${String(entries.length)} templates, minimum ${String(minimum)}`,
+      });
+    for (const entry of entries)
+      for (const form of GRAMMATICAL_FORMS)
+        if (!entry.text[form])
+          violations.push({
+            file,
+            entry: entry.id,
+            form,
+            kind: "coverage",
+            found: "form is missing",
+          });
+  }
+  return violations;
+}

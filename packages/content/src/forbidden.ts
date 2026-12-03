@@ -1,9 +1,17 @@
+import { checkHintText } from "./forbidden-detailed.js";
 import {
   HINT_TEMPLATES_FILE,
   PHASES_FILE,
+  detailedFileName,
   type ContentLibrary,
 } from "./library.js";
-import { GRAMMATICAL_FORMS, type FormTexts } from "./types.js";
+import {
+  DETAIL_TOPICS,
+  GRAMMATICAL_FORMS,
+  type DetailTopic,
+  type FormTexts,
+  type HintTemplate,
+} from "./types.js";
 
 export const MAX_HINT_LENGTH = 120;
 
@@ -16,10 +24,27 @@ export interface ForbiddenLists {
   sexual: string[];
   /** Messages removed from a text before the medical list is checked. */
   allowedMessages: string[];
+  /** Word stems of body parts and symptoms; allowed only in the template of their topic. */
+  topicTerms: Record<DetailTopic, string[]>;
+  /** Stems of words of certainty, banned in detailed templates. */
+  certainty: string[];
+  /** Whole words of which every detailed text contains at least one. */
+  hedges: string[];
+  /** Fragments of a light note without pressure, required in every `intimacy` text. */
+  noPressure: string[];
 }
 
 export type ViolationKind =
-  "medical" | "revealing" | "sexual" | "length" | "missing-form";
+  | "medical"
+  | "revealing"
+  | "sexual"
+  | "length"
+  | "missing-form"
+  | "topic-term"
+  | "certainty"
+  | "no-hedge"
+  | "no-clause"
+  | "coverage";
 
 export interface Violation {
   file: string;
@@ -36,18 +61,29 @@ const LIST_KEYS = [
   "revealing",
   "sexual",
   "allowedMessages",
+  "certainty",
+  "hedges",
+  "noPressure",
 ] as const;
 
+const asObject = (data: unknown): Record<string, unknown> =>
+  typeof data === "object" && data !== null ? { ...data } : {};
+
+function stringList(raw: Record<string, unknown>, key: string): string[] {
+  const list = raw[key];
+  if (!Array.isArray(list) || !list.every((item) => typeof item === "string"))
+    throw new Error(`"${key}" must be a list of strings`);
+  return list;
+}
+
 export function parseForbiddenLists(data: unknown): ForbiddenLists {
-  const raw: Record<string, unknown> =
-    typeof data === "object" && data !== null ? { ...data } : {};
+  const raw = asObject(data);
   const lists: Partial<ForbiddenLists> = {};
-  for (const key of LIST_KEYS) {
-    const list = raw[key];
-    if (!Array.isArray(list) || !list.every((item) => typeof item === "string"))
-      throw new Error(`"${key}" must be a list of strings`);
-    lists[key] = list;
-  }
+  for (const key of LIST_KEYS) lists[key] = stringList(raw, key);
+  const terms = asObject(raw["topicTerms"]);
+  lists.topicTerms = Object.fromEntries(
+    DETAIL_TOPICS.map((topic) => [topic, stringList(terms, topic)]),
+  ) as Record<DetailTopic, string[]>;
   return lists as ForbiddenLists;
 }
 
@@ -91,42 +127,52 @@ interface Source {
   file: string;
   entry: string;
   text: FormTexts;
+  /** Set for hint templates. */
+  hint?: Pick<HintTemplate, "topic">;
 }
 
-function checkSource(
+function checkText(
+  text: string,
   source: Source,
   lists: ForbiddenLists,
-  isHint: boolean,
-): Violation[] {
+): Omit<Violation, "file" | "entry" | "form">[] {
+  const found: Omit<Violation, "file" | "entry" | "form">[] = [];
+  const add = (kind: ViolationKind, phrase: string) =>
+    found.push({ kind, found: phrase });
+  for (const phrase of findPhrases(
+    removeAllowedMessages(text, lists.allowedMessages),
+    lists.medical,
+  ))
+    add("medical", phrase);
+  if (!source.hint) return found;
+  if (text.length > MAX_HINT_LENGTH)
+    add(
+      "length",
+      `${String(text.length)} characters, limit ${String(MAX_HINT_LENGTH)}`,
+    );
+  for (const phrase of findPhrases(text, lists.revealing))
+    add("revealing", phrase);
+  const { topic } = source.hint;
+  if (topic !== "intimacy")
+    for (const phrase of findPhrases(text, lists.sexual)) add("sexual", phrase);
+  for (const hit of checkHintText(text, topic, lists)) found.push(hit);
+  return found;
+}
+
+function checkSource(source: Source, lists: ForbiddenLists): Violation[] {
   const violations: Violation[] = [];
   for (const form of GRAMMATICAL_FORMS) {
-    const add = (kind: ViolationKind, found: string) =>
-      violations.push({
-        file: source.file,
-        entry: source.entry,
-        form,
-        kind,
-        found,
-      });
     const text: unknown = source.text[form];
-    if (typeof text !== "string") {
-      add("missing-form", "form is missing");
-      continue;
-    }
-    for (const phrase of findPhrases(
-      removeAllowedMessages(text, lists.allowedMessages),
-      lists.medical,
-    ))
-      add("medical", phrase);
-    if (!isHint) continue;
-    if (text.length > MAX_HINT_LENGTH)
-      add(
-        "length",
-        `${String(text.length)} characters, limit ${String(MAX_HINT_LENGTH)}`,
-      );
-    for (const phrase of findPhrases(text, lists.revealing))
-      add("revealing", phrase);
-    for (const phrase of findPhrases(text, lists.sexual)) add("sexual", phrase);
+    const base = { file: source.file, entry: source.entry, form };
+    if (typeof text !== "string")
+      violations.push({
+        ...base,
+        kind: "missing-form",
+        found: "form is missing",
+      });
+    else
+      for (const hit of checkText(text, source, lists))
+        violations.push({ ...base, ...hit });
   }
   return violations;
 }
@@ -136,19 +182,25 @@ export function checkLibrary(
   library: ContentLibrary,
   lists: ForbiddenLists,
 ): Violation[] {
+  const hint = (file: string, entry: HintTemplate) =>
+    checkSource(
+      { file, entry: entry.id, text: entry.text, hint: { topic: entry.topic } },
+      lists,
+    );
   return [
     ...library.phases.entries.flatMap((entry) =>
       checkSource(
         { file: PHASES_FILE, entry: entry.phase, text: entry.text },
         lists,
-        false,
       ),
     ),
     ...library.hintTemplates.entries.flatMap((entry) =>
-      checkSource(
-        { file: HINT_TEMPLATES_FILE, entry: entry.id, text: entry.text },
-        lists,
-        true,
+      hint(HINT_TEMPLATES_FILE, entry),
+    ),
+    ...library.detailedTemplates.entries.flatMap((entry) =>
+      hint(
+        entry.topic ? detailedFileName(entry.topic) : HINT_TEMPLATES_FILE,
+        entry,
       ),
     ),
   ];

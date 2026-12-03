@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { formatError, loadLibrary } from "./library.js";
+import { detailedFileName, formatError, loadLibrary } from "./library.js";
+import { DETAIL_TOPICS } from "./types.js";
 import {
+  validateDetailedTemplateFile,
   validateEngineRuleFile,
   validateHintTemplateFile,
   validatePhaseFile,
@@ -195,11 +197,64 @@ describe("structural rejections", () => {
   });
 });
 
+describe("tier and topic", () => {
+  const detailed = { ...template, tier: "detailed", topic: "sleep" };
+  const detail = (entry: unknown) =>
+    errorsOf(validateDetailedTemplateFile("d.json", file([entry]), "sleep"));
+
+  it("accepts a basic template with or without tier", () => {
+    expect(validateHintTemplateFile("h.json", file([template])).ok).toBe(true);
+    const basic = { ...template, tier: "basic" };
+    expect(validateHintTemplateFile("h.json", file([basic])).ok).toBe(true);
+  });
+
+  it("rejects topic or another tier in the basic file", () => {
+    const withTopic = { ...template, topic: "sleep" };
+    const errors = errorsOf(
+      validateHintTemplateFile("h.json", file([withTopic])),
+    );
+    expect(errors[0]?.message).toContain('"topic" is not allowed');
+    const tier = { ...template, tier: "detailed" };
+    expect(
+      errorsOf(validateHintTemplateFile("h.json", file([tier])))[0]?.message,
+    ).toContain('"tier" must be "basic"');
+  });
+
+  it("accepts a detailed entry of the file's topic", () => {
+    expect(detail(detailed)).toEqual([]);
+  });
+
+  it("rejects a detailed entry with a wrong tier or topic", () => {
+    expect(detail({ ...detailed, tier: "basic" })[0]?.message).toContain(
+      '"tier" must be "detailed"',
+    );
+    expect(detail(template)).toHaveLength(2);
+    expect(detail({ ...detailed, topic: "cramps" })[0]?.message).toContain(
+      '"topic" must be "sleep"',
+    );
+  });
+
+  it("rejects an unknown topic of an engine rule", () => {
+    const ok = validateEngineRuleFile(
+      "r.json",
+      file([{ ...rule, topic: "sleep" }]),
+    );
+    expect(ok.ok).toBe(true);
+    const bad = errorsOf(
+      validateEngineRuleFile("r.json", file([{ ...rule, topic: "mood" }])),
+    );
+    expect(bad[0]?.message).toContain("unknown topic");
+  });
+});
+
 describe("loadLibrary", () => {
   const valid = {
     "content/phases.json": file([phase]),
     "content/hint-templates.json": file([template]),
     "content/engine-rules.json": file([rule]),
+    ...Object.fromEntries(
+      DETAIL_TOPICS.map((topic) => [detailedFileName(topic), file([])]),
+    ),
   };
 
   it("loads a valid library", () => {
