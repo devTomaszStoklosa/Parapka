@@ -7,7 +7,12 @@ import {
   type ViolationKind,
 } from "./forbidden.js";
 import { detailedFileName, type ContentLibrary } from "./library.js";
-import { DETAIL_TOPICS, GRAMMATICAL_FORMS, type DetailTopic } from "./types.js";
+import {
+  DETAIL_TOPICS,
+  GRAMMATICAL_FORMS,
+  type DetailTopic,
+  type GrammaticalForm,
+} from "./types.js";
 
 interface Hit {
   kind: ViolationKind;
@@ -115,6 +120,58 @@ export function checkDetailedCoverage(
             kind: "coverage",
             found: "form is missing",
           });
+  }
+  return violations;
+}
+
+const PERSONAL_STARTS: Record<GrammaticalForm, string> = {
+  feminine: "U niej ",
+  masculine: "U niego ",
+  neutral: "U tej osoby ",
+};
+const PERSONAL_WORDS = ["zwykle", "zazwyczaj"];
+
+/**
+ * The style of one `personalText` form: its start, one of the words "zwykle"
+ * and "zazwyczaj", and a wording different from the plain `text`.
+ */
+export function checkPersonalStyle(
+  text: string,
+  form: GrammaticalForm,
+  plain: string | undefined,
+): Hit[] {
+  const hits: Hit[] = [];
+  if (!text.startsWith(PERSONAL_STARTS[form]))
+    hits.push({
+      kind: "personal-style",
+      found: `must start with "${PERSONAL_STARTS[form].trim()}"`,
+    });
+  if (!PERSONAL_WORDS.some((word) => hasWord(text.toLowerCase(), word)))
+    hits.push({ kind: "personal-style", found: "no word zwykle or zazwyczaj" });
+  if (text === plain)
+    hits.push({ kind: "personal-style", found: "same as the plain text" });
+  return hits;
+}
+
+/** Reports topics with fewer than `minimum` templates that have `personalText`. */
+export function checkPersonalCoverage(
+  library: ContentLibrary,
+  topics: readonly DetailTopic[],
+  minimum: number,
+): Violation[] {
+  const violations: Violation[] = [];
+  for (const topic of topics) {
+    const count = library.detailedTemplates.entries.filter(
+      (entry) => entry.topic === topic && entry.personalText !== undefined,
+    ).length;
+    if (count < minimum)
+      violations.push({
+        file: detailedFileName(topic),
+        entry: "",
+        form: "",
+        kind: "coverage",
+        found: `${String(count)} templates with personalText, minimum ${String(minimum)}`,
+      });
   }
   return violations;
 }

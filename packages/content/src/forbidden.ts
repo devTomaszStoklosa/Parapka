@@ -1,4 +1,8 @@
-import { checkExpectationText, checkHintText } from "./forbidden-detailed.js";
+import {
+  checkExpectationText,
+  checkHintText,
+  checkPersonalStyle,
+} from "./forbidden-detailed.js";
 import {
   EXPECTATIONS_FILE,
   HINT_TEMPLATES_FILE,
@@ -45,6 +49,7 @@ export type ViolationKind =
   | "certainty"
   | "no-hedge"
   | "no-clause"
+  | "personal-style"
   | "coverage";
 
 export interface Violation {
@@ -128,6 +133,8 @@ interface Source {
   file: string;
   entry: string;
   text: FormTexts;
+  /** Set for the `personalText` of a hint template: the plain `text` beside it. */
+  plain?: FormTexts;
   /** Set for hint templates. */
   hint?: Pick<HintTemplate, "topic">;
   /** Set for symptom expectations. */
@@ -167,16 +174,20 @@ function checkSource(source: Source, lists: ForbiddenLists): Violation[] {
   const violations: Violation[] = [];
   for (const form of GRAMMATICAL_FORMS) {
     const text: unknown = source.text[form];
-    const base = { file: source.file, entry: source.entry, form };
+    const label = source.plain ? `personalText.${form}` : form;
+    const base = { file: source.file, entry: source.entry, form: label };
     if (typeof text !== "string")
       violations.push({
         ...base,
         kind: "missing-form",
         found: "form is missing",
       });
-    else
-      for (const hit of checkText(text, source, lists))
-        violations.push({ ...base, ...hit });
+    else {
+      const hits = checkText(text, source, lists);
+      if (source.plain)
+        hits.push(...checkPersonalStyle(text, form, source.plain[form]));
+      for (const hit of hits) violations.push({ ...base, ...hit });
+    }
   }
   return violations;
 }
@@ -186,11 +197,18 @@ export function checkLibrary(
   library: ContentLibrary,
   lists: ForbiddenLists,
 ): Violation[] {
-  const hint = (file: string, entry: HintTemplate) =>
-    checkSource(
-      { file, entry: entry.id, text: entry.text, hint: { topic: entry.topic } },
-      lists,
-    );
+  const hint = (file: string, entry: HintTemplate) => {
+    const source = { file, entry: entry.id, hint: { topic: entry.topic } };
+    return [
+      ...checkSource({ ...source, text: entry.text }, lists),
+      ...(entry.personalText
+        ? checkSource(
+            { ...source, text: entry.personalText, plain: entry.text },
+            lists,
+          )
+        : []),
+    ];
+  };
   return [
     ...library.phases.entries.flatMap((entry) =>
       checkSource(

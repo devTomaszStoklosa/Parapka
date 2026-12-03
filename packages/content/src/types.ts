@@ -53,6 +53,8 @@ export interface HintTemplate {
   id: string;
   category: HintCategory;
   text: FormTexts;
+  /** Only in detailed templates: the wording of a hint that comes from a pattern. */
+  personalText?: FormTexts;
   review: ReviewStatus;
   /** Absent means `basic`. */
   tier?: HintTier;

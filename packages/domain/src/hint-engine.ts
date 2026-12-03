@@ -6,7 +6,11 @@ import {
 } from "./cycle-forecast.js";
 import type { CyclePhaseEstimate } from "./cycle-phase.js";
 import { type DetailTopic, type HintTier, isInPool } from "./hint-detail.js";
-import { type PersonalInsight, isRuleUsable } from "./hint-personal.js";
+import {
+  type PersonalInsight,
+  isRuleUsable,
+  pickTemplateText,
+} from "./hint-personal.js";
 import {
   type DataPoint,
   type EngineRule,
@@ -26,6 +30,8 @@ export interface HintTemplate {
   id: string;
   category: HintCategory;
   text: Record<GrammaticalForm, string>;
+  /** Used instead of `text` for a hint that comes from a pattern rule. */
+  personalText?: Record<GrammaticalForm, string>;
   tier?: HintTier;
   topic?: DetailTopic;
 }
@@ -219,15 +225,18 @@ function pickHint(
         )
         .sort((a, b) => compareIds(a.id, b.id));
       if (candidates.length === 0) continue;
-      const template = candidates[
-        Math.floor(random() * candidates.length)
-      ] as HintTemplate;
+      const { template, text } = pickTemplateText(
+        rule,
+        candidates,
+        random,
+        input.form,
+      );
       return {
         templateId: template.id,
         contentVersion: input.contentVersion,
         category,
         date,
-        text: template.text[input.form],
+        text,
         tier: template.tier ?? "basic",
         ...(template.tier === "detailed" && { topic: template.topic }),
       };
