@@ -86,23 +86,22 @@ async function pair() {
   const devices = await createPairedDevices();
   const a = phone(devices.a);
   const b = phone(devices.b);
-  const commandsOf = ({ sent }: Phone): ContentChange[] =>
-    sent
-      .flatMap((envelope) => {
-        const { nonce, ciphertext, ...fields } = envelope;
-        const plain = decryptEnvelope(
-          devices.sodium,
-          devices.a.keys.sendKey,
-          fields,
-          { nonce: base64Decode(nonce), ciphertext: base64Decode(ciphertext) },
-        );
-        return (
-          JSON.parse(new TextDecoder().decode(plain)) as {
-            changes: ContentChange[];
-          }
-        ).changes;
-      })
-      .filter(({ entity }) => entity === "HintWithdrawal");
+  const open = (envelope: Envelope) => {
+    const { nonce, ciphertext, ...header } = envelope;
+    const key = devices.a.keys.sendKey;
+    const bytes = decryptEnvelope(devices.sodium, key, header, {
+      nonce: base64Decode(nonce),
+      ciphertext: base64Decode(ciphertext),
+    });
+    const body = JSON.parse(new TextDecoder().decode(bytes)) as {
+      changes: ContentChange[];
+    };
+    return body.changes;
+  };
+  const commandsOf = (from: Phone) =>
+    from.sent
+      .flatMap(open)
+      .filter((change) => change.entity === "HintWithdrawal");
   /** Detailed cramps (-3, 0), a basic one (-2), detailed sleep (-1), a basic one (1). */
   const fill = async () => {
     a.flags.topics = ["cramps", "sleep"];
@@ -121,10 +120,11 @@ const run = async (from: Phone, to: Phone) => {
   await to.device.engine.pull();
 };
 
-const texts = async ({ device }: Phone) =>
-  (await device.database.list("cycle-hints-received"))
-    .map(({ value }) => JSON.stringify(value).match(/Dzień -?\d/)?.[0] ?? "")
-    .sort();
+const texts = async (on: Phone) => {
+  const rows = await on.device.database.list("cycle-hints-received");
+  const found = rows.map((row) => /Dzień -?\d/.exec(JSON.stringify(row.value)));
+  return found.map((match) => match?.[0] ?? "").sort();
+};
 
 it("takes back only the hints of the topic that was turned off, in the whole history", async () => {
   const { a, b, commandsOf, fill } = await pair();
