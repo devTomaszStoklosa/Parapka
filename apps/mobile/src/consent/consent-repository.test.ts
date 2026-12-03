@@ -211,3 +211,26 @@ it("does not share CYCLE_DETAIL for a person without a cycle", async () => {
   await consent.save({ ...defaults, CYCLE_HINTS: true, CYCLE_DETAIL: true });
   expect(await consent.isShared("CYCLE_DETAIL")).toBe(false);
 });
+
+it("still reads a consent saved with an older text version", async () => {
+  for (const textVersion of [1, 2]) {
+    const database = createMemoryDatabase();
+    const profiles = createProfileRepository(database);
+    await profiles.save({
+      cycle: "yes",
+      shareGoalsWithPartner: false,
+    } as Profile);
+    await database.put("consent", "current", {
+      states: { ...defaults, CYCLE_HINTS: true },
+      savedAtMs: 500,
+      textVersion,
+    });
+    const consent = createConsentRepository({
+      database,
+      clock: { nowMs: () => 1_000 },
+      profiles,
+    });
+    expect((await consent.current())?.textVersion).toBe(textVersion);
+    expect(await consent.isShared("CYCLE_HINTS")).toBe(true);
+  }
+});
