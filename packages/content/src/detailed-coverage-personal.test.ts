@@ -95,20 +95,21 @@ describe("personal wording of the detailed templates", () => {
   });
 
   it("words a hint from a pattern personally and a plain one otherwise", () => {
+    const estimate = {
+      phase: "follicular" as const,
+      isIrregular: false,
+      confidence: "normal" as const,
+      overdue: false,
+      cycleDay: 9,
+      daysToNext: 20,
+      isEstimate: true as const,
+    };
     const input = {
       today: "2027-03-10",
       days: [
         {
           date: "2027-03-11",
-          estimate: {
-            phase: "follicular" as const,
-            isIrregular: false,
-            confidence: "normal" as const,
-            overdue: false,
-            cycleDay: 9,
-            daysToNext: 20,
-            isEstimate: true as const,
-          },
+          estimate,
         },
       ],
       entries: [],
@@ -131,6 +132,25 @@ describe("personal wording of the detailed templates", () => {
     ];
     const withPattern = generateHints({ ...input, personal: { patterns } });
     expect(withPattern[0]?.text.startsWith("U ")).toBe(true);
-    expect(generateHints(input)).toEqual([]);
+    const plain = generateHints({
+      ...input,
+      days: [
+        {
+          date: "2027-03-11",
+          estimate: {
+            ...estimate,
+            phase: "menstruation" as const,
+          },
+        },
+      ],
+    });
+    const cramps = library.detailedTemplates.entries.filter(
+      (entry) => entry.topic === "cramps",
+    );
+    expect(plain.length).toBeGreaterThan(0);
+    expect(plain[0]?.text.startsWith("U ")).toBe(false);
+    expect(cramps.map((entry) => entry.text.feminine)).toContain(
+      plain[0]?.text,
+    );
   });
 });
