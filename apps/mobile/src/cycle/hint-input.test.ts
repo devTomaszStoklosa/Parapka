@@ -10,6 +10,8 @@ const estimate = {
   confidence: "normal",
   isIrregular: false,
   overdue: false,
+  cycleDay: 20,
+  daysToNext: 9,
 };
 
 const detailed = {
