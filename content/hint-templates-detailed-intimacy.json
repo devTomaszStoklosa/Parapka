@@ -1,1 +1,101 @@
-{ "contentVersion": 4, "entries": [] }
+{
+  "contentVersion": 4,
+  "entries": [
+    {
+      "id": "intimacy-hug",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "intimacy",
+      "text": {
+        "feminine": "Dziś może jej być bliżej do czułości i ochoty. Zaproponuj przytulenie, „nie” jest w porządku.",
+        "masculine": "Dziś może mu być bliżej do czułości i ochoty. Zaproponuj przytulenie, „nie” jest w porządku.",
+        "neutral": "Tej osobie może być dziś bliżej do czułości i ochoty. Zaproponuj przytulenie, „nie” jest w porządku."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "intimacy-sit",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "intimacy",
+      "text": {
+        "feminine": "Może jej dziś brakować bliskości. Usiądź obok, bez presji na nic więcej.",
+        "masculine": "Może mu dziś brakować bliskości. Usiądź obok, bez presji na nic więcej.",
+        "neutral": "Tej osobie może dziś brakować bliskości. Usiądź obok, bez presji na nic więcej."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "intimacy-back",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "intimacy",
+      "text": {
+        "feminine": "Dziś może jej być łatwiej o czułość. Pogładź po plecach, bez oczekiwań.",
+        "masculine": "Dziś może mu być łatwiej o czułość. Pogładź po plecach, bez oczekiwań.",
+        "neutral": "Tej osobie może być dziś łatwiej o czułość. Pogładź po plecach, bez oczekiwań."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "intimacy-space",
+      "category": "appreciation",
+      "tier": "detailed",
+      "topic": "intimacy",
+      "text": {
+        "feminine": "Może pojawić się ochota na bliskość i seks. Zostaw jej przestrzeń, bez oczekiwań.",
+        "masculine": "Może pojawić się ochota na bliskość i seks. Zostaw mu przestrzeń, bez oczekiwań.",
+        "neutral": "Może pojawić się ochota na bliskość i seks. Zostaw tej osobie przestrzeń, bez oczekiwań."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "intimacy-praise",
+      "category": "appreciation",
+      "tier": "detailed",
+      "topic": "intimacy",
+      "text": {
+        "feminine": "Dziś może jej być bliżej do ochoty. Powiedz, co w niej lubisz, bez presji.",
+        "masculine": "Dziś może mu być bliżej do ochoty. Powiedz, co w nim lubisz, bez presji.",
+        "neutral": "Tej osobie może być dziś bliżej do ochoty. Powiedz, co w niej lubisz, bez presji."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "intimacy-thanks",
+      "category": "appreciation",
+      "tier": "detailed",
+      "topic": "intimacy",
+      "text": {
+        "feminine": "Może pojawić się ochota na seks i bliskość. Podziękuj za czułość z ostatnich dni, bez oczekiwań.",
+        "masculine": "Może pojawić się ochota na seks i bliskość. Podziękuj za czułość z ostatnich dni, bez oczekiwań.",
+        "neutral": "Może pojawić się ochota na seks i bliskość. Podziękuj za czułość z ostatnich dni, bez oczekiwań."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "intimacy-ask",
+      "category": "attention",
+      "tier": "detailed",
+      "topic": "intimacy",
+      "text": {
+        "feminine": "Czasem pojawia się ochota na bliskość. Zapytaj, na co jej dziś ochota, bez presji.",
+        "masculine": "Czasem pojawia się ochota na bliskość. Zapytaj, na co mu dziś ochota, bez presji.",
+        "neutral": "Czasem pojawia się ochota na bliskość. Zapytaj tę osobę, na co ma dziś ochotę, bez presji."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "intimacy-slow",
+      "category": "attention",
+      "tier": "detailed",
+      "topic": "intimacy",
+      "text": {
+        "feminine": "Może pojawić się ochota na seks. Zwolnij i zapytaj o nastrój, „nie” jest w porządku.",
+        "masculine": "Może pojawić się ochota na seks. Zwolnij i zapytaj o nastrój, „nie” jest w porządku.",
+        "neutral": "Może pojawić się ochota na seks. Zwolnij i zapytaj tę osobę o nastrój, „nie” jest w porządku."
+      },
+      "review": "unreviewed"
+    }
+  ]
+}

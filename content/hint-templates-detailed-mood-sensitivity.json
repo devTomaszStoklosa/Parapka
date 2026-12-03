@@ -1,1 +1,101 @@
-{ "contentVersion": 4, "entries": [] }
+{
+  "contentVersion": 4,
+  "entries": [
+    {
+      "id": "mood-sensitivity-listen",
+      "category": "attention",
+      "tier": "detailed",
+      "topic": "mood_sensitivity",
+      "text": {
+        "feminine": "Dziś może być bardziej wrażliwa. Daj więcej uwagi, mniej rad.",
+        "masculine": "Dziś może być bardziej wrażliwy. Daj więcej uwagi, mniej rad.",
+        "neutral": "Dziś może być więcej wrażliwości. Daj więcej uwagi, mniej rad."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "mood-sensitivity-ask",
+      "category": "attention",
+      "tier": "detailed",
+      "topic": "mood_sensitivity",
+      "text": {
+        "feminine": "Dziś może jej być trudniej z emocjami. Zapytaj: „Jak mogę pomóc?”",
+        "masculine": "Dziś może mu być trudniej z emocjami. Zapytaj: „Jak mogę pomóc?”",
+        "neutral": "Tej osobie może być dziś trudniej z emocjami. Zapytaj: „Jak mogę pomóc?”"
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "mood-sensitivity-tone",
+      "category": "attention",
+      "tier": "detailed",
+      "topic": "mood_sensitivity",
+      "text": {
+        "feminine": "Słowa mogą dziś trafiać mocniej. Mów spokojnie i łagodnym tonem.",
+        "masculine": "Słowa mogą dziś trafiać mocniej. Mów spokojnie i łagodnym tonem.",
+        "neutral": "Słowa mogą dziś trafiać mocniej. Mów spokojnie i łagodnym tonem."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "mood-sensitivity-word",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "mood_sensitivity",
+      "text": {
+        "feminine": "Dziś może jej być łatwiej się przejąć. Powiedz ciepłe słowo bez okazji.",
+        "masculine": "Dziś może mu być łatwiej się przejąć. Powiedz ciepłe słowo bez okazji.",
+        "neutral": "Tej osobie może być dziś łatwiej się przejąć. Powiedz ciepłe słowo bez okazji."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "mood-sensitivity-note",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "mood_sensitivity",
+      "text": {
+        "feminine": "Drobne gesty mogą dziś znaczyć więcej. Zostaw karteczkę z miłym zdaniem.",
+        "masculine": "Drobne gesty mogą dziś znaczyć więcej. Zostaw karteczkę z miłym zdaniem.",
+        "neutral": "Drobne gesty mogą dziś znaczyć więcej. Zostaw karteczkę z miłym zdaniem."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "mood-sensitivity-hand",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "mood_sensitivity",
+      "text": {
+        "feminine": "Dziś może jej brakować wsparcia. Weź za rękę i posiedź obok.",
+        "masculine": "Dziś może mu brakować wsparcia. Weź za rękę i posiedź obok.",
+        "neutral": "Tej osobie może dziś brakować wsparcia. Weź za rękę i posiedź obok."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "mood-sensitivity-silence",
+      "category": "space",
+      "tier": "detailed",
+      "topic": "mood_sensitivity",
+      "text": {
+        "feminine": "Dziś może chcieć ciszy. Nie dopytuj, daj jej chwilę dla siebie.",
+        "masculine": "Dziś może chcieć ciszy. Nie dopytuj, daj mu chwilę dla siebie.",
+        "neutral": "Ta osoba może dziś chcieć ciszy. Nie dopytuj, daj tej osobie chwilę dla siebie."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "mood-sensitivity-patience",
+      "category": "space",
+      "tier": "detailed",
+      "topic": "mood_sensitivity",
+      "text": {
+        "feminine": "Emocje mogą być dziś bliżej powierzchni. Nie spiesz z pocieszaniem, bądź w pobliżu.",
+        "masculine": "Emocje mogą być dziś bliżej powierzchni. Nie spiesz z pocieszaniem, bądź w pobliżu.",
+        "neutral": "Emocje mogą być dziś bliżej powierzchni. Nie spiesz z pocieszaniem, bądź w pobliżu."
+      },
+      "review": "unreviewed"
+    }
+  ]
+}
