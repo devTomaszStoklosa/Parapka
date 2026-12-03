@@ -65,9 +65,9 @@
         "neutral": "Tej osobie może być dziś bliżej do ochoty. Powiedz, co w niej lubisz, bez presji."
       },
       "personalText": {
-        "feminine": "U niej zwykle w tych dniach czasem łatwiej o ochotę na czułość. Powiedz, co w niej lubisz, bez presji.",
-        "masculine": "U niego zwykle w tych dniach czasem łatwiej o ochotę na czułość. Powiedz, co w nim lubisz, bez presji.",
-        "neutral": "U tej osoby zwykle w tych dniach czasem łatwiej o ochotę na czułość. Powiedz, co w tej osobie lubisz, bez presji."
+        "feminine": "U niej zwykle w tych dniach może być łatwiej o ochotę na czułość. Powiedz, co w niej lubisz, bez presji.",
+        "masculine": "U niego zwykle w tych dniach może być łatwiej o ochotę na czułość. Powiedz, co w nim lubisz, bez presji.",
+        "neutral": "U tej osoby zwykle w tych dniach może być łatwiej o ochotę na czułość. Powiedz, co w tej osobie lubisz, bez presji."
       },
       "review": "unreviewed"
     },
@@ -99,9 +99,9 @@
         "neutral": "Czasem pojawia się ochota na bliskość. Zapytaj tę osobę, na co ma dziś ochotę, bez presji."
       },
       "personalText": {
-        "feminine": "U niej zwykle w tych dniach czasem pojawia się ochota na bliskość. Zapytaj o nastrój, bez presji.",
-        "masculine": "U niego zwykle w tych dniach czasem pojawia się ochota na bliskość. Zapytaj o nastrój, bez presji.",
-        "neutral": "U tej osoby zwykle w tych dniach czasem pojawia się ochota na bliskość. Zapytaj o nastrój, bez presji."
+        "feminine": "U niej zwykle w tych dniach może pojawiać się ochota na bliskość. Zapytaj o nastrój, bez presji.",
+        "masculine": "U niego zwykle w tych dniach może pojawiać się ochota na bliskość. Zapytaj o nastrój, bez presji.",
+        "neutral": "U tej osoby zwykle w tych dniach może pojawiać się ochota na bliskość. Zapytaj o nastrój, bez presji."
       },
       "review": "unreviewed"
     },

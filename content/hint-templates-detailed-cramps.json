@@ -70,9 +70,9 @@
         "neutral": "Czasem tę osobę boli brzuch. Usiądź obok i przytul ją."
       },
       "personalText": {
-        "feminine": "U niej zwykle w tych dniach czasem boli brzuch. Usiądź obok i bądź blisko.",
-        "masculine": "U niego zwykle w tych dniach czasem boli brzuch. Usiądź obok i bądź blisko.",
-        "neutral": "U tej osoby zwykle w tych dniach czasem boli brzuch. Usiądź obok i bądź blisko."
+        "feminine": "U niej zwykle w tych dniach brzuch bywa obolały. Usiądź obok i bądź blisko.",
+        "masculine": "U niego zwykle w tych dniach brzuch bywa obolały. Usiądź obok i bądź blisko.",
+        "neutral": "U tej osoby zwykle w tych dniach brzuch bywa obolały. Usiądź obok i bądź blisko."
       },
       "review": "unreviewed"
     },

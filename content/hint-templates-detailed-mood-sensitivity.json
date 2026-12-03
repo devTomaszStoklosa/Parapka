@@ -99,9 +99,9 @@
         "neutral": "Ta osoba może dziś chcieć ciszy. Nie dopytuj, daj tej osobie chwilę dla siebie."
       },
       "personalText": {
-        "feminine": "U niej zwykle w tych dniach czasem potrzeba ciszy. Nie dopytuj, daj chwilę dla siebie.",
-        "masculine": "U niego zwykle w tych dniach czasem potrzeba ciszy. Nie dopytuj, daj chwilę dla siebie.",
-        "neutral": "U tej osoby zwykle w tych dniach czasem potrzeba ciszy. Nie dopytuj, daj chwilę dla siebie."
+        "feminine": "U niej zwykle w tych dniach może być potrzeba ciszy. Nie dopytuj, daj jej chwilę dla siebie.",
+        "masculine": "U niego zwykle w tych dniach może być potrzeba ciszy. Nie dopytuj, daj mu chwilę dla siebie.",
+        "neutral": "U tej osoby zwykle w tych dniach może być potrzeba ciszy. Nie dopytuj, daj tej osobie chwilę dla siebie."
       },
       "review": "unreviewed"
     },
