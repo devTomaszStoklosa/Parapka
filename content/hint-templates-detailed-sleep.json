@@ -11,6 +11,11 @@
         "masculine": "Dziś może mu być trudniej zasnąć. Zrób ciepłą herbatę na wieczór.",
         "neutral": "Tej osobie może być dziś trudniej zasnąć. Zrób ciepłą herbatę na wieczór."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach wieczorem może być trudno się wyciszyć. Zrób ciepłą herbatę.",
+        "masculine": "U niego zwykle w tych dniach wieczorem może być trudno się wyciszyć. Zrób ciepłą herbatę.",
+        "neutral": "U tej osoby zwykle w tych dniach wieczorem może być trudno się wyciszyć. Zrób ciepłą herbatę."
+      },
       "review": "unreviewed"
     },
     {
@@ -34,6 +39,11 @@
         "feminine": "Dziś może jej być trudno się wyciszyć. Odłóż telefon na resztę wieczoru.",
         "masculine": "Dziś może mu być trudno się wyciszyć. Odłóż telefon na resztę wieczoru.",
         "neutral": "Tej osobie może być dziś trudno się wyciszyć. Odłóż telefon na resztę wieczoru."
+      },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach noc bywa niespokojna. Odłóż telefon na resztę wieczoru.",
+        "masculine": "U niego zwykle w tych dniach noc bywa niespokojna. Odłóż telefon na resztę wieczoru.",
+        "neutral": "U tej osoby zwykle w tych dniach noc bywa niespokojna. Odłóż telefon na resztę wieczoru."
       },
       "review": "unreviewed"
     },
@@ -59,6 +69,11 @@
         "masculine": "Dziś może mu być trudniej odpocząć. Zostaw chwilę ciszy po kolacji.",
         "neutral": "Tej osobie może być dziś trudniej odpocząć. Zostaw chwilę ciszy po kolacji."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach często potrzeba więcej ciszy przed snem. Zostaw chwilę ciszy po kolacji.",
+        "masculine": "U niego zwykle w tych dniach często potrzeba więcej ciszy przed snem. Zostaw chwilę ciszy po kolacji.",
+        "neutral": "U tej osoby zwykle w tych dniach często potrzeba więcej ciszy przed snem. Zostaw chwilę ciszy po kolacji."
+      },
       "review": "unreviewed"
     },
     {
@@ -70,6 +85,11 @@
         "feminine": "Wieczór może być dla niej zbyt głośny. Nie planuj dziś gości ani wyjść.",
         "masculine": "Wieczór może być dla niego zbyt głośny. Nie planuj dziś gości ani wyjść.",
         "neutral": "Wieczór może być dla tej osoby zbyt głośny. Nie planuj dziś gości ani wyjść."
+      },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach wieczór bywa zbyt głośny. Nie planuj gości ani wyjść.",
+        "masculine": "U niego zwykle w tych dniach wieczór bywa zbyt głośny. Nie planuj gości ani wyjść.",
+        "neutral": "U tej osoby zwykle w tych dniach wieczór bywa zbyt głośny. Nie planuj gości ani wyjść."
       },
       "review": "unreviewed"
     },

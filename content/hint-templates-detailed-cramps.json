@@ -11,6 +11,11 @@
         "masculine": "Może go boleć brzuch. Przynieś ciepły termofor i herbatę.",
         "neutral": "Tę osobę może boleć brzuch. Przynieś ciepły termofor i herbatę."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach może boleć brzuch. Przynieś ciepły termofor i herbatę.",
+        "masculine": "U niego zwykle w tych dniach może boleć brzuch. Przynieś ciepły termofor i herbatę.",
+        "neutral": "U tej osoby zwykle w tych dniach może boleć brzuch. Przynieś ciepły termofor i herbatę."
+      },
       "review": "unreviewed"
     },
     {
@@ -34,6 +39,11 @@
         "feminine": "Dziś może jej być trudno krzątać się po domu. Przejmij sprzątanie.",
         "masculine": "Dziś może mu być trudno krzątać się po domu. Przejmij sprzątanie.",
         "neutral": "Tej osobie może być dziś trudno krzątać się po domu. Przejmij sprzątanie."
+      },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach bywa trudno krzątać się po domu. Przejmij sprzątanie.",
+        "masculine": "U niego zwykle w tych dniach bywa trudno krzątać się po domu. Przejmij sprzątanie.",
+        "neutral": "U tej osoby zwykle w tych dniach bywa trudno krzątać się po domu. Przejmij sprzątanie."
       },
       "review": "unreviewed"
     },
@@ -59,6 +69,11 @@
         "masculine": "Czasem boli go brzuch. Usiądź obok i przytul go.",
         "neutral": "Czasem tę osobę boli brzuch. Usiądź obok i przytul ją."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach czasem boli brzuch. Usiądź obok i bądź blisko.",
+        "masculine": "U niego zwykle w tych dniach czasem boli brzuch. Usiądź obok i bądź blisko.",
+        "neutral": "U tej osoby zwykle w tych dniach czasem boli brzuch. Usiądź obok i bądź blisko."
+      },
       "review": "unreviewed"
     },
     {
@@ -70,6 +85,11 @@
         "feminine": "Brzuch może jej dziś dokuczać. Zaproponuj delikatny masaż pleców.",
         "masculine": "Brzuch może mu dziś dokuczać. Zaproponuj delikatny masaż pleców.",
         "neutral": "Brzuch może dziś dokuczać tej osobie. Zaproponuj delikatny masaż pleców."
+      },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach brzuch może dokuczać. Zaproponuj delikatny masaż pleców.",
+        "masculine": "U niego zwykle w tych dniach brzuch może dokuczać. Zaproponuj delikatny masaż pleców.",
+        "neutral": "U tej osoby zwykle w tych dniach brzuch może dokuczać. Zaproponuj delikatny masaż pleców."
       },
       "review": "unreviewed"
     },

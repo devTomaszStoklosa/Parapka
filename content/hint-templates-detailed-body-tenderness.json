@@ -11,6 +11,11 @@
         "masculine": "Dziś mogą mu być bardziej czułe piersi. Przytulaj delikatnie.",
         "neutral": "Dziś piersi tej osoby mogą być bardziej czułe. Przytulaj delikatnie."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach piersi bywają czulsze. Przytulaj delikatnie.",
+        "masculine": "U niego zwykle w tych dniach piersi bywają czulsze. Przytulaj delikatnie.",
+        "neutral": "U tej osoby zwykle w tych dniach piersi bywają czulsze. Przytulaj delikatnie."
+      },
       "review": "unreviewed"
     },
     {
@@ -22,6 +27,11 @@
         "feminine": "Jej piersi mogą być dziś tkliwe. Zaproponuj masaż pleców lub karku.",
         "masculine": "Jego piersi mogą być dziś tkliwe. Zaproponuj masaż pleców lub karku.",
         "neutral": "Piersi tej osoby mogą być dziś tkliwe. Zaproponuj masaż pleców lub karku."
+      },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach piersi mogą być tkliwe. Zaproponuj masaż pleców lub karku.",
+        "masculine": "U niego zwykle w tych dniach piersi mogą być tkliwe. Zaproponuj masaż pleców lub karku.",
+        "neutral": "U tej osoby zwykle w tych dniach piersi mogą być tkliwe. Zaproponuj masaż pleców lub karku."
       },
       "review": "unreviewed"
     },
@@ -47,6 +57,11 @@
         "masculine": "Jego piersi mogą dziś boleć przy dotyku. Zapytaj, jaki dotyk jest miły.",
         "neutral": "Piersi tej osoby mogą dziś boleć przy dotyku. Zapytaj, jaki dotyk jest miły."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach dotyk bywa mniej przyjemny. Zapytaj, jaki dotyk jest miły.",
+        "masculine": "U niego zwykle w tych dniach dotyk bywa mniej przyjemny. Zapytaj, jaki dotyk jest miły.",
+        "neutral": "U tej osoby zwykle w tych dniach dotyk bywa mniej przyjemny. Zapytaj, jaki dotyk jest miły."
+      },
       "review": "unreviewed"
     },
     {
@@ -58,6 +73,11 @@
         "feminine": "Jej piersi mogą być dziś tkliwe. Weź na siebie noszenie ciężkiej torby.",
         "masculine": "Jego piersi mogą być dziś tkliwe. Weź na siebie noszenie ciężkiej torby.",
         "neutral": "Piersi tej osoby mogą być dziś tkliwe. Weź na siebie noszenie ciężkiej torby."
+      },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach piersi mogą boleć przy ruchu. Weź na siebie ciężką torbę.",
+        "masculine": "U niego zwykle w tych dniach piersi mogą boleć przy ruchu. Weź na siebie ciężką torbę.",
+        "neutral": "U tej osoby zwykle w tych dniach piersi mogą boleć przy ruchu. Weź na siebie ciężką torbę."
       },
       "review": "unreviewed"
     },
