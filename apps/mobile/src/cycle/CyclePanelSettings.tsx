@@ -16,6 +16,7 @@ import { usePlatform } from "../platform/context";
 import { AlertText } from "../ui/AlertText";
 import { AppText } from "../ui/AppText";
 import { spacing } from "../ui/theme";
+import { DetailHintsSettings } from "./DetailHintsSettings";
 import { createCyclePanel, type CyclePanel } from "./cycle-panel";
 
 type Mode = "idle" | "enabling" | "confirming";
@@ -139,6 +140,7 @@ export function CyclePanelSettings() {
         />
       )}
       {failed ? <AlertText>{t("cycle.panel.failed")}</AlertText> : null}
+      {enabled ? <DetailHintsSettings /> : null}
     </View>
   );
 }

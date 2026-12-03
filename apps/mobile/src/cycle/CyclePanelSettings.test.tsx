@@ -145,3 +145,12 @@ it("shows the failure, keeps the panel on and does not crash", async () => {
   expect((await profiles.get())?.cycle).toBe("yes");
   expect(screen.getByText(p.confirm)).toBeTruthy();
 });
+
+it("shows the detailed hints section only while the panel is on", async () => {
+  await show("no");
+  await screen.findByRole("button", { name: p.enable });
+  expect(screen.queryByText(pl.cycleDetail.title)).toBeNull();
+  cleanup();
+  await show("yes");
+  expect(await screen.findByText(pl.cycleDetail.title)).toBeTruthy();
+});

@@ -286,3 +286,14 @@ it("shows an example hint only while cycle hints are on", async () => {
   fireEvent.click(checkbox("CYCLE_HINTS") as HTMLElement);
   expect(screen.getByText(c.hintPreview)).toBeTruthy();
 });
+
+it("tells a person with a cycle what the partner sees, and no one else", async () => {
+  await open("yes");
+  const sentence = pl.cycleDetail.consentSentence;
+  const { medical, sexual } = parseForbiddenLists(forbiddenPhrases);
+  expect(screen.getByText(sentence)).toBeTruthy();
+  expect(findPhrases(sentence, [...medical, ...sexual])).toEqual([]);
+  cleanup();
+  await open("no");
+  expect(screen.queryByText(sentence)).toBeNull();
+});
