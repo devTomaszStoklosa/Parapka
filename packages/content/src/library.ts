@@ -5,12 +5,14 @@ import {
   type EngineRule,
   type HintTemplate,
   type PhaseDescription,
+  type SymptomExpectation,
   type ValidationError,
   type ValidationResult,
 } from "./types.js";
 import {
   validateDetailedTemplateFile,
   validateEngineRuleFile,
+  validateExpectationFile,
   validateHintTemplateFile,
   validatePhaseFile,
 } from "./validate.js";
@@ -21,6 +23,7 @@ export interface ContentLibrary {
   /** Entries of all detailed files; the version is the largest of the files. */
   detailedTemplates: ContentFile<HintTemplate>;
   engineRules: ContentFile<EngineRule>;
+  expectations: ContentFile<SymptomExpectation>;
 }
 
 export type LoadResult =
@@ -30,6 +33,7 @@ export type LoadResult =
 export const PHASES_FILE = "phases.json";
 export const HINT_TEMPLATES_FILE = "hint-templates.json";
 export const ENGINE_RULES_FILE = "engine-rules.json";
+export const EXPECTATIONS_FILE = "symptom-expectations.json";
 
 /** The detailed file of a topic: `sleep` -> `hint-templates-detailed-sleep.json`. */
 export const detailedFileName = (topic: DetailTopic): string =>
@@ -39,6 +43,7 @@ export const KNOWN_FILES: readonly string[] = [
   PHASES_FILE,
   HINT_TEMPLATES_FILE,
   ENGINE_RULES_FILE,
+  EXPECTATIONS_FILE,
   ...DETAIL_TOPICS.map(detailedFileName),
 ];
 
@@ -83,6 +88,27 @@ function indexFiles(
   return byName;
 }
 
+type Indexed = Map<string, { path: string; data: unknown }>;
+
+function loadFile<T>(
+  byName: Indexed,
+  errors: ValidationError[],
+  name: string,
+  validate: (file: string, data: unknown) => ValidationResult<T>,
+): ContentFile<T> | undefined {
+  const found = byName.get(name);
+  if (!found) {
+    errors.push({ file: name, entry: "", message: "content file is missing" });
+    return undefined;
+  }
+  const result = validate(found.path, found.data);
+  if (!result.ok) {
+    errors.push(...result.errors);
+    return undefined;
+  }
+  return result.value;
+}
+
 /**
  * Validates parsed content files, keyed by path, and builds the library.
  * Files with an unknown name and missing files are errors.
@@ -94,27 +120,12 @@ export function loadLibrary(files: Record<string, unknown>): LoadResult {
   const load = <T>(
     name: string,
     validate: (file: string, data: unknown) => ValidationResult<T>,
-  ): ContentFile<T> | undefined => {
-    const found = byName.get(name);
-    if (!found) {
-      errors.push({
-        file: name,
-        entry: "",
-        message: "content file is missing",
-      });
-      return undefined;
-    }
-    const result = validate(found.path, found.data);
-    if (!result.ok) {
-      errors.push(...result.errors);
-      return undefined;
-    }
-    return result.value;
-  };
+  ) => loadFile(byName, errors, name, validate);
 
   const phases = load(PHASES_FILE, validatePhaseFile);
   const hintTemplates = load(HINT_TEMPLATES_FILE, validateHintTemplateFile);
   const engineRules = load(ENGINE_RULES_FILE, validateEngineRuleFile);
+  const expectations = load(EXPECTATIONS_FILE, validateExpectationFile);
   const detailedTemplates = mergeDetailed(
     DETAIL_TOPICS.map((topic) =>
       load(detailedFileName(topic), (file, data) =>
@@ -129,11 +140,23 @@ export function loadLibrary(files: Record<string, unknown>): LoadResult {
     ]),
   );
 
-  if (errors.length > 0 || !phases || !hintTemplates || !engineRules)
+  if (
+    errors.length > 0 ||
+    !phases ||
+    !hintTemplates ||
+    !engineRules ||
+    !expectations
+  )
     return { ok: false, errors };
   return {
     ok: true,
-    library: { phases, hintTemplates, detailedTemplates, engineRules },
+    library: {
+      phases,
+      hintTemplates,
+      detailedTemplates,
+      engineRules,
+      expectations,
+    },
   };
 }
 

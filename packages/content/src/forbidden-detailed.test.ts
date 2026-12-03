@@ -6,7 +6,7 @@ import {
   type ViolationKind,
 } from "./forbidden.js";
 import type { ContentLibrary } from "./library.js";
-import type { DetailTopic, HintTemplate } from "./types.js";
+import type { DetailTopic, HintTemplate, SymptomExpectation } from "./types.js";
 
 const lists: ForbiddenLists = {
   medical: ["diagnoz"],
@@ -50,6 +50,7 @@ const library = (...detailed: HintTemplate[]): ContentLibrary => ({
   hintTemplates: { contentVersion: 1, entries: [] },
   detailedTemplates: { contentVersion: 1, entries: detailed },
   engineRules: { contentVersion: 1, entries: [] },
+  expectations: { contentVersion: 1, entries: [] },
 });
 
 const kinds = (...detailed: HintTemplate[]): ViolationKind[] =>
@@ -169,5 +170,56 @@ describe("checkDetailedCoverage", () => {
     const found = checkDetailedCoverage(library(...broken), ["sleep"], 8);
     expect(found).toHaveLength(8);
     expect(found[0]).toMatchObject({ form: "neutral", kind: "coverage" });
+  });
+});
+
+describe("symptom expectations", () => {
+  const expectation = (text: string): SymptomExpectation => ({
+    id: "e1",
+    phase: "menstruation",
+    kind: "may",
+    frequency: "often",
+    text: forms(text),
+    review: "unreviewed",
+  });
+  const found = (text: unknown) =>
+    checkLibrary(
+      {
+        ...library(),
+        expectations: {
+          contentVersion: 1,
+          entries: [{ ...expectation("x"), text: text as never }],
+        },
+      },
+      lists,
+    );
+
+  it("does not apply the revealing list", () => {
+    expect(found(forms("Okres: w tej fazie może boleć."))).toEqual([]);
+  });
+
+  it("flags medical, sexual and certainty words", () => {
+    const kinds = found(forms("Diagnoza: seks zawsze boli.")).map(
+      (v) => v.kind,
+    );
+    expect(kinds.filter((k) => k === "medical")).toHaveLength(3);
+    expect(kinds.filter((k) => k === "sexual")).toHaveLength(3);
+    expect(kinds.filter((k) => k === "certainty")).toHaveLength(3);
+  });
+
+  it("flags a long text and a missing form", () => {
+    expect(found(forms("a".repeat(121))).map((v) => v.kind)).toEqual([
+      "length",
+      "length",
+      "length",
+    ]);
+    expect(found({ feminine: "a", masculine: "b" })).toEqual([
+      expect.objectContaining({
+        file: "symptom-expectations.json",
+        entry: "e1",
+        form: "neutral",
+        kind: "missing-form",
+      }),
+    ]);
   });
 });

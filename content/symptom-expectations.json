@@ -1,0 +1,273 @@
+{
+  "contentVersion": 4,
+  "entries": [
+    {
+      "id": "may-menstruation-1",
+      "phase": "menstruation",
+      "kind": "may",
+      "frequency": "often",
+      "text": {
+        "feminine": "Możesz mieć bóle brzucha lub krzyża.",
+        "masculine": "Możesz mieć bóle brzucha lub krzyża.",
+        "neutral": "Mogą pojawić się bóle brzucha lub krzyża."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-menstruation-2",
+      "phase": "menstruation",
+      "kind": "may",
+      "frequency": "often",
+      "text": {
+        "feminine": "Możesz mieć mniej energii niż zwykle.",
+        "masculine": "Możesz mieć mniej energii niż zwykle.",
+        "neutral": "Może być mniej energii niż zwykle."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-menstruation-3",
+      "phase": "menstruation",
+      "kind": "may",
+      "frequency": "rare",
+      "text": {
+        "feminine": "Rzadziej zdarzają się bóle głowy.",
+        "masculine": "Rzadziej zdarzają się bóle głowy.",
+        "neutral": "Rzadziej zdarzają się bóle głowy."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "helps-menstruation-1",
+      "phase": "menstruation",
+      "kind": "helps",
+      "text": {
+        "feminine": "Pomóc może ciepło, spokojny odpoczynek i lekki ruch.",
+        "masculine": "Pomóc może ciepło, spokojny odpoczynek i lekki ruch.",
+        "neutral": "Pomóc może ciepło, spokojny odpoczynek i lekki ruch."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-follicular-1",
+      "phase": "follicular",
+      "kind": "may",
+      "frequency": "often",
+      "text": {
+        "feminine": "Możesz czuć stopniowy przypływ energii.",
+        "masculine": "Możesz czuć stopniowy przypływ energii.",
+        "neutral": "Może pojawiać się stopniowy przypływ energii."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-follicular-2",
+      "phase": "follicular",
+      "kind": "may",
+      "frequency": "some",
+      "text": {
+        "feminine": "Możesz mieć lepszy nastrój i więcej chęci do działania.",
+        "masculine": "Możesz mieć lepszy nastrój i więcej chęci do działania.",
+        "neutral": "Może być lepszy nastrój i więcej chęci do działania."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-follicular-3",
+      "phase": "follicular",
+      "kind": "may",
+      "frequency": "rare",
+      "text": {
+        "feminine": "Rzadziej bywa, że łatwiej się skupić.",
+        "masculine": "Rzadziej bywa, że łatwiej się skupić.",
+        "neutral": "Rzadziej bywa, że łatwiej się skupić."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "helps-follicular-1",
+      "phase": "follicular",
+      "kind": "helps",
+      "text": {
+        "feminine": "Pomóc może ruch, który lubisz, i nowe plany na tydzień.",
+        "masculine": "Pomóc może ruch, który lubisz, i nowe plany na tydzień.",
+        "neutral": "Pomóc może ulubiony ruch i nowe plany na tydzień."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-periovulatory-1",
+      "phase": "periovulatory",
+      "kind": "may",
+      "frequency": "often",
+      "text": {
+        "feminine": "Możesz mieć więcej energii i ochoty na kontakty.",
+        "masculine": "Możesz mieć więcej energii i ochoty na kontakty.",
+        "neutral": "Może być więcej energii i ochoty na kontakty."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-periovulatory-2",
+      "phase": "periovulatory",
+      "kind": "may",
+      "frequency": "some",
+      "text": {
+        "feminine": "U części osób pojawia się ból po jednej stronie brzucha.",
+        "masculine": "U części osób pojawia się ból po jednej stronie brzucha.",
+        "neutral": "U części osób pojawia się ból po jednej stronie brzucha."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-periovulatory-3",
+      "phase": "periovulatory",
+      "kind": "may",
+      "frequency": "rare",
+      "text": {
+        "feminine": "Rzadziej bywa lekka wrażliwość piersi.",
+        "masculine": "Rzadziej bywa lekka wrażliwość piersi.",
+        "neutral": "Rzadziej bywa lekka wrażliwość piersi."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "helps-periovulatory-1",
+      "phase": "periovulatory",
+      "kind": "helps",
+      "text": {
+        "feminine": "Pomóc może woda, ruch i spokojna przerwa w ciągu dnia.",
+        "masculine": "Pomóc może woda, ruch i spokojna przerwa w ciągu dnia.",
+        "neutral": "Pomóc może woda, ruch i spokojna przerwa w ciągu dnia."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-luteal-1",
+      "phase": "luteal",
+      "kind": "may",
+      "frequency": "often",
+      "text": {
+        "feminine": "Możesz być bardziej senna.",
+        "masculine": "Możesz być bardziej senny.",
+        "neutral": "Może pojawić się większa senność."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-luteal-2",
+      "phase": "luteal",
+      "kind": "may",
+      "frequency": "some",
+      "text": {
+        "feminine": "Możesz mieć wzdęcia i większy apetyt.",
+        "masculine": "Możesz mieć wzdęcia i większy apetyt.",
+        "neutral": "Mogą pojawić się wzdęcia i większy apetyt."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-luteal-3",
+      "phase": "luteal",
+      "kind": "may",
+      "frequency": "some",
+      "text": {
+        "feminine": "U części osób pojawia się tkliwość piersi albo wypryski.",
+        "masculine": "U części osób pojawia się tkliwość piersi albo wypryski.",
+        "neutral": "U części osób pojawia się tkliwość piersi albo wypryski."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "helps-luteal-1",
+      "phase": "luteal",
+      "kind": "helps",
+      "text": {
+        "feminine": "Pomóc może regularny posiłek, ruch i wcześniejszy sen.",
+        "masculine": "Pomóc może regularny posiłek, ruch i wcześniejszy sen.",
+        "neutral": "Pomóc może regularny posiłek, ruch i wcześniejszy sen."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-premenstrual-1",
+      "phase": "premenstrual",
+      "kind": "may",
+      "frequency": "often",
+      "text": {
+        "feminine": "Możesz mieć obolałe piersi.",
+        "masculine": "Możesz mieć obolałe piersi.",
+        "neutral": "Mogą pojawić się obolałe piersi."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-premenstrual-2",
+      "phase": "premenstrual",
+      "kind": "may",
+      "frequency": "often",
+      "text": {
+        "feminine": "Możesz być bardziej drażliwa albo mieć wahania nastroju.",
+        "masculine": "Możesz być bardziej drażliwy albo mieć wahania nastroju.",
+        "neutral": "Może być więcej drażliwości i wahań nastroju."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "may-premenstrual-3",
+      "phase": "premenstrual",
+      "kind": "may",
+      "frequency": "some",
+      "text": {
+        "feminine": "Możesz być bardziej zmęczona i gorzej spać.",
+        "masculine": "Możesz być bardziej zmęczony i gorzej spać.",
+        "neutral": "Może być więcej zmęczenia i gorszy sen."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "helps-premenstrual-1",
+      "phase": "premenstrual",
+      "kind": "helps",
+      "text": {
+        "feminine": "Pomóc może ciepło, spokojny wieczór i więcej odpoczynku.",
+        "masculine": "Pomóc może ciepło, spokojny wieczór i więcej odpoczynku.",
+        "neutral": "Pomóc może ciepło, spokojny wieczór i więcej odpoczynku."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "doctor-1",
+      "phase": "any",
+      "kind": "doctor",
+      "text": {
+        "feminine": "Warto porozmawiać z lekarzem, gdy objawy bardzo utrudniają życie.",
+        "masculine": "Warto porozmawiać z lekarzem, gdy objawy bardzo utrudniają życie.",
+        "neutral": "Warto porozmawiać z lekarzem, gdy objawy bardzo utrudniają życie."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "doctor-2",
+      "phase": "any",
+      "kind": "doctor",
+      "text": {
+        "feminine": "Warto porozmawiać z lekarzem, gdy miesiączka jest bardzo obfita albo bardzo długa.",
+        "masculine": "Warto porozmawiać z lekarzem, gdy miesiączka jest bardzo obfita albo bardzo długa.",
+        "neutral": "Warto porozmawiać z lekarzem, gdy miesiączka jest bardzo obfita albo bardzo długa."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "doctor-3",
+      "phase": "any",
+      "kind": "doctor",
+      "text": {
+        "feminine": "Warto porozmawiać z lekarzem, gdy cykl trwa krócej niż 21 lub dłużej niż 45 dni.",
+        "masculine": "Warto porozmawiać z lekarzem, gdy cykl trwa krócej niż 21 lub dłużej niż 45 dni.",
+        "neutral": "Warto porozmawiać z lekarzem, gdy cykl trwa krócej niż 21 lub dłużej niż 45 dni."
+      },
+      "review": "unreviewed"
+    }
+  ]
+}

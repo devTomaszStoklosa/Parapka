@@ -20,6 +20,13 @@ it("loads the detailed files", () => {
   expect(topics).toContain("intimacy");
 });
 
+it("loads the symptom expectations", () => {
+  const entries = loadContent()?.expectations.entries ?? [];
+  expect(entries.map((entry) => entry.kind)).toEqual(
+    expect.arrayContaining(["may", "helps", "doctor"]),
+  );
+});
+
 it("gives null instead of throwing when the files are invalid", () => {
   expect(loadContent({})).toBeNull();
   expect(loadContent({ "phases.json": 1 })).toBeNull();

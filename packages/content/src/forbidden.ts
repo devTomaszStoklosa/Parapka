@@ -1,5 +1,6 @@
-import { checkHintText } from "./forbidden-detailed.js";
+import { checkExpectationText, checkHintText } from "./forbidden-detailed.js";
 import {
+  EXPECTATIONS_FILE,
   HINT_TEMPLATES_FILE,
   PHASES_FILE,
   detailedFileName,
@@ -129,6 +130,8 @@ interface Source {
   text: FormTexts;
   /** Set for hint templates. */
   hint?: Pick<HintTemplate, "topic">;
+  /** Set for symptom expectations. */
+  expectation?: true;
 }
 
 function checkText(
@@ -136,6 +139,7 @@ function checkText(
   source: Source,
   lists: ForbiddenLists,
 ): Omit<Violation, "file" | "entry" | "form">[] {
+  if (source.expectation) return checkExpectationText(text, lists);
   const found: Omit<Violation, "file" | "entry" | "form">[] = [];
   const add = (kind: ViolationKind, phrase: string) =>
     found.push({ kind, found: phrase });
@@ -196,6 +200,17 @@ export function checkLibrary(
     ),
     ...library.hintTemplates.entries.flatMap((entry) =>
       hint(HINT_TEMPLATES_FILE, entry),
+    ),
+    ...library.expectations.entries.flatMap((entry) =>
+      checkSource(
+        {
+          file: EXPECTATIONS_FILE,
+          entry: entry.id,
+          text: entry.text,
+          expectation: true,
+        },
+        lists,
+      ),
     ),
     ...library.detailedTemplates.entries.flatMap((entry) =>
       hint(

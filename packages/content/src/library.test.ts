@@ -90,6 +90,27 @@ describe("detailed files", () => {
   });
 });
 
+describe("expectations file", () => {
+  it("is required", () => {
+    const input = Object.fromEntries(
+      Object.entries(files).filter(
+        ([path]) => !path.endsWith("-expectations.json"),
+      ),
+    );
+    const result = loadLibrary(input);
+    expect(
+      result.ok ? "" : result.errors.map(formatError).join("\n"),
+    ).toContain("symptom-expectations.json: content file is missing");
+  });
+
+  it("is loaded into the library", () => {
+    const result = loadLibrary(files);
+    expect(
+      result.ok && result.library.expectations.entries.length,
+    ).toBeGreaterThan(0);
+  });
+});
+
 describe("content/ directory", () => {
   it("contains every known content file", () => {
     const names = Object.keys(files).map((path) => path.split("/").pop());
