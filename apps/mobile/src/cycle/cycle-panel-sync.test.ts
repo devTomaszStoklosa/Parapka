@@ -17,6 +17,10 @@ import { createHintHandler } from "./hint-sync";
 import { createHintWithdrawalHandler } from "./hint-withdrawal";
 import { createReceivedHintRepository } from "./received-hint-repository";
 
+const noDetail = {
+  allowedTopics: () => Promise.resolve([]),
+  subscribe: () => () => undefined,
+};
 const DAY = "2026-11-14";
 
 const PROFILE: Profile = {
@@ -63,6 +67,7 @@ async function phone(device: Device, sent: Envelope[]) {
       pause: { isPaused: () => Promise.resolve(false) },
       hints,
       received,
+      detail: noDetail,
     }),
   );
   registry.register(createHintHandler({ hints, received, today: () => DAY }));

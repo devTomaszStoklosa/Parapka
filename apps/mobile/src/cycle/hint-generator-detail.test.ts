@@ -70,7 +70,15 @@ async function setup(initial: DetailTopic[] = []) {
       return () => listeners.delete(listener);
     },
   };
+  const queued: string[] = [];
+  const withdrawal = {
+    add: (ids: readonly string[]) => {
+      queued.push(...ids);
+      return Promise.resolve();
+    },
+  };
   const deps = {
+    withdrawal,
     cycle,
     checkin: { hintCheckin: () => Promise.resolve(null) },
     hints,
@@ -86,7 +94,7 @@ async function setup(initial: DetailTopic[] = []) {
     for (const listener of listeners) listener();
   };
   const stored = () => hints.range("2026-11-08", "2026-11-10");
-  return { cycle, generator, choice, hints, detail, change, stored };
+  return { cycle, generator, choice, hints, detail, change, stored, queued };
 }
 
 const crampsEntry = (date: string) => ({
@@ -170,5 +178,57 @@ describe("detailed hints of the generator", () => {
     const saved = await s.hints.forDate("2026-11-08");
     expect(saved?.tier).toBe("detailed");
     expect(saved?.text).toBe(detailed?.text);
+  });
+});
+
+describe("withdrawal of the detailed hints", () => {
+  /** Marks the hint of the day as sent, as after a commit of the sync. */
+  async function markSent(s: Awaited<ReturnType<typeof setup>>) {
+    let n = 0;
+    const sent = await s.hints.sync.collect(
+      () => `${String(++n).padStart(15, "0")}-00000-a`,
+    );
+    await s.hints.sync.commit(sent);
+  }
+
+  it("drops the hints of a topic that was turned off and queues the sent ones", async () => {
+    const s = await setup(["cramps", "sleep"]);
+    await s.cycle.saveWellbeing(crampsEntry("2026-11-08"));
+    await s.generator.refresh();
+    expect((await s.hints.forDate("2026-11-08"))?.topic).toBe("cramps");
+    await markSent(s);
+    s.change(["sleep"]);
+    await s.generator.refresh();
+    expect(s.queued).toHaveLength(3);
+    const today = await s.hints.forDate("2026-11-08");
+    expect(today?.topic).not.toBe("cramps");
+    expect(today?.tier === "basic" || today?.topic === "sleep").toBe(true);
+    expect((await s.stored()).every((hint) => hint.topic !== "cramps")).toBe(
+      true,
+    );
+  });
+
+  it("drops all the detailed hints and queues their ids when no topic is left", async () => {
+    const s = await setup(["cramps"]);
+    await s.cycle.saveWellbeing(crampsEntry("2026-11-08"));
+    await s.generator.refresh();
+    await markSent(s);
+    s.change([]);
+    await s.generator.refresh();
+    expect(s.queued).toHaveLength(3);
+    const stored = await s.stored();
+    expect(stored).toHaveLength(3);
+    for (const hint of stored) expect(hint.tier).toBe("basic");
+  });
+
+  it("shows no text of a turned off topic in the own preview", async () => {
+    const s = await setup(["cramps"]);
+    await s.cycle.saveWellbeing(crampsEntry("2026-11-08"));
+    await s.generator.refresh();
+    const before = await s.hints.forDate("2026-11-08");
+    s.change([]);
+    await s.generator.refresh();
+    const texts = (await s.stored()).map(({ text }) => text);
+    expect(texts).not.toContain(before?.text);
   });
 });

@@ -39,6 +39,10 @@ export interface ReceivedHintRepository {
    * partner; a hint sent after the command stays.
    */
   forgetSent(from: CalendarDate | null, until: string): Promise<void>;
+  /** Like `forgetSent`, for the hints with these `id` (one topic taken back). */
+  forgetByIds(ids: readonly string[], until: string): Promise<void>;
+  /** Like `forgetSent`, for the detailed hints (the whole tier taken back). */
+  forgetByTier(tier: "detailed", until: string): Promise<void>;
   /** Takes in a change of the partner; an invalid one is skipped. */
   merge(change: ContentChange): Promise<void>;
 }
@@ -51,6 +55,27 @@ interface ReceivedRecord {
 async function remove(database: LocalDatabase, id: string) {
   await database.delete(RECEIVED, id);
   await database.delete(HINT_REACTIONS, id);
+}
+
+/** Removes the hints that `matches` whose newest field is not later than `until`. */
+async function forgetMatching(
+  database: LocalDatabase,
+  matches: (hint: { id: string; forDate: string; tier?: string }) => boolean,
+  until: string,
+) {
+  let removed = 0;
+  for (const { id, value } of await database.list(RECEIVED)) {
+    const { state } = value as unknown as ReceivedRecord;
+    const hint = validHint(entityValues(state) ?? {});
+    const newest = Object.values(state.fields).map(({ hlc }) => hlc);
+    const found = { id, forDate: hint?.forDate ?? "", tier: hint?.tier };
+    // The text form of an HLC is ordered like the HLC.
+    if (!matches(found)) continue;
+    if (newest.some((hlc) => hlc > until)) continue;
+    await remove(database, id);
+    removed += 1;
+  }
+  return removed;
 }
 
 /** The stored hints and the removal of those older than 14 days. */
@@ -79,21 +104,21 @@ function createStore(database: LocalDatabase, today: () => CalendarDate) {
       hint === null ? [] : [{ ...hint, id }],
     );
   };
-  const forgetSent = async (from: CalendarDate | null, until: string) => {
-    let removed = 0;
-    for (const { id, value } of await database.list(RECEIVED)) {
-      const { state } = value as unknown as ReceivedRecord;
-      const forDate = validHint(entityValues(state) ?? {})?.forDate ?? "";
-      const newest = Object.values(state.fields).map(({ hlc }) => hlc);
-      // The text form of an HLC is ordered like the HLC.
-      if (from !== null && forDate < from) continue;
-      if (newest.some((hlc) => hlc > until)) continue;
-      await remove(database, id);
-      removed += 1;
-    }
-    if (removed > 0) changes.notify();
+  const forget = async (
+    matches: Parameters<typeof forgetMatching>[1],
+    until: string,
+  ) => {
+    if ((await forgetMatching(database, matches, until)) > 0) changes.notify();
   };
-  return { changes, prune, list, forgetSent };
+  const forgetting = {
+    forgetSent: (from: CalendarDate | null, until: string) =>
+      forget(({ forDate }) => from === null || forDate >= from, until),
+    forgetByIds: (ids: readonly string[], until: string) =>
+      forget(({ id }) => ids.includes(id), until),
+    forgetByTier: (tier: "detailed", until: string) =>
+      forget((hint) => hint.tier === tier, until),
+  };
+  return { changes, prune, list, forgetting };
 }
 
 /**
@@ -106,7 +131,7 @@ export function createReceivedHintRepository(deps: {
   today: () => CalendarDate;
 }): ReceivedHintRepository {
   const { database } = deps;
-  const { changes, prune, list, forgetSent } = createStore(
+  const { changes, prune, list, forgetting } = createStore(
     database,
     deps.today,
   );
@@ -124,7 +149,7 @@ export function createReceivedHintRepository(deps: {
       }
       changes.notify();
     },
-    forgetSent,
+    ...forgetting,
     merge: async (change) => {
       // Only the generator of a hint changes it, never the partner.
       if ((await database.get(HINTS, change.id)) !== null) return;

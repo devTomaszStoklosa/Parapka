@@ -1,3 +1,4 @@
+import type { DetailTopic } from "@parapka/content";
 import {
   fromDayNumber,
   toDayNumber,
@@ -29,6 +30,8 @@ export interface StoredHint extends SentHint, Local {}
 export interface Local {
   templateId: string;
   contentVersion: number;
+  /** Set on a detailed hint: lets the phone withdraw the hints of a topic. */
+  topic?: DetailTopic;
 }
 
 /** The shape that `createRecordSync` takes, so the sync only adds a handler. */
@@ -58,6 +61,12 @@ export interface HintRepository {
    * without a record of the day or when the status is the same.
    */
   setStatus(date: CalendarDate, status: HintStatus): Promise<boolean>;
+  /**
+   * Removes, without a tombstone, the hints of a topic outside `keep` and the
+   * detailed ones without a topic; returns the `id` of those the partner may
+   * have got.
+   */
+  dropTopics(keep: readonly DetailTopic[]): Promise<string[]>;
   /** The hints from `from` to `to` inclusive, the oldest first. */
   range(from: CalendarDate, to: CalendarDate): Promise<StoredHint[]>;
   /** Removes the records of the days before `date`, without a tombstone. */
@@ -100,6 +109,12 @@ const fieldsOf = (hint: GeneratedHint): SentHint => ({
   category: hint.category,
   status: "scheduled",
   tier: hint.tier ?? "basic",
+});
+
+const localOf = ({ templateId, contentVersion, topic }: Local): Local => ({
+  templateId,
+  contentVersion,
+  ...(topic === undefined ? {} : { topic }),
 });
 
 const emptyRecord = (id: string, shared: boolean): HintRecord => ({
@@ -164,6 +179,28 @@ async function resend(
   }
 }
 
+/** Removes the records outside `keep`; returns the `id` that were sent. */
+async function dropOutside(
+  database: LocalDatabase,
+  access: Pick<ReturnType<typeof createAccess>, "all" | "changes">,
+  keep: readonly DetailTopic[],
+) {
+  const sent: string[] = [];
+  let dropped = 0;
+  for (const { id, record } of await access.all()) {
+    const { topic, tier } = currentHint(record);
+    const outside =
+      topic === undefined ? tier === "detailed" : !keep.includes(topic);
+    if (!outside) continue;
+    await database.delete(HINTS, id);
+    dropped += 1;
+    // A past hint turned private after a pause is still on the partner's phone.
+    if (Object.keys(record.state.fields).length > 0) sent.push(id);
+  }
+  if (dropped > 0) access.changes.notify();
+  return sent;
+}
+
 const queues = new WeakMap<LocalDatabase, Promise<unknown>>();
 
 // Writes of all repositories on one database run one after another, so the
@@ -191,15 +228,14 @@ async function change(
   const found = await access.find(fields.forDate);
   if (!found) return false;
   const current = currentHint(found.record);
-  const { templateId, contentVersion } = local;
   const same =
-    templateId === current.templateId &&
+    local.templateId === current.templateId &&
     (Object.keys(fields) as (keyof SentHint)[]).every(
       (name) => fields[name] === current[name],
     );
   if (same) return false;
   found.record.pending.fields = fields;
-  found.record.local = { templateId, contentVersion };
+  found.record.local = localOf(local);
   await access.write(found.id, found.record);
   return true;
 }
@@ -213,13 +249,9 @@ async function withStatus(
 ) {
   const found = await access.find(date);
   if (!found) return false;
-  const { forDate, text, category, tier, templateId, contentVersion } =
-    currentHint(found.record);
-  return change(
-    access,
-    { forDate, text, category, status, tier },
-    { templateId, contentVersion },
-  );
+  const current = currentHint(found.record);
+  const { forDate, text, category, tier } = current;
+  return change(access, { forDate, text, category, status, tier }, current);
 }
 
 async function putHint(
@@ -232,10 +264,7 @@ async function putHint(
   const id = found?.id ?? newId();
   const record = found?.record ?? emptyRecord(id, true);
   record.pending.fields = fieldsOf(hint);
-  record.local = {
-    templateId: hint.templateId,
-    contentVersion: hint.contentVersion,
-  };
+  record.local = localOf(hint);
   await access.write(id, record);
   return true;
 }
@@ -245,7 +274,8 @@ export function createHintRepository(deps: {
   newId: () => string;
 }): HintRepository {
   const { database, newId } = deps;
-  const { changes, all, write, sync } = createAccess(database);
+  const access = createAccess(database);
+  const { changes, all, write, sync } = access;
   const find = async (date: CalendarDate) =>
     (await all()).find(({ record }) => currentHint(record).forDate === date);
   const forDate = async (date: CalendarDate) => {
@@ -266,12 +296,7 @@ export function createHintRepository(deps: {
     put: (hint) =>
       exclusive(database, () => putHint({ find, write }, newId, hint)),
     replace: (hint) =>
-      exclusive(database, () =>
-        change({ find, write }, fieldsOf(hint), {
-          templateId: hint.templateId,
-          contentVersion: hint.contentVersion,
-        }),
-      ),
+      exclusive(database, () => change({ find, write }, fieldsOf(hint), hint)),
     setStatus: (date, status) =>
       exclusive(database, () => withStatus({ find, write }, date, status)),
     range: async (from, to) =>
@@ -281,6 +306,8 @@ export function createHintRepository(deps: {
         .sort((a, b) => a.forDate.localeCompare(b.forDate)),
     resendFrom: (date) =>
       exclusive(database, () => resend({ all, write }, date)),
+    dropTopics: (keep) =>
+      exclusive(database, () => dropOutside(database, access, keep)),
     pruneBefore: (date) => exclusive(database, () => prune(date)),
   };
 }
