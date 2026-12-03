@@ -9,7 +9,8 @@ import {
 } from "../checkin/checkin-test-screen-support";
 import { defaultConsent } from "../consent/consent-model";
 import { wireConsent } from "../consent/wiring";
-import { wireCycleHints } from "../cycle/wiring";
+import { wireCycle, wireCycleHints } from "../cycle/wiring";
+import { createCycleSettingsRepository } from "../data/cycle-settings";
 import { createProfileRepository } from "../data/profile-repository";
 import { press } from "../chores/planner-test-support";
 import { profile } from "../sync/wiring-test-support";
@@ -185,4 +186,79 @@ it("keeps the texts without a pair and without chores", async () => {
   expect(await screen.findByText(pl.checkin.card.noPair)).toBeTruthy();
   expect(screen.getAllByText(pl.screens.today.title)).toHaveLength(1);
   expect(screen.getByText("środa, 11 listopada")).toBeTruthy();
+});
+
+const withPeriod = (platform: Platform) =>
+  wireCycle(platform).savePeriod({
+    id: "p1",
+    startDate: "2026-11-09",
+    endDate: null,
+  });
+
+const cyclePanel = (platform: Platform) =>
+  render(
+    <PlatformProvider platform={platform}>
+      <TodayScreen onOpenCycle={vi.fn()} onOpenPlanner={vi.fn()} />
+    </PlatformProvider>,
+  );
+
+it("shows the upcoming days card after the own hint with the cycle panel", async () => {
+  const { platform } = await setupCheckin(true);
+  await withPeriod(platform);
+  cyclePanel(platform);
+  const title = await screen.findByText(pl.expectations.title);
+  const own = screen.getByText(pl.cycle.ownHint.title);
+  expect(
+    own.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  const text = document.body.textContent;
+  expect(text.indexOf(pl.expectations.title)).toBeLessThan(
+    text.indexOf(pl.todayChores.title),
+  );
+});
+
+it("has no upcoming days card without the cycle panel", async () => {
+  const { platform } = await setupCheckin(true);
+  showToday(platform);
+  await screen.findByText(pl.checkin.form.save);
+  expect(screen.queryByText(pl.expectations.title)).toBeNull();
+});
+
+it("queues nothing for the sync when the cards and labels show", async () => {
+  const { platform } = await setupCheckin(true);
+  const cycleProfile = { ...profile, cycle: "yes" } as const;
+  await createProfileRepository(platform.database).save(cycleProfile);
+  await createCycleSettingsRepository(platform.database).save({
+    unknown: false,
+    lastPeriodStart: null,
+    cycleLength: 28,
+    periodLength: 5,
+    seeded: true,
+  });
+  await wireConsent(platform).consent.save({
+    ...defaultConsent(cycleProfile),
+    CYCLE_HINTS: true,
+    CYCLE_DETAIL: true,
+  });
+  const { detail } = wireCycleHints(platform);
+  await detail.setTopic("cramps", true);
+  // The generator drops what is not allowed, so the topic must be in force first.
+  await waitFor(async () => {
+    expect(await detail.allowedTopics()).toContain("cramps");
+  });
+  await wireCycleHints(platform).hints.put({
+    templateId: "t",
+    contentVersion: 1,
+    category: "space",
+    date: "2026-11-11",
+    text: "Własna wskazówka",
+    tier: "detailed",
+    topic: "cramps",
+  });
+  await withPeriod(platform);
+  const before = await platform.database.list("sync-outbox");
+  cyclePanel(platform);
+  await screen.findByText(pl.expectations.title);
+  await screen.findByText(pl.cycleDetail.informational);
+  expect(await platform.database.list("sync-outbox")).toEqual(before);
 });

@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import type { HintCategory } from "@parapka/content";
 
+import { InformationalLabel } from "../cycle/InformationalLabel";
 import { t, type TranslationKey } from "../i18n";
 import { Button } from "../onboarding/controls";
 import { AppText } from "../ui/AppText";
@@ -16,6 +17,7 @@ export interface HintEntry {
   readonly label: string;
   readonly text: string;
   readonly category?: HintCategory;
+  readonly detailed?: boolean;
 }
 
 /** The chip with the name of the category of a hint. */
@@ -44,6 +46,7 @@ function Entries({ entries }: { entries: readonly HintEntry[] }) {
               <CategoryChip category={entry.category} />
             )}
             <AppText>{entry.text}</AppText>
+            {entry.detailed === true ? <InformationalLabel /> : null}
           </View>
         </Card>
       ))}

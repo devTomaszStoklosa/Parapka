@@ -12,6 +12,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { defaultConsent } from "../consent/consent-model";
 import { wireConsent } from "../consent/wiring";
 import { wireCycle, wireCycleHints } from "../cycle/wiring";
+import { createCycleSettingsRepository } from "../data/cycle-settings";
 import { createProfileRepository } from "../data/profile-repository";
 import { pl } from "../i18n/pl";
 import { PlatformProvider, type Platform } from "../platform/context";
@@ -235,4 +236,52 @@ it("shows the category of the hint of today and of the next days as chips", asyn
   showCard(platform);
   expect(await screen.findByText("Tekst 2026-11-11")).toBeTruthy();
   expect(screen.getAllByText(pl.todayHint.categories.space)).toHaveLength(2);
+});
+
+/** Turns the topic of the detailed hints on, so the generator keeps them. */
+async function allowCramps(platform: Platform) {
+  const cycleProfile = { ...profile, cycle: "yes" } as const;
+  await wireConsent(platform).consent.save({
+    ...defaultConsent(cycleProfile),
+    CYCLE_HINTS: true,
+    CYCLE_DETAIL: true,
+  });
+  await createCycleSettingsRepository(platform.database).save({
+    unknown: false,
+    lastPeriodStart: null,
+    cycleLength: 28,
+    periodLength: 5,
+    seeded: true,
+  });
+  const { detail } = wireCycleHints(platform);
+  await detail.setTopic("cramps", true);
+  // The generator drops what is not allowed, so the topic must be in force first.
+  await waitFor(async () => {
+    expect(await detail.allowedTopics()).toContain("cramps");
+  });
+  await act(() => Promise.resolve());
+}
+
+it("puts the label under the detailed hints only, in every place", async () => {
+  const platform = await phone(true);
+  await allowCramps(platform);
+  const { hints } = wireCycleHints(platform);
+  const detailed = (date: string) => ({
+    ...hintAt(date),
+    tier: "detailed" as const,
+    topic: "cramps" as const,
+  });
+  await hints.put(detailed("2026-11-10"));
+  await hints.put(detailed("2026-11-11"));
+  await hints.put(hintAt("2026-11-12"));
+  await hints.put(detailed("2026-11-13"));
+  showCard(platform);
+  await screen.findByText("Tekst 2026-11-11");
+  await press(c.history, "button");
+  const label = pl.cycleDetail.informational;
+  await screen.findByText("Tekst 2026-11-10");
+  expect(screen.getAllByText(label)).toHaveLength(3);
+  const text = document.body.textContent;
+  expect(text.indexOf(label)).toBeGreaterThan(text.indexOf("Tekst 2026-11-11"));
+  expect(text.toLowerCase()).not.toContain("szczegółow");
 });

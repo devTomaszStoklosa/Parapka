@@ -1,6 +1,7 @@
 import { ScrollView, View } from "react-native";
 
 import { CheckinCard } from "../checkin/CheckinCard";
+import { UpcomingDaysCard } from "../cycle/UpcomingDaysCard";
 import { t } from "../i18n";
 import { usePlatform } from "../platform/context";
 import { AppText } from "../ui/AppText";
@@ -27,8 +28,8 @@ function TodayDate() {
 }
 
 /**
- * The "Today" tab: the hint of the partner, the preview of the own hint, the chores of
- * today, the check-in card and the pause switch. The own hint shows only with the cycle panel,
+ * The "Today" tab: the hint of the partner, the preview of the own hint, the upcoming days, the chores of
+ * today, the check-in card and the pause switch. The own hint and the upcoming days show only with the cycle panel,
  * i.e. when `onOpenCycle` (the switch to the "Cycle" tab) is given; `onOpenPlanner` switches
  * to the "Planner" tab.
  */
@@ -49,7 +50,12 @@ export function TodayScreen(props: {
         </AppText>
       </View>
       <PartnerHintCard />
-      {onOpenCycle ? <OwnHintCard onOpenCycle={onOpenCycle} /> : null}
+      {onOpenCycle ? (
+        <>
+          <OwnHintCard onOpenCycle={onOpenCycle} />
+          <UpcomingDaysCard />
+        </>
+      ) : null}
       <TodayChores onOpenPlanner={onOpenPlanner} />
       <CheckinCard />
       <TodayPause />

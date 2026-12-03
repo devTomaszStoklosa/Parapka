@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 
+import { pl } from "../i18n/pl";
 import { HintDays, HintHistory } from "./HintHistory";
 
 afterEach(cleanup);
@@ -49,4 +50,17 @@ it("shows the chip of the category only for an entry that has one", () => {
     />,
   );
   expect(screen.getAllByText("Odciążenie")).toHaveLength(1);
+});
+
+it("shows the label only under an entry flagged as detailed", () => {
+  render(
+    <HintDays
+      title="Kolejne"
+      entries={[
+        { key: "a", label: "Dzień A", text: "Tekst A", detailed: true },
+        { key: "b", label: "Dzień B", text: "Tekst B" },
+      ]}
+    />,
+  );
+  expect(screen.getAllByText(pl.cycleDetail.informational)).toHaveLength(1);
 });

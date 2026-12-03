@@ -65,3 +65,17 @@ it("shows the chip of the category of every opened entry", () => {
   fireEvent.click(screen.getByRole("button", { name: c.history }));
   expect(screen.getByText(c.categories.space)).toBeTruthy();
 });
+
+it("puts the label only under the detailed entries", () => {
+  const detailed = past("d", "2026-11-09");
+  render(
+    <PartnerHintHistory
+      entries={[
+        past("a", "2026-11-10"),
+        { ...detailed, hint: { ...detailed.hint, tier: "detailed" } },
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: c.history }));
+  expect(screen.getAllByText(pl.cycleDetail.informational)).toHaveLength(1);
+});
