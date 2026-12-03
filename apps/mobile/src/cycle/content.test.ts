@@ -8,8 +8,13 @@ it("loads the library of the content directory", () => {
   expect(library?.hintTemplates.entries.length).toBeGreaterThan(0);
 });
 
-it("loads the detailed files as an empty list for now", () => {
-  expect(loadContent()?.detailedTemplates.entries).toEqual([]);
+it("loads the detailed files", () => {
+  const entries = loadContent()?.detailedTemplates.entries ?? [];
+  expect(entries.length).toBeGreaterThan(0);
+  const topics = entries.map((entry) => entry.topic);
+  expect(topics).toContain("body_tenderness");
+  expect(topics).toContain("cramps");
+  expect(topics).toContain("energy_low");
 });
 
 it("gives null instead of throwing when the files are invalid", () => {

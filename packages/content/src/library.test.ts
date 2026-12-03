@@ -20,12 +20,19 @@ describe("detailed files", () => {
     expect(detailed).toHaveLength(6);
   });
 
-  it("builds an empty detailedTemplates list from the skeletons", () => {
+  it("builds the detailedTemplates list from the files", () => {
     const result = loadLibrary(files);
-    expect(result.ok && result.library.detailedTemplates).toEqual({
-      contentVersion: 4,
-      entries: [],
-    });
+    expect(result.ok && result.library.detailedTemplates.contentVersion).toBe(
+      4,
+    );
+    const topics = new Set(
+      result.ok
+        ? result.library.detailedTemplates.entries.map((entry) => entry.topic)
+        : [],
+    );
+    expect(topics).toContain("body_tenderness");
+    expect(topics).toContain("cramps");
+    expect(topics).toContain("energy_low");
   });
 
   it("reports a missing detailed file", () => {
