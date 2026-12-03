@@ -97,7 +97,8 @@ export function createConsentRepository(deps: {
       if (!record?.states[category]) return false;
       if (!NEEDS_CYCLE.has(category)) return true;
       // Detailed hints build on the hints; both need a person with a cycle.
-      if (category === "CYCLE_DETAIL" && !record.states.CYCLE_HINTS) return false;
+      if (category === "CYCLE_DETAIL" && !record.states.CYCLE_HINTS)
+        return false;
       return (await profiles.get())?.cycle === "yes";
     },
     canSync: async () => (await current()) !== null,
