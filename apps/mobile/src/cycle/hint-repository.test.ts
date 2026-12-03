@@ -24,7 +24,9 @@ const hint = (
   date: string,
   templateId = "a",
   text = "text",
+  tier?: GeneratedHint["tier"],
 ): GeneratedHint => ({
+  ...(tier && { tier }),
   templateId,
   contentVersion: 3,
   category: "relief",
@@ -46,6 +48,7 @@ describe("put", () => {
       text: "text",
       category: "relief",
       status: "scheduled",
+      tier: "basic",
     });
     expect(record.local).toEqual({ templateId: "a", contentVersion: 3 });
     expect(record.state.entity).toBe("Hint");
@@ -225,6 +228,7 @@ describe("replace and setStatus", () => {
       text: "inny",
       category: "relief",
       status: "scheduled",
+      tier: "basic",
     });
     expect(record.local.templateId).toBe("b");
     expect(await database.list(HINTS)).toHaveLength(1);
@@ -243,5 +247,68 @@ describe("replace and setStatus", () => {
       templateId: "a",
       text: "text",
     });
+  });
+});
+
+describe("tier", () => {
+  it("saves the tier of the hint, basic when it has none", async () => {
+    const { hints } = setup();
+    await hints.put(hint("2026-11-08", "a", "text", "detailed"));
+    await hints.put(hint("2026-11-09"));
+    expect(await hints.forDate("2026-11-08")).toMatchObject({
+      tier: "detailed",
+    });
+    expect(await hints.forDate("2026-11-09")).toMatchObject({ tier: "basic" });
+  });
+
+  it("keeps the tier on a status change and changes it on a replace", async () => {
+    const { database, hints } = setup();
+    await hints.put(hint("2026-11-08", "a", "text", "detailed"));
+    await hints.setStatus("2026-11-08", "skipped");
+    const record = (await database.list(HINTS))[0]
+      ?.value as unknown as HintRecord;
+    expect(record.pending.fields).toMatchObject({
+      status: "skipped",
+      text: "text",
+      tier: "detailed",
+    });
+    await hints.replace(hint("2026-11-08", "b", "basic text"));
+    expect(await hints.forDate("2026-11-08")).toMatchObject({ tier: "basic" });
+    await hints.replace(hint("2026-11-08", "c", "more", "detailed"));
+    expect(await hints.forDate("2026-11-08")).toMatchObject({
+      tier: "detailed",
+    });
+  });
+
+  it("reads, resends and settles a record from before the tier as basic", async () => {
+    const { database, hints } = setup();
+    const old = {
+      shared: true,
+      state: { entity: "Hint", id: "old", fields: {}, deleted: null },
+      pending: {
+        fields: {
+          forDate: "2026-11-08",
+          text: "stary",
+          category: "relief",
+          status: "scheduled",
+        },
+        life: null,
+      },
+      local: { templateId: "a", contentVersion: 3 },
+    };
+    await database.put(HINTS, "old", old);
+    expect(await hints.forDate("2026-11-08")).toMatchObject({ tier: "basic" });
+    await hints.resendFrom("2026-11-08");
+    const record = (await database.get(HINTS, "old")) as unknown as HintRecord;
+    expect(record.pending.fields?.tier).toBe("basic");
+    const hlc = "000000000000001-00000-a";
+    const changes = await hints.sync.collect(() => hlc);
+    expect(changes).toHaveLength(1);
+    const [sent] = changes;
+    const fields = sent?.op === "upsert" ? sent.fields : {};
+    expect(Object.keys(fields)).toHaveLength(5);
+    await hints.sync.commit(changes);
+    const after = (await database.get(HINTS, "old")) as unknown as HintRecord;
+    expect(after.pending.fields).toBeNull();
   });
 });

@@ -247,6 +247,7 @@ describe("output (criterion 5)", () => {
         "date",
         "templateId",
         "text",
+        "tier",
       ]);
       expect(hint.contentVersion).toBe(7);
       expect(hint.text).toMatch(/ m$/);

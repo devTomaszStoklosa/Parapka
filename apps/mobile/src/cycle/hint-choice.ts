@@ -31,6 +31,7 @@ const asGenerated = (hint: StoredHint): GeneratedHint => ({
   category: hint.category,
   date: hint.forDate,
   text: hint.text,
+  tier: hint.tier,
 });
 
 /**

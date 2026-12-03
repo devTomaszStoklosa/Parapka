@@ -8,7 +8,7 @@ import {
   RECEIVED,
 } from "./received-hint-repository";
 
-const change = (id: string, forDate: string): ContentChange => {
+const change = (id: string, forDate: string, tier?: unknown): ContentChange => {
   const field = (value: string) => ({ value, hlc: "000000000000001-00000-a" });
   return {
     entity: "Hint",
@@ -19,6 +19,9 @@ const change = (id: string, forDate: string): ContentChange => {
       text: field(`Tekst ${id}`),
       category: field("space"),
       status: field("scheduled"),
+      ...(tier !== undefined && {
+        tier: { value: tier, hlc: "000000000000001-00000-a" },
+      }),
     },
   };
 };
@@ -157,4 +160,35 @@ describe("the reactions", () => {
     await received.forgetSent("2026-11-14", "9".repeat(21));
     expect(await reacted(database)).toEqual(["past"]);
   });
+});
+
+describe("tier", () => {
+  it("keeps a detailed tier in the state, today and history", async () => {
+    const { received, database } = setup();
+    await received.merge(change("h0", "2026-11-14", "detailed"));
+    await received.merge(change("h1", "2026-11-13", "detailed"));
+    expect(await received.today()).toMatchObject({ tier: "detailed" });
+    expect(await received.history()).toMatchObject([{ tier: "detailed" }]);
+    expect(JSON.stringify(await database.list(RECEIVED))).toContain(
+      '"tier":{"value":"detailed"',
+    );
+  });
+
+  it("takes a hint without a tier as basic", async () => {
+    const { received } = setup();
+    await received.merge(change("h0", "2026-11-14"));
+    expect(await received.today()).toMatchObject({ tier: "basic" });
+  });
+
+  it.each(["premium", 1])(
+    "takes the tier %s as basic, not stored",
+    async (v) => {
+      const { received, database } = setup();
+      await received.merge(change("h0", "2026-11-14", v));
+      expect(await received.today()).toMatchObject({ tier: "basic" });
+      expect(JSON.stringify(await database.list(RECEIVED))).not.toContain(
+        "tier",
+      );
+    },
+  );
 });
