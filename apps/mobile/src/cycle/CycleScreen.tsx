@@ -11,6 +11,7 @@ import { CycleCalendar } from "./CycleCalendar";
 import { CycleDisclaimer } from "./CycleDisclaimer";
 import { forecastText } from "./cycle-text";
 import { HintFeedbackCard } from "./HintFeedbackCard";
+import { PatternsCard } from "./PatternsCard";
 import { PeriodForm } from "./PeriodForm";
 import { PhaseCard } from "./PhaseCard";
 import { WellbeingForm } from "./WellbeingForm";
@@ -66,6 +67,7 @@ function Content({ data }: { data: CycleData }) {
         />
       ) : null}
       <UpcomingDaysCard />
+      <PatternsCard />
       {data.feedbackDue ? <HintFeedbackCard today={data.today} /> : null}
       <WellbeingForm today={data.today} initial={data.wellbeing} />
       <ReminderToggle enabled={data.wellbeingReminder} />
