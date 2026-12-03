@@ -54,3 +54,12 @@ it("gives the reactions of the platform, kept in the local database", async () =
     reaction: "done",
   });
 });
+
+it("shares one detail settings instance per platform", async () => {
+  const { platform } = await setup();
+  const other = await setup();
+  expect(wireCycleHints(platform).detail).toBe(wireCycleHints(platform).detail);
+  expect(wireCycleHints(platform).detail).not.toBe(
+    wireCycleHints(other.platform).detail,
+  );
+});

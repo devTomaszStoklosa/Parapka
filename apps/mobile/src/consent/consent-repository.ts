@@ -11,6 +11,10 @@ import {
 
 const COLLECTION = "consent";
 const ID = "current";
+const NEEDS_CYCLE: ReadonlySet<ConsentCategory> = new Set([
+  "CYCLE_HINTS",
+  "CYCLE_DETAIL",
+]);
 
 /** The consent as saved on this device (FR-PAIR-03). */
 export interface ConsentRecord {
@@ -91,7 +95,10 @@ export function createConsentRepository(deps: {
     isShared: async (category) => {
       const record = await current();
       if (!record?.states[category]) return false;
-      if (category !== "CYCLE_HINTS") return true;
+      if (!NEEDS_CYCLE.has(category)) return true;
+      // Detailed hints build on the hints; both need a person with a cycle.
+      if (category === "CYCLE_DETAIL" && !record.states.CYCLE_HINTS)
+        return false;
       return (await profiles.get())?.cycle === "yes";
     },
     canSync: async () => (await current()) !== null,

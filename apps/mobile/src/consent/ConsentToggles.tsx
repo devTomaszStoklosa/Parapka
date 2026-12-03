@@ -6,7 +6,7 @@ import { loadContent } from "../cycle/content";
 import { AppText } from "../ui/AppText";
 import { Card } from "../ui/Card";
 import { spacing } from "../ui/theme";
-import type { ConsentCategory, ConsentStates } from "./consent-model";
+import type { ConsentStates, SwitchCategory } from "./consent-model";
 
 /** An example hint from the content library, in the neutral form (no new template). */
 function HintPreview() {
@@ -26,9 +26,9 @@ export function ConsentToggles({
   states,
   onChange,
 }: {
-  categories: readonly ConsentCategory[];
+  categories: readonly SwitchCategory[];
   states: ConsentStates;
-  onChange: (category: ConsentCategory, enabled: boolean) => void;
+  onChange: (category: SwitchCategory, enabled: boolean) => void;
 }) {
   return (
     <View style={{ gap: spacing.md }}>

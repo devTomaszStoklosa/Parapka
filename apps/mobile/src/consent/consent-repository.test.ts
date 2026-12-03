@@ -174,3 +174,40 @@ it("saves a consent with the raised text version", async () => {
   await consent.save(defaults);
   expect((await consent.current())?.textVersion).toBeGreaterThan(1);
 });
+
+it("reads a consent saved without CYCLE_DETAIL as off and changes the others", async () => {
+  const { consent } = await setup();
+  await consent.save({
+    CYCLE_HINTS: true,
+    CHECKIN: false,
+    SHARED_CHORES: true,
+    SHARED_MENTAL_LOAD: true,
+    ONBOARDING_GOALS: false,
+  });
+  expect(await consent.isShared("CYCLE_DETAIL")).toBe(false);
+  await consent.setCategory("CHECKIN", true);
+  expect(await consent.isShared("CHECKIN")).toBe(true);
+});
+
+it("shares CYCLE_DETAIL only together with CYCLE_HINTS and a cycle", async () => {
+  const { consent, time } = await setup();
+  const changes = vi.fn();
+  consent.onChange(changes);
+  await consent.save(defaults);
+  time.now = 2_000;
+  await consent.setCategory("CYCLE_DETAIL", true);
+  expect(changes).toHaveBeenCalledWith({
+    category: "CYCLE_DETAIL",
+    enabled: true,
+  });
+  expect((await consent.current())?.savedAtMs).toBe(2_000);
+  expect(await consent.isShared("CYCLE_DETAIL")).toBe(false);
+  await consent.setCategory("CYCLE_HINTS", true);
+  expect(await consent.isShared("CYCLE_DETAIL")).toBe(true);
+});
+
+it("does not share CYCLE_DETAIL for a person without a cycle", async () => {
+  const { consent } = await setup("no");
+  await consent.save({ ...defaults, CYCLE_HINTS: true, CYCLE_DETAIL: true });
+  expect(await consent.isShared("CYCLE_DETAIL")).toBe(false);
+});

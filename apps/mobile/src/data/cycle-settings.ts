@@ -1,3 +1,4 @@
+import type { DetailTopic } from "@parapka/content";
 import {
   DEFAULT_CYCLE_LENGTH,
   DEFAULT_PERIOD_LENGTH,
@@ -25,6 +26,10 @@ export interface CycleSettings {
   readonly wellbeingReminder?: boolean;
   /** The first period entry was already made from `lastPeriodStart`. */
   readonly seeded?: boolean;
+  /** The topics of the detailed hints the person turned on; none when absent (FR-CYC-16). */
+  readonly detailTopics?: readonly DetailTopic[];
+  /** Hormones, pregnancy, breastfeeding or menopause: no detailed hints (FR-CYC-18). */
+  readonly hormonalContext?: boolean;
 }
 
 /** Settings of a user who does not know the values ("nie wiem"). */

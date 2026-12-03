@@ -64,6 +64,7 @@ export function createCyclePanel(deps: {
       // the sharing without a decision of the person.
       if (await consent.current()) {
         await consent.setCategory("CYCLE_HINTS", false);
+        await consent.setCategory("CYCLE_DETAIL", false);
       }
       await setCycle("no");
     },

@@ -12,6 +12,7 @@ it("has the default states of the spec", () => {
     defaultConsent({ cycle: "yes", shareGoalsWithPartner: false }),
   ).toEqual({
     CYCLE_HINTS: false,
+    CYCLE_DETAIL: false,
     CHECKIN: false,
     SHARED_CHORES: true,
     SHARED_MENTAL_LOAD: true,
@@ -37,4 +38,13 @@ it("offers cycle hints only to a person with a cycle", () => {
 
 it("raised the text version after the new consent text", () => {
   expect(CONSENT_TEXT_VERSION).toBeGreaterThan(1);
+});
+
+it("never offers CYCLE_DETAIL as a plain switch", () => {
+  for (const cycle of ["yes", "no"] as const) {
+    expect(
+      visibleCategories({ cycle, shareGoalsWithPartner: false }),
+    ).not.toContain("CYCLE_DETAIL");
+  }
+  expect(CONSENT_CATEGORIES).not.toContain("CYCLE_DETAIL");
 });
