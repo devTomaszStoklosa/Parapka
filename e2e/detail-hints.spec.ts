@@ -66,7 +66,11 @@ async function withdrawTopic(pa: Page, pb: Page) {
   await setTopic(pa, TOPIC, false);
   await expectFits(pa);
   await expect(pb.getByText(texts)).toHaveCount(0, SYNC);
-  await expect(pb.getByText("Dziś brak wskazówki")).toHaveCount(0, SYNC);
+  // A basic hint for today is on the card: the reactions are shown only with a hint.
+  await expect(
+    pb.getByRole("radiogroup", { name: "Twoja reakcja" }),
+  ).toBeVisible(SYNC);
+  await expect(pb.getByText("Dziś brak wskazówki")).toHaveCount(0);
   await expect(pb.getByText(INFORMATIONAL)).toHaveCount(0);
   const history = pb.getByRole("button", { name: "Poprzednie wskazówki" });
   if (await history.isVisible()) await history.click();
