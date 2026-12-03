@@ -11,6 +11,11 @@
         "masculine": "Dziś może mu być bliżej do czułości i ochoty. Zaproponuj przytulenie, „nie” jest w porządku.",
         "neutral": "Tej osobie może być dziś bliżej do czułości i ochoty. Zaproponuj przytulenie, „nie” jest w porządku."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach bywa więcej ochoty na bliskość. Bez oczekiwań, „nie” jest w porządku.",
+        "masculine": "U niego zwykle w tych dniach bywa więcej ochoty na bliskość. Bez oczekiwań, „nie” jest w porządku.",
+        "neutral": "U tej osoby zwykle w tych dniach bywa więcej ochoty na bliskość. Bez oczekiwań, „nie” jest w porządku."
+      },
       "review": "unreviewed"
     },
     {
@@ -59,6 +64,11 @@
         "masculine": "Dziś może mu być bliżej do ochoty. Powiedz, co w nim lubisz, bez presji.",
         "neutral": "Tej osobie może być dziś bliżej do ochoty. Powiedz, co w niej lubisz, bez presji."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach czasem łatwiej o ochotę na czułość. Powiedz, co lubisz, bez presji.",
+        "masculine": "U niego zwykle w tych dniach czasem łatwiej o ochotę na czułość. Powiedz, co lubisz, bez presji.",
+        "neutral": "U tej osoby zwykle w tych dniach czasem łatwiej o ochotę na czułość. Powiedz, co lubisz, bez presji."
+      },
       "review": "unreviewed"
     },
     {
@@ -71,6 +81,11 @@
         "masculine": "Może pojawić się ochota na seks i bliskość. Podziękuj za czułość z ostatnich dni, bez oczekiwań.",
         "neutral": "Może pojawić się ochota na seks i bliskość. Podziękuj za czułość z ostatnich dni, bez oczekiwań."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach może pojawić się ochota na seks. Podziękuj za czułość, bez presji.",
+        "masculine": "U niego zwykle w tych dniach może pojawić się ochota na seks. Podziękuj za czułość, bez presji.",
+        "neutral": "U tej osoby zwykle w tych dniach może pojawić się ochota na seks. Podziękuj za czułość, bez presji."
+      },
       "review": "unreviewed"
     },
     {
@@ -82,6 +97,11 @@
         "feminine": "Czasem pojawia się ochota na bliskość. Zapytaj, na co jej dziś ochota, bez presji.",
         "masculine": "Czasem pojawia się ochota na bliskość. Zapytaj, na co mu dziś ochota, bez presji.",
         "neutral": "Czasem pojawia się ochota na bliskość. Zapytaj tę osobę, na co ma dziś ochotę, bez presji."
+      },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach czasem pojawia się ochota na bliskość. Zapytaj o nastrój, bez presji.",
+        "masculine": "U niego zwykle w tych dniach czasem pojawia się ochota na bliskość. Zapytaj o nastrój, bez presji.",
+        "neutral": "U tej osoby zwykle w tych dniach czasem pojawia się ochota na bliskość. Zapytaj o nastrój, bez presji."
       },
       "review": "unreviewed"
     },

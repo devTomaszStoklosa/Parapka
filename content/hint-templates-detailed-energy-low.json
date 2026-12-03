@@ -11,6 +11,11 @@
         "masculine": "Może mieć dziś mniej sił. Zrób kolację i pozmywaj.",
         "neutral": "Ta osoba może mieć dziś mniej sił. Zrób kolację i pozmywaj."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach może brakować energii. Zrób kolację i pozmywaj.",
+        "masculine": "U niego zwykle w tych dniach może brakować energii. Zrób kolację i pozmywaj.",
+        "neutral": "U tej osoby zwykle w tych dniach może brakować energii. Zrób kolację i pozmywaj."
+      },
       "review": "unreviewed"
     },
     {
@@ -22,6 +27,11 @@
         "feminine": "Dziś może mieć mniej sił na zakupy. Załatw je po drodze.",
         "masculine": "Dziś może mieć mniej sił na zakupy. Załatw je po drodze.",
         "neutral": "Ta osoba może dziś mieć mniej sił na zakupy. Załatw je po drodze."
+      },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach bywa trudno wyjść po zakupy. Załatw je po drodze.",
+        "masculine": "U niego zwykle w tych dniach bywa trudno wyjść po zakupy. Załatw je po drodze.",
+        "neutral": "U tej osoby zwykle w tych dniach bywa trudno wyjść po zakupy. Załatw je po drodze."
       },
       "review": "unreviewed"
     },
@@ -71,6 +81,11 @@
         "masculine": "Dziś może mieć mniej sił na rozmowy. Zaproponuj spokojny wieczór bez planów.",
         "neutral": "Ta osoba może dziś mieć mniej sił na rozmowy. Zaproponuj spokojny wieczór bez planów."
       },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach często brakuje energii na rozmowy. Zaproponuj spokojny wieczór bez planów.",
+        "masculine": "U niego zwykle w tych dniach często brakuje energii na rozmowy. Zaproponuj spokojny wieczór bez planów.",
+        "neutral": "U tej osoby zwykle w tych dniach często brakuje energii na rozmowy. Zaproponuj spokojny wieczór bez planów."
+      },
       "review": "unreviewed"
     },
     {
@@ -82,6 +97,11 @@
         "feminine": "Może mieć dziś mniej sił. Zadawaj mniej pytań i zostaw trochę ciszy.",
         "masculine": "Może mieć dziś mniej sił. Zadawaj mniej pytań i zostaw trochę ciszy.",
         "neutral": "Ta osoba może mieć dziś mniej sił. Zadawaj mniej pytań i zostaw trochę ciszy."
+      },
+      "personalText": {
+        "feminine": "U niej zwykle w tych dniach bywa mało energii. Zadawaj mniej pytań i zostaw trochę ciszy.",
+        "masculine": "U niego zwykle w tych dniach bywa mało energii. Zadawaj mniej pytań i zostaw trochę ciszy.",
+        "neutral": "U tej osoby zwykle w tych dniach bywa mało energii. Zadawaj mniej pytań i zostaw trochę ciszy."
       },
       "review": "unreviewed"
     },
