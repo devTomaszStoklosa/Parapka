@@ -3,6 +3,7 @@ import { plCycle } from "./pl-cycle";
 import { plCycleDetail } from "./pl-cycle-detail";
 import { plConsentExtra } from "./pl-consent";
 import { plData } from "./pl-data";
+import { plExpectations } from "./pl-expectations";
 import { plHead } from "./pl-head";
 import { plLockReset, plLockSettings } from "./pl-lock";
 import { plResearch } from "./pl-research";
@@ -67,6 +68,7 @@ export const pl = {
   share: plShare,
   cycle: plCycle,
   cycleDetail: plCycleDetail,
+  ...plExpectations,
   checkin: plCheckin,
   notifications: plNotifications,
   data: plData,

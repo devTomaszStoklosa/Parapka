@@ -15,6 +15,7 @@ import { PeriodForm } from "./PeriodForm";
 import { PhaseCard } from "./PhaseCard";
 import { WellbeingForm } from "./WellbeingForm";
 import { ReminderToggle } from "./ReminderToggle";
+import { UpcomingDaysCard } from "./UpcomingDaysCard";
 import { useCycle, type CycleData } from "./use-cycle";
 
 function Forecast({ data }: { data: CycleData }) {
@@ -64,6 +65,7 @@ function Content({ data }: { data: CycleData }) {
           form={data.form}
         />
       ) : null}
+      <UpcomingDaysCard />
       {data.feedbackDue ? <HintFeedbackCard today={data.today} /> : null}
       <WellbeingForm today={data.today} initial={data.wellbeing} />
       <ReminderToggle enabled={data.wellbeingReminder} />
