@@ -1,5 +1,6 @@
 import { plCheckin } from "./pl-checkin";
 import { plCycle } from "./pl-cycle";
+import { plCycleDetail } from "./pl-cycle-detail";
 import { plConsentExtra } from "./pl-consent";
 import { plData } from "./pl-data";
 import { plHead } from "./pl-head";
@@ -65,6 +66,7 @@ export const pl = {
   head: plHead,
   share: plShare,
   cycle: plCycle,
+  cycleDetail: plCycleDetail,
   checkin: plCheckin,
   notifications: plNotifications,
   data: plData,

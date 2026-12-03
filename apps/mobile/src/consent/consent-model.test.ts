@@ -37,7 +37,7 @@ it("offers cycle hints only to a person with a cycle", () => {
 });
 
 it("raised the text version after the new consent text", () => {
-  expect(CONSENT_TEXT_VERSION).toBeGreaterThan(1);
+  expect(CONSENT_TEXT_VERSION).toBe(3);
 });
 
 it("never offers CYCLE_DETAIL as a plain switch", () => {

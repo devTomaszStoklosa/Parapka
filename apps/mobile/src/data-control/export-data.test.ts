@@ -233,7 +233,7 @@ describe("buildExport", () => {
       exportedAt: new Date(NOW).toISOString(),
     });
     expect(document.profile).toEqual(profile);
-    expect(document.consent).toMatchObject({ textVersion: 2, savedAtMs: NOW });
+    expect(document.consent).toMatchObject({ textVersion: 3, savedAtMs: NOW });
     expect(document.cycleSettings).toMatchObject({ cycleLength: 29 });
     expect(document.periodLogs).toHaveLength(2);
     expect(document.wellbeingEntries).toHaveLength(1);

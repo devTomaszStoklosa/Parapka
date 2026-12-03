@@ -1,7 +1,7 @@
 import type { Profile } from "../data/profile";
 
 /** Bump when the consent texts change, so a saved consent names the text it was given for. */
-export const CONSENT_TEXT_VERSION = 2;
+export const CONSENT_TEXT_VERSION = 3;
 
 /** What a person decides to share with the partner; the name and form are always shared. */
 export type ConsentCategory =
