@@ -132,6 +132,25 @@ describe("tier", () => {
       tier: "detailed",
     });
   });
+
+  it("takes the topic of the stored hint into the candidate", async () => {
+    const s = await setup();
+    await s.begin();
+    const current = await s.hints.forDate(TODAY);
+    expect((await s.choice.candidates(TODAY))[0]?.topic).toBeUndefined();
+    await s.hints.replace({
+      templateId: current?.templateId ?? "",
+      contentVersion: 1,
+      category: "relief",
+      date: TODAY,
+      text: "Szczegółowa",
+      tier: "detailed",
+      topic: "sleep",
+    });
+    expect((await s.choice.candidates(TODAY))[0]).toMatchObject({
+      topic: "sleep",
+    });
+  });
 });
 
 describe("choose", () => {
