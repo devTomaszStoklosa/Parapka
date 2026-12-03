@@ -67,8 +67,8 @@
       "tier": "detailed",
       "topic": "sleep",
       "text": {
-        "feminine": "Wieczór może być dla jej zbyt głośny. Nie planuj dziś gości ani wyjść.",
-        "masculine": "Wieczór może być dla mu zbyt głośny. Nie planuj dziś gości ani wyjść.",
+        "feminine": "Wieczór może być dla niej zbyt głośny. Nie planuj dziś gości ani wyjść.",
+        "masculine": "Wieczór może być dla niego zbyt głośny. Nie planuj dziś gości ani wyjść.",
         "neutral": "Wieczór może być dla tej osoby zbyt głośny. Nie planuj dziś gości ani wyjść."
       },
       "review": "unreviewed"
