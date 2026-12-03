@@ -27,7 +27,8 @@ export default defineConfig({
       reuseExistingServer: !process.env["CI"],
     },
     {
-      command: "npm run web:build -w @parapka/mobile && node --import tsx e2e/serve-web.ts",
+      command:
+        "npm run web:build -w @parapka/mobile && node --import tsx e2e/serve-web.ts",
       url: webUrl,
       env: { EXPO_PUBLIC_RELAY_URL: relayUrl, PORT: String(webPort) },
       timeout: 180_000,
