@@ -51,7 +51,7 @@ Sprawdzić na parach testowych (na początek pierwsza para testowa, potem mały 
 | ZP-2 | Zero presji: „nie” jest zawsze w porządku. | Każda prośba, przypisanie i wskazówka ma opcję odmowy bez uzasadnienia. Aplikacja nigdy nie powiadamia osoby A, że osoba B czegoś nie zrobiła, nie wypełniła ani nie przeczytała. Brak rankingów i liczników zaległości partnera. |
 | ZP-3 | Małe regularne kroki. | Check-in ≤ 2 min, wpis samopoczucia ≤ 15 s, wskazówka dnia ≤ 120 znaków. |
 | ZP-4 | Narzędzie bliskości, nigdy kontroli. | Brak lokalizacji, statusu „online”, potwierdzeń odczytu i historii aktywności partnera (FR-SEC-03). |
-| ZP-5 | Wskazówki nigdy nie naciskają na seks 💡 (intent §6, zasada 1). | Testy treści w CI (§7.6) i przegląd specjalisty (§8). |
+| ZP-5 | Wskazówki nigdy nie naciskają na seks 💡 (intent §6, zasada 1). Wskazówki podstawowe nie dotyczą seksu; wskazówki o bliskości są opcjonalne (temat `intimacy`, domyślnie wyłączony), ciepłe, zawsze zastrzeżone („może”), każda z lekką notą bez presji, i znikają przy niskiej ochocie we wpisach (decyzja właściciela z 2026-11-25). | Testy treści w CI (§7.6) i zasady z FR-CYC-10. |
 | ZP-6 | Osoba z cyklem widzi to, co partner 💡 (zasada 2). | FR-CYC-06. |
 | ZP-7 | Prywatne pozostaje prywatne 💡 (zasada 4). | Macierz w §4: domyślna widoczność „tylko autor”. |
 
@@ -65,7 +65,7 @@ Sprawdzić na parach testowych (na początek pierwsza para testowa, potem mały 
 | Para | Dwa konta połączone procesem z §5.2. Konto należy najwyżej do jednej pary (A9). |
 | Relay | Mały serwer, który przechowuje i przekazuje zaszyfrowane koperty. Nie ma kluczy ✅. |
 | Koperta | Zaszyfrowana paczka zmian wysyłana z jednego telefonu na drugi (§7.4). |
-| Kategoria danych | Jednostka zgody: `CYCLE_HINTS`, `CHECKIN`, `CHORES`, `MENTAL_LOAD`, `PROFILE`. Surowe dane cyklu nie mają kategorii, bo nigdy nie są udostępniane. |
+| Kategoria danych | Jednostka zgody: `CYCLE_HINTS`, `CYCLE_DETAIL`, `CHECKIN`, `CHORES`, `MENTAL_LOAD`, `PROFILE`. Surowe dane cyklu nie mają kategorii, bo nigdy nie są udostępniane. `CYCLE_DETAIL` (szczegółowe wskazówki, FR-CYC-16) wymaga włączonego `CYCLE_HINTS`. |
 | Wskazówka | Jedno zdanie dla partnera na dany dzień, wygenerowane na telefonie osoby z cyklem. Nie zawiera danych źródłowych. |
 | Wpis samopoczucia | Krótki prywatny wpis osoby z cyklem: energia, nastrój, napięcie, ochota, objawy. |
 | Faza | Szacowany etap cyklu: miesiączka, folikularna, okołoowulacyjna, lutealna (z okresem przedmiesiączkowym). |
@@ -83,12 +83,12 @@ Wszystkie encje mają `id` (UUIDv7), `createdAt`, `updatedAt` (HLC, §7.5) i `de
 | `OnboardingAnswers` | `relationshipLength`, `hasChildren`, `childrenCount`, `goals[]`, `goalsNote`, `sharedWithPartner` | autor | tylko gdy `sharedWithPartner` |
 | `Device` | `deviceId`, klucze publiczne Ed25519 i X25519, `pushToken` | osoba | klucze publiczne przy parowaniu |
 | `Pair` | `pairId`, `members[2]`, `status` (`active`, `disconnected`), `pairedAt`, `checkInDay`, `checkInTime` | oboje | tak |
-| `ConsentGrant` | `userId`, `category`, `enabled`, `changedAt`, `consentTextVersion` | osoba udzielająca | tak (partner wie, czego nie oczekiwać) |
+| `ConsentGrant` | `userId`, `category` (w tym `CYCLE_DETAIL`; to zgoda lokalna, nie osobna encja synchronizacji), `enabled`, `changedAt`, `consentTextVersion` | osoba udzielająca | tak (partner wie, czego nie oczekiwać) |
 | `SharingPause` | `userId`, `paused`, `changedAt` | osoba | nie (A12) |
-| `CycleProfile` | `typicalCycleLength`, `typicalPeriodLength`, `enabled`, `wellbeingReminder` | osoba z cyklem | nigdy |
+| `CycleProfile` | `typicalCycleLength`, `typicalPeriodLength`, `enabled`, `wellbeingReminder`, `hormonalContext` (przełącznik z FR-CYC-18), `detailTopics[]` (włączone tematy, FR-CYC-16) | osoba z cyklem | nigdy |
 | `PeriodLog` | `startDate`, `endDate` | osoba z cyklem | nigdy |
 | `WellbeingEntry` | `date`, `energy`, `mood`, `tension` (1–5), `desire` (1–5, opcjonalne), `tags[]`, `note` | osoba z cyklem | nigdy |
-| `Hint` | `forDate`, `templateId`, `contentVersion`, `text`, `category` (`relief`, `tenderness`, `attention`, `space`, `appreciation`), `generatorUserId`, `status` (`scheduled`, `skipped`, `replaced`) | generator | tak, jednokierunkowo (`CYCLE_HINTS`) |
+| `Hint` | `forDate`, `templateId`, `contentVersion`, `text`, `category` (`relief`, `tenderness`, `attention`, `space`, `appreciation`), `generatorUserId`, `status` (`scheduled`, `skipped`, `replaced`), `tier` (`basic`, `detailed`; zawsze obecne, brak pola u starszego nadawcy oznacza `basic`) | generator | tak, jednokierunkowo (`CYCLE_HINTS`); na kablu idą tylko `forDate`, `text`, `category`, `status`, `tier`, a `templateId`, `contentVersion` i temat są lokalne |
 | `HintReaction` | `hintId`, `reaction` (`done`, `notToday`) | partner | nigdy (FR-CYC-11) |
 | `HintFeedback` | `period`, `accurate` (1–5), `notPushy` (1–5) | osoba z cyklem | nigdy |
 | `CheckIn` | `week` (ISO), `userId`, `mood`, `energy`, `closeness` (1–5), `need` (≤ 140 znaków), `submittedAt`, `sealKey` | autor | jako zapieczętowana koperta (§7.4, `CHECKIN`) |
@@ -109,6 +109,8 @@ Wszystkie encje mają `id` (UUIDv7), `createdAt`, `updatedAt` (HLC, §7.5) i `de
 | Daty miesiączki, fazy, prognozy | telefon osoby z cyklem | nic ✅ | — |
 | Wpisy samopoczucia, ochota, notatki | telefon osoby z cyklem | nic ✅ | — |
 | Wskazówka dnia | telefon osoby z cyklem | tekst wskazówki na dziś i historię 14 dni | wyłączone do aktywnego włączenia (A11) |
+| Szczegółowa wskazówka dnia (opcjonalna) | telefon osoby z cyklem | gotowy tekst i to, że wskazówka jest szczegółowa (pole `tier`), ale nie jej temat ani podstawę | wyłączone do aktywnego włączenia (A11) |
+| Najbliższe dni, Twoje wzorce, tematy, przełącznik hormonów | telefon osoby z cyklem | nic ✅ | — |
 | Odpowiedzi check-in | telefon autora | odpowiedzi autora, dopiero gdy oboje wypełnią ✅ | wyłączone do aktywnego włączenia (A11) |
 | Wspólne obowiązki | dowolny telefon | całość | włączone (A11) |
 | Wspólne rzeczy do pamiętania | dowolny telefon | całość | włączone (A11) |
@@ -178,7 +180,7 @@ Historie użytkownika:
 | FR-PAIR-02 | MUST | Osoba B (po onboardingu) skanuje kod albo otwiera link. Telefony wymieniają klucze przez relay ✅. Przy połączeniu przez link oba telefony pokazują ten sam 6-cyfrowy kod bezpieczeństwa, który osoby porównują (np. przez telefon) i potwierdzają; przy skanowaniu QR na miejscu porównanie nie jest wymagane. |
 | FR-PAIR-03 | MUST | Przed pierwszą synchronizacją każda osoba osobno widzi ekran zgody ✅: każda kategoria danych z opisem, co i w jakiej formie zobaczy partner, oraz przełącznik. Stany domyślne według §4.1 (A11). Ekran mówi wprost, że usunięcie danych z telefonu partnera po rozłączeniu jest możliwe tylko w miarę możliwości technicznych (FR-PAIR-07). Telefon zapisuje datę i wersję tekstu zgody. |
 | FR-PAIR-04 | MUST | Po sparowaniu aplikacja jednorazowo pyta, które prywatne obowiązki i rzeczy do pamiętania przenieść do wspólnych; domyślnie żadne (A2). |
-| FR-PAIR-05 | MUST | Zgody można zmieniać w każdej chwili (Ustawienia → Prywatność). Wyłączenie kategorii: telefon przestaje wysyłać i przyjmować dane tej kategorii; dla `CYCLE_HINTS` i `CHECKIN` wysyła też polecenie usunięcia już udostępnionych danych; wspólne obowiązki i rzeczy do pamiętania zostają u obojga jako kopie. Partner widzi, że kategoria jest wyłączona, bez powodu i bez powiadomienia (N-5). |
+| FR-PAIR-05 | MUST | Zgody można zmieniać w każdej chwili (Ustawienia → Prywatność). Wyłączenie kategorii: telefon przestaje wysyłać i przyjmować dane tej kategorii; dla `CYCLE_HINTS` i `CHECKIN` wysyła też polecenie usunięcia już udostępnionych danych; wyłączenie `CYCLE_DETAIL` albo jednego tematu wysyła polecenie usunięcia tylko szczegółowych wskazówek (FR-CYC-19), nie wszystkich; wspólne obowiązki i rzeczy do pamiętania zostają u obojga jako kopie. Partner widzi, że kategoria jest wyłączona, bez powodu i bez powiadomienia (N-5). |
 | FR-PAIR-06 | MUST | Pauza jednym ruchem 💡 (zasada 3): przełącznik na ekranie Dziś wstrzymuje wysyłanie wskazówek i check-inu (A12). Partner nie dostaje powiadomienia, a jego aplikacja pokazuje stan nieodróżnialny od zwykłego braku danych („Dziś brak wskazówki”, „Czekamy na wyniki”). Wznowienie też jednym ruchem. |
 | FR-PAIR-07 | MUST | Rozłączenie pary przez dowolną osobę, bez zgody drugiej i bez podawania powodu ✅: (1) zatrzymanie synchronizacji; (2) polecenie usunięcia z telefonu partnera wskazówek i odpowiedzi check-in pochodzących od rozłączającego; (3) lokalne usunięcie wskazówek i odpowiedzi check-in otrzymanych od partnera; (4) zamknięcie skrzynki pary na relayu i zniszczenie klucza pary. Oboje zachowują kopie wspólnych obowiązków i rzeczy do pamiętania, oznaczone jako prywatne (A13). Partner dostaje neutralną informację „Para została rozłączona”. |
 | FR-PAIR-08 | MUST | Ponowne połączenie tych samych osób to nowy proces: nowe klucze i zgody od nowa. |
@@ -206,36 +208,50 @@ Historie użytkownika:
 |---|---|---|
 | FR-CYC-01 | MUST | Włączenie panelu: data początku ostatniej miesiączki, typowa długość cyklu (domyślnie 28, zakres 21–45 dni) i miesiączki (domyślnie 5, zakres 2–10 dni). Opcja „nie wiem” zostawia wartości domyślne z niską pewnością prognozy. |
 | FR-CYC-02 | MUST | Kalendarz: zapis początku i końca miesiączki, prognoza kolejnej miesiączki i faz z zakresem niepewności (§7.7). Prognoza jest zawsze oznaczona jako szacunek. |
-| FR-CYC-03 | MUST NOT | Aplikacja nie pokazuje „dni płodnych”, „dni bezpiecznych” ani prawdopodobieństwa zajścia w ciążę i nie sugeruje użycia do antykoncepcji (napięcie 3, MDR). |
+| FR-CYC-03 | MUST NOT | Aplikacja nie pokazuje „dni płodnych”, „dni bezpiecznych” ani prawdopodobieństwa zajścia w ciążę i nie sugeruje użycia do antykoncepcji (napięcie 3, MDR). Aplikacja nie stawia diagnoz, nie podaje nazw leków ani dawek. Treści szczegółowe i oczekiwane objawy są orientacyjne, bez przeglądu specjalistów, z etykietą z FR-CYC-22. |
 | FR-CYC-04 | MUST | Opis bieżącej fazy dla osoby z cyklem: co może się dziać z energią, nastrojem, ochotą i napięciem oraz jak może to wpływać na zachowanie; język „może”, treści z biblioteki (§8). |
 | FR-CYC-05 | MUST | Wpis samopoczucia w ≤ 15 s: energia, nastrój, napięcie (1–5), ochota (opcjonalnie), objawy (tagi), notatka. Wpisy są zawsze prywatne. Przypomnienie o wpisie jest domyślnie wyłączone (ZP-2, bez „pracy domowej”). |
 | FR-CYC-06 | MUST | Osoba z cyklem widzi dokładnie te wskazówki, które dostaje partner: dzisiejszą, zaplanowane na 2 kolejne dni i historię 14 dni 💡. |
 | FR-CYC-07 | SHOULD | Osoba z cyklem może pominąć dzisiejszą wskazówkę albo wybrać inną spośród 3 kandydatów. |
 | FR-CYC-08 | MUST | Silnik wskazówek działa wyłącznie na telefonie osoby z cyklem ✅ (§7.6). Bierze pod uwagę fazę, wpisy samopoczucia z ostatnich 3 dni i własny check-in; wpisy mają pierwszeństwo przed kalendarzem ✅. Generuje najwyżej jedną wskazówkę na dzień, na 3 dni do przodu, i przelicza przyszłe wskazówki po każdym nowym wpisie. |
-| FR-CYC-09 | MUST | Do partnera trafia tylko gotowy tekst wskazówki i jej kategoria. Tekst nie zdradza fazy, dat, objawów ani wartości z wpisów ✅. |
-| FR-CYC-10 | MUST NOT | Wskazówki nie dotyczą seksu i nie sugerują, że dzień jest „dobry na” bliskość fizyczną 💡 (ZP-5). Formuła: „co możesz dziś dla niej/niego zrobić” (odciążenie, czułość, uwaga). |
+| FR-CYC-09 | MUST | Do partnera trafia tylko gotowy tekst, kategoria, dzień, status i poziom wskazówki (`tier`) ✅. Tekst wskazówki podstawowej nie zdradza fazy, dat, objawów ani wartości z wpisów. Tekst wskazówki szczegółowej (FR-CYC-16) może nazwać objaw lub temat, ale nigdy fazy, dat miesiączki, wartości z wpisów ani słów z listy ujawniającej. Partner nie dostaje tematu, szablonu ani podstawy wskazówki (wpis, kalendarz, wzorzec). |
+| FR-CYC-10 | MUST NOT | Żadna wskazówka nie naciska na seks ani nie sugeruje, że dzień jest „dobry na” bliskość fizyczną 💡 (ZP-5). Wskazówki podstawowe nie dotyczą seksu; formuła: „co możesz dziś dla niej/niego zrobić” (odciążenie, czułość, uwaga). Wskazówka tematu `intimacy` może nazwać bliskość i seks, pod warunkami: ciepły, taktowny język, tryb przypuszczający, lekka nota bez presji w każdym tekście („bez oczekiwań”, „«nie» jest w porządku”), temat domyślnie wyłączony, brak wskazówki przy ochocie ≤ 2 w ostatnich 3 dniach, możliwość pominięcia i wymiany (FR-CYC-07). |
 | FR-CYC-11 | MUST | Partner widzi wskazówkę dnia na ekranie Dziś i może zareagować „zrobione” albo „nie dziś”. Reakcja zostaje na jego telefonie (ZP-2). |
 | FR-CYC-12 | SHOULD | Co 2 tygodnie osoba z cyklem dostaje 2 pytania: czy wskazówki były trafne i czy były nienachalne (1–5) (§10). |
 | FR-CYC-13 | MUST | Wyłączenie panelu usuwa lokalnie dane cyklu (po potwierdzeniu) i wysyła polecenie usunięcia wskazówek z telefonu partnera. |
 | FR-CYC-14 | MUST | Gdy w parze obie osoby mają cykl, każda ma własny panel, własny silnik i własne zgody, a każda dostaje wskazówki od drugiej niezależnie (napięcie 5). |
 | FR-CYC-15 | MUST | Komunikat „to nie jest metoda antykoncepcji ani narzędzie medyczne” jest dostępny z panelu w każdej chwili. |
+| FR-CYC-16 | MUST | Szczegółowe wskazówki jako drugi, opcjonalny poziom: osobna zgoda `CYCLE_DETAIL` (wymaga `CYCLE_HINTS`) i tematy `body_tenderness`, `cramps`, `energy_low`, `sleep`, `mood_sensitivity`, `intimacy` włączane osobno; wszystko domyślnie wyłączone (A11). Przed włączeniem osoba z cyklem widzi podgląd dokładnych tekstów w formie gramatycznej, w której zobaczy je partner, uczciwą informację z R-5 oraz informację, że partner zobaczy poziom wskazówki (`tier`), ale nie temat. Telefon zapisuje datę i wersję tekstu zgody (FR-PAIR-03). Temat `intimacy` nazywa się w interfejsie „Bliskość i ochota”. |
+| FR-CYC-17 | MUST | Bramka pewności i wzorce osoby. Szczegółowa wskazówka oparta na kalendarzu powstaje tylko przy pewności prognozy „normalnej”, cyklu regularnym, niespóźnionej miesiączce i wyłączonym FR-CYC-18. Wskazówki oparte na wpisach (tag objawu, niska energia lub nastrój, wysoka ochota) nie wymagają kalendarza; wpisy mają pierwszeństwo przed kalendarzem (FR-CYC-08). Wzorzec osoby (≥ 3 cykle, FR-CYC-21) podnosi pewność tematu: wskazówka może powstać także wtedy, gdy kalendarz podręcznikowy jej nie przewiduje, a jej brzmienie może być osobiste („U niej zwykle w tych dniach…”, nadal z zastrzeżeniem, bez słów pewności i bez nazw faz). Temat, którego osoba nie zapisała przez 3 cykle, pojawia się rzadziej, ale nigdy nie jest blokowany. Wzorce i wpisy są liczone lokalnie, nic z nich nie opuszcza telefonu. `intimacy` nie powstaje przy ochocie ≤ 2 w ostatnich 3 dniach ani przy potwierdzonym wzorcu niskiej ochoty. Bez limitu częstości dla poziomu szczegółowego (decyzja z 2026-11-26: osoba z cyklem świadomie włączyła tematy; ochrona R-1 dotyczy poziomu podstawowego). |
+| FR-CYC-18 | MUST | Przełącznik w profilu cyklu „Przyjmuję hormony, jestem w ciąży lub karmię albo mam menopauzę” (etykieta bez słowa „antykoncepcja”, bo to słowo wolno użyć w interfejsie tylko w komunikacie z FR-CYC-15). Po włączeniu: brak wskazówek szczegółowych, brak oczekiwań opartych na kalendarzu (FR-CYC-20) i brak zapowiedzi (FR-NOT-05). Wskazówki podstawowe i wpisy działają jak dotąd. |
+| FR-CYC-19 | MUST | Wycofanie: po wyłączeniu tematu, `CYCLE_DETAIL` albo po włączeniu FR-CYC-18 telefon usuwa lokalnie szczegółowe wskazówki tych tematów, wysyła partnerowi polecenie usunięcia (jednego tematu po identyfikatorach wskazówek, całego poziomu szczegółowego po `tier`; bez tematu i bez powodu) i przelicza najbliższe 3 dni na podstawowe. Pauza (FR-PAIR-06) wstrzymuje też szczegółowe. |
+| FR-CYC-20 | MUST | Karta „Najbliższe dni” (ekrany Cykl i Dziś): dla dziś i 3 kolejnych dni lista „Może się pojawić” z określeniami częstości (często, u części osób, rzadziej; bez procentów), „Co może pomóc” i „Kiedy porozmawiać z lekarzem”. Tylko dla osoby z cyklem, nigdy synchronizowana, niezależna od `CYCLE_DETAIL`; działa tylko przy wiarygodnym kalendarzu (FR-CYC-17) i wyłączonym FR-CYC-18. |
+| FR-CYC-21 | SHOULD | „Twoje wzorce”: po ≥ 3 zapisanych cyklach, gdy sygnał (tag objawu albo skrajna wartość pola) występuje w ≥ 50% cykli w oknie ±1 dzień, aplikacja pokazuje „W dniach X–Y cyklu najczęściej zapisujesz: …”. Liczone lokalnie; te same wzorce zasilają silnik wskazówek (FR-CYC-17). |
+| FR-CYC-22 | MUST | Etykieta „Treści orientacyjne, nie porada medyczna” w ustawieniach szczegółowych wskazówek, na karcie „Najbliższe dni” i pod wskazówkami szczegółowymi (`tier: detailed`) na ekranie Dziś: u partnera tylko pod nimi, u osoby z cyklem pod tymi samymi (podgląd taki sam jak u partnera, FR-CYC-06); pod wskazówkami podstawowymi etykiety nie ma. Wszystkie te treści mają trwale status `unreviewed` (przeglądu specjalistów nie będzie, §8). |
 
 Kryteria akceptacji:
 - **FR-CYC-01:** Gdy osoba wybierze „nie wiem”, wtedy prognoza używa 28 i 5 dni i pokazuje dopisek „mała pewność”.
 - **FR-CYC-02:** Zakładając co najmniej 3 zapisane pełne cykle, gdy osoba zapisze nową miesiączkę, wtedy prognoza przelicza się ze średniej z maksymalnie 6 ostatnich cykli.
-- **FR-CYC-03:** Test treści w CI nie znajduje w tekstach interfejsu ani w bibliotece fraz z listy medycznej (np. „dni płodne”, „bezpieczne dni”); słowo „antykoncepcja” występuje tylko w komunikacie z FR-CYC-15.
-- **FR-CYC-04:** Każda faza ma opis w bibliotece z oznaczonym statusem przeglądu.
+- **FR-CYC-03:** Test treści w CI nie znajduje w tekstach interfejsu ani w bibliotece fraz z listy medycznej (np. „dni płodne”, „bezpieczne dni”); słowo „antykoncepcja” występuje tylko w komunikacie z FR-CYC-15. Treści szczegółowe i opisy oczekiwań mają trwale `review: "unreviewed"` i język „może / bywa / u części osób”; test CI odrzuca słowa pewności.
+- **FR-CYC-04:** Każda faza ma opis w bibliotece ze statusem przeglądu (`unreviewed`).
 - **FR-CYC-05:** W teście z użytkownikami mediana czasu wpisu ≤ 15 s; wpis nigdy nie trafia do kolejki wysyłki.
 - **FR-CYC-06:** Zakładając włączone `CYCLE_HINTS`, wskazówka na dany dzień ma na obu telefonach ten sam `id` i ten sam tekst.
 - **FR-CYC-07:** Gdy osoba pominie wskazówkę, wtedy partner widzi „Dziś brak wskazówki”, tak jak przy pauzie.
 - **FR-CYC-08:** Zakładając fazę folikularną i wpis z energią 1, gdy silnik generuje wskazówkę, wtedy wybiera kategorię `relief` albo `space`. Zakładając, że telefon osoby z cyklem jest offline przez 2 dni, partner nadal ma wskazówki na te dni.
-- **FR-CYC-09:** Test treści w CI: żaden szablon wskazówki nie zawiera słów z listy ujawniającej (np. „okres”, „miesiączka”, „faza”, „owulacja”, „PMS”, „hormony”).
-- **FR-CYC-10:** Test treści w CI: żaden szablon nie zawiera słów z listy seksualnej; przed udostępnieniem poza testy każdy szablon ma przegląd specjalisty (§8).
+- **FR-CYC-09:** Zakładając szczegółową wskazówkę tematu `body_tenderness`, gdy telefon wysyła ją partnerowi, wtedy koperta niesie tylko `forDate`, `text`, `category`, `status`, `tier` (`tier` = `detailed`; dla wskazówki podstawowej `basic`), a test treści w CI nie znajduje w jej tekście słów z listy ujawniającej (np. faza, „okres”, „miesiączka”, „owulacja”, „PMS”, „hormony”, daty).
+- **FR-CYC-10:** Zakładając szablony wszystkich tematów poza `intimacy`, gdy test treści szuka słów z listy seksualnej, wtedy ich nie znajduje. Zakładając szablon `intimacy`, gdy test sprawdza jego trzy formy, wtedy każda ma zastrzeżenie („może…”) i lekką notę bez presji.
 - **FR-CYC-11:** Po reakcji partnera w kolejce wysyłki nie pojawia się żadna koperta.
 - **FR-CYC-12:** Ankieta pojawia się najwyżej raz na 14 dni i można ją zamknąć bez odpowiedzi.
 - **FR-CYC-13:** Po wyłączeniu panelu i potwierdzeniu w bazie lokalnej nie ma rekordów `CycleProfile`, `PeriodLog` ani `WellbeingEntry`, a telefon partnera po synchronizacji nie ma wskazówek tej osoby.
 - **FR-CYC-14:** Zakładając dwie osoby z cyklem, każda widzi na ekranie Dziś wskazówkę od drugiej i podgląd wskazówki, którą sama wysyła.
 - **FR-CYC-15:** Komunikat jest osiągalny jednym dotknięciem z każdego ekranu panelu.
+- **FR-CYC-16:** Zakładając włączone `CYCLE_HINTS` i brak `CYCLE_DETAIL`, gdy silnik generuje wskazówki na 3 dni, wtedy żaden tekst nie pochodzi z szablonu szczegółowego. Zakładając włączony jeden temat, wtedy mogą wejść tylko szablony tego tematu.
+- **FR-CYC-17:** Zakładając małą pewność prognozy, cykl nieregularny albo spóźnioną miesiączkę, gdy silnik generuje wskazówki, wtedy nie ma szczegółowej wskazówki opartej na kalendarzu, a wpis z tagiem objawu nadal może ją dać. Zakładając szczegółową wskazówkę kalendarzową w dniu D i te same warunki w dniu D+1, wtedy dzień D+1 też może dostać szczegółową (brak limitu częstości). Zakładając potwierdzony wzorzec osoby dla dozwolonego tematu, wtedy wskazówka tego tematu może powstać także w dniu, w którym kalendarz podręcznikowy jej nie przewiduje; wzorzec tematu bez zgody nic nie zmienia. Zakładając wpis z ochotą ≤ 2 w ostatnich 3 dniach albo wzorzec niskiej ochoty obejmujący dzień, wtedy `intimacy` nie powstaje.
+- **FR-CYC-18:** Zakładając włączony przełącznik hormonów, gdy silnik generuje wskazówki i gdy ekran Cykl pokazuje „Najbliższe dni”, wtedy nie ma wskazówek szczegółowych ani opisów opartych na kalendarzu; po wyłączeniu wracają.
+- **FR-CYC-19:** Zakładając wysłane szczegółowe wskazówki tematu T, gdy osoba wyłącza T, wtedy po synchronizacji telefon partnera nie ma wskazówek tematu T (także z historii), ma pozostałe, a najbliższe 3 dni to wskazówki podstawowe. Zakładając wyłączenie całego poziomu szczegółowego, wtedy partner nie ma żadnej wskazówki z `tier: detailed`.
+- **FR-CYC-20:** Zakładając zapisany początek miesiączki i wiarygodny kalendarz, gdy osoba otwiera ekran Cykl, wtedy widzi dla dziś i 3 kolejnych dni „Może się pojawić” z określeniem częstości, „Co może pomóc” i „Kiedy porozmawiać z lekarzem”, a w kolejce wysyłki nie przybywa żadna koperta.
+- **FR-CYC-21:** Zakładając 3 cykle, w których tag `breast_tenderness` występuje w dniach 24–26 w co najmniej 2 z 3, gdy osoba otwiera ekran Cykl, wtedy widzi wzorzec z zakresem dni; przy 2 cyklach nie widzi żadnego.
+- **FR-CYC-22:** Zakładając ekran ustawień szczegółowych wskazówek, kartę „Najbliższe dni” i ekran Dziś ze wskazówką szczegółową, gdy się je wyświetla, wtedy widoczny jest tekst „Treści orientacyjne, nie porada medyczna”. Zakładając wskazówkę podstawową, wtedy pod nią etykiety nie ma.
 
 ### 5.4 Check-in tygodniowy (FR-CHK)
 
@@ -332,7 +348,7 @@ Kryteria akceptacji:
 | FR-NOT-02 | MUST | Relay wysyła przez APNs i FCM wyłącznie push bez treści, który budzi aplikację do pobrania kopert (A7). Payload nie zawiera danych użytkownika ani typu zdarzenia. |
 | FR-NOT-03 | SHOULD | iOS: rozszerzenie Notification Service Extension pobiera i odszyfrowuje kopertę i tworzy treść lokalnie; gdy się nie uda, powiadomienie ma stały ogólny tekst „Nowe informacje w aplikacji” (N-2). |
 | FR-NOT-04 | MUST | Tryb dyskretny domyślnie włączony 💡: ekran blokady pokazuje tylko „Parapka: masz nowe przypomnienie”, bez imion i treści. Tryb pełny można włączyć w ustawieniach. |
-| FR-NOT-05 | MUST | Typy i stany domyślne: przypomnienie obowiązku (wł., dla odpowiedzialnego), check-in (wł.), wskazówka dnia dla partnera (wł., 8:00, do zmiany), wpis samopoczucia (wył.), „partner przejął rzecz” (wł.), „wyniki check-inu gotowe” (wł.), połączenie i rozłączenie pary (wł., neutralnie). Każdy typ można wyłączyć. |
+| FR-NOT-05 | MUST | Typy i stany domyślne: przypomnienie obowiązku (wł., dla odpowiedzialnego), check-in (wł.), wskazówka dnia dla partnera (wł., 8:00, do zmiany), zapowiedź najbliższych dni (wł., dla osoby z cyklem, tryb dyskretny; tylko przy FR-CYC-17 bez FR-CYC-18), wpis samopoczucia (wył.), „partner przejął rzecz” (wł.), „wyniki check-inu gotowe” (wł.), połączenie i rozłączenie pary (wł., neutralnie). Każdy typ można wyłączyć. Zapowiedź najbliższych dni nie narusza ZP-2: to informacja dla osoby z cyklem, nie zadanie ani prośba, i można ją wyłączyć. |
 | FR-NOT-06 | MUST NOT | Brak powiadomień o: pauzie partnera, zmianie zgód partnera, odmowie przejęcia, oddaniu obowiązku, zaległościach partnera i wypełnieniu check-inu przez partnera przed odsłonięciem (ZP-2, ZP-4). |
 | FR-NOT-07 | MUST | Godziny ciszy domyślnie 22:00–7:00; powiadomienia z tego czasu przesuwają się na 7:00. |
 
@@ -340,7 +356,7 @@ Kryteria akceptacji:
 - **FR-NOT-01, FR-NOT-02:** Payload pushu przechwycony w teście zawiera tylko stały znacznik synchronizacji.
 - **FR-NOT-03:** Gdy rozszerzenie nie odszyfruje koperty w limicie czasu systemu, wtedy powiadomienie ma stały tekst.
 - **FR-NOT-04:** Przy ustawieniach domyślnych ekran blokady nie pokazuje treści ani imion.
-- **FR-NOT-05:** Każdy typ ma osobny przełącznik, a stany po instalacji są zgodne z tabelą.
+- **FR-NOT-05:** Każdy typ ma osobny przełącznik, a stany po instalacji są zgodne z tabelą. Zakładając świeżą instalację z włączonym panelem cyklu, gdy sprawdzamy stany typów, wtedy „zapowiedź najbliższych dni” jest włączona, a jej tekst w trybie dyskretnym to „Parapka: masz nowe przypomnienie”.
 - **FR-NOT-06:** Test jednostkowy rejestru typów powiadomień: rejestr nie zawiera zdarzeń z listy.
 - **FR-NOT-07:** Przypomnienie zaplanowane na 23:00 pojawia się o 7:00.
 
@@ -486,6 +502,8 @@ Treść po odszyfrowaniu (XChaCha20-Poly1305, kierunkowy klucz pary):
 }
 ```
 
+Pole `tier` wskazówki (`basic` albo `detailed`) jest zwykłym polem zmiany `Hint` w zaszyfrowanej treści: protokół się nie zmienia, `schemaVersion` zostaje 1 (nieznane pola są zachowywane, NFR-SYNC-05), starsza aplikacja odbiorcy wycina to pole przy odbiorze wskazówki, a brak pola u starszego nadawcy oznacza `basic`. Relay nie widzi niczego nowego.
+
 Operacja `delete` zostawia tombstone. Edycja pól (`upsert`) nie przywraca usuniętej encji; cofa usunięcie tylko jawna operacja `restore`, której `hlc` jest późniejszy niż `hlc` tombstone (§7.5).
 
 **Kodowania:** pola `nonce` i `ciphertext` koperty są w standardowym base64 z dopełnieniem (`=`). Klucz publiczny `signingPublicKey` przy rejestracji (`POST /v1/devices`, dokładnie 32 bajty) i podpis w nagłówku `X-Signature` (64 bajty) są w base64url bez dopełnienia (RFC 4648 §5), w kanonicznej postaci, jak klucze z `packages/crypto` i w ładunku zaproszenia (kod QR i link, §7.3); standardowe base64 (`+`, `/`, `=`) jest odrzucane. `nonce` wyzwania jest w base64url.
@@ -536,17 +554,18 @@ CRDT nie wchodzi do MVP; ten model nie blokuje późniejszego przejścia.
 
 ### 7.6 Silnik wskazówek
 
-- **Wejście:** faza i pewność prognozy, wpisy samopoczucia z ostatnich 3 dni, własny check-in z bieżącego tygodnia, wskazówki z ostatnich 14 dni, forma gramatyczna osoby z cyklem.
+- **Wejście:** faza i pewność prognozy, `allowedTopics` (włączone tematy szczegółowe), wpisy samopoczucia z ostatnich 3 dni (w tym tagi i ochota), flagi pewności (nieregularny cykl, spóźniona miesiączka, FR-CYC-18), wzorce osoby (`personal`, FR-CYC-21), własny check-in z bieżącego tygodnia, wskazówki z ostatnich 14 dni, forma gramatyczna osoby z cyklem.
 - **Reguły jako dane** w bibliotece treści (JSON), żeby autorzy treści mogli je zmieniać bez zmian w kodzie:
 
   ```json
   { "id": "low-energy-relief", "when": { "energyMax": 2 }, "categories": ["relief", "space"], "priority": 10 }
   ```
 
-- **Wybór:** najpierw reguły oparte na wpisach i check-inie, potem reguły fazowe; szablon losowany z ziarnem dnia, bez powtórzenia tego samego szablonu w ciągu 7 dni.
-- **Ochrona przed wnioskowaniem:** kategorie wskazówek nie odpowiadają fazom 1:1, żeby partner nie odgadł fazy z samego wzoru wskazówek (R-1).
+- **Reguły szczegółowe** mają pole `topic` i działają tylko dla tematów z `allowedTopics`; reguły wzorcowe korzystają z `personal` i mogą wybrać brzmienie osobiste.
+- **Wybór:** najpierw reguły oparte na wpisach i check-inie, potem reguły wzorcowe i fazowe; szablon losowany z ziarnem dnia, bez powtórzenia tego samego szablonu w ciągu 7 dni.
+- **Ochrona przed wnioskowaniem:** kategorie wskazówek nie odpowiadają fazom 1:1, żeby partner nie odgadł fazy z samego wzoru wskazówek (R-1). Poziom szczegółowy jest bez limitu częstości (decyzja z 2026-11-26).
 - **Generowanie:** na 3 dni do przodu i ponownie po każdym wpisie, check-inie lub zmianie danych cyklu; zmiany trafiają do partnera jako nowe wersje wskazówek.
-- **Testy treści w CI:** zakazane frazy (seksualne, ujawniające fazę, medyczne), długość ≤ 120 znaków, obecność wszystkich form gramatycznych.
+- **Testy treści w CI:** zakazane frazy (seksualne, ujawniające fazę, medyczne) z listami zależnymi od poziomu i tematu, zastrzeżenia, brak słów pewności, nota bez presji w `intimacy` (także w brzmieniu osobistym), długość ≤ 120 znaków, obecność wszystkich form gramatycznych.
 
 ### 7.7 Prognoza cyklu
 
@@ -559,15 +578,15 @@ CRDT nie wchodzi do MVP; ten model nie blokuje późniejszego przejścia.
 ## 8. Treści
 
 - **Biblioteka w aplikacji**, wersjonowana (`contentVersion` w każdej wskazówce): opisy faz, szablony wskazówek, reguły silnika, podpowiedzi do „potrzebuję”, zestaw startowy obowiązków, teksty ekranu zgody.
-- **Minimalny zakres na start:** opisy 5 faz (z okresem przedmiesiączkowym) i co najmniej 80 szablonów wskazówek (co najmniej 15 na kategorię), we wszystkich formach gramatycznych.
-- **Zasady języka:** „może” zamiast pewników; do partnera w drugiej osobie; ≤ 120 znaków; konkretne działanie („Przejmij dziś kolację”), nie ocena; bez seksu, bez nazw faz i objawów, bez twierdzeń medycznych.
-- **Weryfikacja:** podczas testów pierwszej pary testowej treści robocze są oznaczone jako „niezweryfikowane”. Przed udostępnieniem komukolwiek innemu: przegląd specjalistów (seksuolog, psycholog, ginekolog 💡; kto, to pytanie 6) i testy z osobami z cyklem jako głównymi odbiorcami (intent §9, ryzyko 1).
+- **Minimalny zakres na start:** opisy 5 faz (z okresem przedmiesiączkowym) i co najmniej 80 szablonów wskazówek podstawowych (co najmniej 15 na kategorię) plus co najmniej 8 szablonów na każdy z 6 tematów szczegółowych (FR-CYC-16), w tym co najmniej 4 na temat z wariantem osobistym („U niej zwykle w tych dniach…”), oraz opisy oczekiwań dla 5 faz (FR-CYC-20); wszystko w 3 formach gramatycznych.
+- **Zasady języka:** „może” zamiast pewników; do partnera w drugiej osobie; ≤ 120 znaków; konkretne działanie („Przejmij dziś kolację”), nie ocena; bez nazw faz, bez twierdzeń medycznych. Poziom podstawowy: bez seksu i bez objawów. Poziom szczegółowy: wolno nazwać objaw lub temat, zawsze z zastrzeżeniem („może”, „bywa”, „u części osób”), bez słów pewności, bez porad medycznych i diagnoz; w `intimacy` ciepły, taktowny język, nigdy wulgarny, z lekką notą bez presji.
+- **Weryfikacja:** przeglądu specjalistów nie będzie (decyzja właściciela z 2026-11-25). Wszystkie treści szczegółowe i opisy oczekiwań mają trwale `review: "unreviewed"`. Ochroną są język „może”, etykieta z FR-CYC-22, testy pewności, brak porad i diagnoz oraz testy z osobami z cyklem jako głównymi odbiorcami (FR-CYC-12; intent §9, ryzyko 1).
 
 ## 9. Warunki udostępnienia poza testy (intent §8, napięcie 3)
 
 To nie jest zakres kodu MVP, tylko lista kontrolna przed udostępnieniem aplikacji komukolwiek poza pierwszą parą testową.
 
-- [ ] Wyraźna zgoda (RODO art. 9): ekran zgody z FR-PAIR-03 z zapisem daty i wersji tekstu.
+- [ ] Wyraźna zgoda (RODO art. 9): ekran zgody z FR-PAIR-03 z zapisem daty i wersji tekstu oraz osobna zgoda na szczegółowe wskazówki (FR-CYC-16).
 - [ ] Ocena skutków dla ochrony danych (DPIA), obejmująca relay, push i metadane (R-6).
 - [ ] Polityka prywatności i rejestr czynności przetwarzania dla relaya.
 - [ ] Umowa powierzenia z dostawcą hostingu relaya; analiza przekazywania tokenów push do Apple i Google.
@@ -575,7 +594,7 @@ To nie jest zakres kodu MVP, tylko lista kontrolna przed udostępnieniem aplikac
 - [ ] App Store: wytyczne dotyczące danych zdrowotnych i etykiety prywatności. Google Play: deklaracja aplikacji zdrowotnej i sekcja bezpieczeństwa danych.
 - [ ] Komunikat „nie jest metodą antykoncepcji ani narzędziem medycznym” i brak funkcji z FR-CYC-03 (MDR).
 - [ ] Oznaczenie wieku 18+ (FR-SEC-07).
-- [ ] Treści zweryfikowane przez specjalistów (§8).
+- [ ] Uczciwy zapis o braku przeglądu specjalistów w polityce prywatności i w aplikacji (FR-CYC-22), z akceptacją ryzyka przez właściciela.
 - [ ] Konsultacja z prawnikiem od ochrony danych 💡.
 
 ## 10. Miary sukcesu i sposób pomiaru (intent §11, napięcie 4)
@@ -597,14 +616,16 @@ Zasada: bez analityki serwerowej i bez wykorzystywania metadanych relaya do mier
 
 | ID | Ryzyko | Mitygacja |
 |---|---|---|
-| R-1 | Partner odgadnie fazę z wzoru wskazówek. | Kategorie nie odpowiadają fazom 1:1 (§7.6); podgląd i pomijanie wskazówek (FR-CYC-06, FR-CYC-07). |
+| R-1 | Partner odgadnie fazę z wzoru wskazówek. | Kategorie nie odpowiadają fazom 1:1 (§7.6); podgląd i pomijanie wskazówek (FR-CYC-06, FR-CYC-07); dla poziomu szczegółowego zgoda, podgląd i język „może” (FR-CYC-16). Limit częstości nie obowiązuje dla poziomu szczegółowego. Partner widzi poziom wskazówki (`tier`): to ryzyko zaakceptowane przez właściciela 2026-11-26 i opisane na ekranie zgody. |
 | R-2 | Brak forward secrecy: wyciek klucza pary pozwala odczytać koperty, które jeszcze leżą na relayu. | Usuwanie kopert po potwierdzeniu, TTL 30 dni, klucze w Keychain/Keystore; rotacja kluczy po MVP. |
 | R-3 | iOS nie gwarantuje dostarczenia pushy bez treści, np. po wymuszonym zamknięciu aplikacji. | Wskazówki generowane 3 dni naprzód, synchronizacja przy każdym otwarciu, Notification Service Extension (FR-NOT-03). |
 | R-4 | Utrata telefonu oznacza utratę danych prywatnych (A5). | Jasny komunikat w onboardingu (FR-ONB-05); wspólne dane zostają u partnera; backup po MVP. |
 | R-5 | Usunięcia danych z telefonu partnera nie da się zagwarantować (napięcie 2). | Uczciwy opis na ekranie zgody, polecenie usunięcia, zniszczenie kluczy; surowe dane cyklu nigdy nie opuszczają telefonu. |
 | R-6 | Metadane relaya: relay wie, że dwa pseudonimowe urządzenia tworzą parę i kiedy się komunikują. | Brak danych osobowych na relayu, krótka retencja logów, DPIA. |
 | R-7 | Moduły natywne (SQLCipher, libsodium, NSE) komplikują projekt Expo i aktualizacje SDK. | Development build od pierwszego dnia; wczesny prototyp parowania i kopert przed budową paneli. |
-| R-8 | Treści robocze w fazie testów nie są zweryfikowane. | Oznaczenie „niezweryfikowane” i warunek z §9. |
+| R-8 | Treści szczegółowe i oczekiwania nie mają przeglądu specjalistów (i nie będą go miały). | Trwałe `unreviewed`, etykieta z FR-CYC-22, testy pewności, uczciwy zapis w §9. |
+| R-9 | Wskazówka o bliskości zostanie odebrana jako presja albo użyta do kontroli. | Temat wyłączony domyślnie, nota bez presji, tłumienie przy niskiej ochocie, pomijanie i wymiana (FR-CYC-07), pauza (FR-PAIR-06). |
+| R-10 | Treści orientacyjne zostaną odebrane jako porada medyczna. | Etykieta „Treści orientacyjne, nie porada medyczna” (FR-CYC-22), język „może”, brak diagnoz, leków i dawek (FR-CYC-03), komunikat z FR-CYC-15. |
 
 ## 12. Napięcia z intent.md i propozycje
 
@@ -631,7 +652,7 @@ Zasada: bez analityki serwerowej i bez wykorzystywania metadanych relaya do mier
 | A8 | Czat AI poza MVP (etap 2). | §15 |
 | A9 | Jedna para na konto i jedno urządzenie na konto. | FR-PAIR-09, NFR-PLAT-02 |
 | A10 | Konto to lokalna tożsamość kryptograficzna bez e-maila i hasła; relay uwierzytelnia urządzenie podpisem. | §7.3, NFR-PRV-03 |
-| A11 | Domyślne zgody: wskazówki z cyklu i check-in wyłączone do aktywnego włączenia; obowiązki i obciążenie mentalne włączone. | §4.1, FR-PAIR-03 |
+| A11 | Domyślne zgody: wskazówki z cyklu (także `CYCLE_DETAIL` i każdy temat szczegółowy) i check-in wyłączone do aktywnego włączenia; obowiązki i obciążenie mentalne włączone. | §4.1, FR-PAIR-03 |
 | A12 | Pauza obejmuje wskazówki i check-in, nie obowiązki ani obciążenie mentalne; dla partnera jest nieodróżnialna od braku danych. | FR-PAIR-06 |
 | A13 | Po rozłączeniu oboje zachowują kopie wspólnych obowiązków i rzeczy do pamiętania jako prywatne; wskazówki i odpowiedzi check-in drugiej osoby są usuwane. | FR-PAIR-07 |
 | A14 | Check-in nieodsłonięty do końca okna pozostaje widoczny tylko dla autora. | FR-CHK-06 |
@@ -642,6 +663,7 @@ Zasada: bez analityki serwerowej i bez wykorzystywania metadanych relaya do mier
 | A19 | Nazwa robocza „Parapka”. | całość |
 | A20 | Zapomniany PIN bez biometrii oznacza reset aplikacji. | FR-SEC-06 |
 | A21 | Relay hostowany w UE; TTL kopert 30 dni; logi techniczne najwyżej 14 dni. | §7.1, NFR-PRV-05, NFR-SYNC-02 |
+| A22 | Treści szczegółowe i oczekiwania są orientacyjne i nie mają przeglądu specjalistów. | FR-CYC-16, FR-CYC-20, FR-CYC-22, §8 |
 
 ## 14. Otwarte pytania
 
@@ -653,7 +675,7 @@ Z intent §10:
 | 3 | Czat AI w wersji komercyjnej | Otwarte, poza MVP. |
 | 4 | Model cenowy i funkcje darmowe | Otwarte (A6). |
 | 5 | Rynek startowy i język | MVP po polsku, teksty gotowe do tłumaczenia; decyzja o angielskim otwarta. |
-| 6 | Kto przygotuje i zweryfikuje treści | Otwarte; blokuje udostępnienie poza testy (§8, §9). |
+| 6 | Kto przygotuje i zweryfikuje treści | Rozstrzygnięte 2026-11-25: przeglądu specjalistów nie będzie (§8, §9, A22). |
 | 7 | Wskazówki dla partnera bez cyklu | Otwarte (A3). |
 | 8 | Aplikacja dla jednej osoby przed dołączeniem partnera | Propozycja: tak (A2). |
 | 9 | Kto buduje, budżet, termin | Otwarte; wpływa na wybór technologii relaya (N-1). |
