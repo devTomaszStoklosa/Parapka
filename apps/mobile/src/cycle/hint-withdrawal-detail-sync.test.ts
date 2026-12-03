@@ -77,7 +77,7 @@ function phone(device: Device) {
   const settle = async (topics: DetailTopic[]) => {
     flags.topics = topics;
     const dropped = await hints.dropTopics(topics);
-    if (topics.length > 0) await queue.add(dropped);
+    await queue.add(dropped);
   };
   return { device, flags, sent, hints, received, settle };
 }
@@ -186,4 +186,13 @@ it("sends nothing when the hints never left the phone", async () => {
   await run(a, b);
   expect(commandsOf(a)).toEqual([]);
   expect(await a.hints.forDate(DAY)).toBeNull();
+});
+
+it("still takes the hints back when the topics return before the sync", async () => {
+  const { a, b, fill } = await pair();
+  await fill();
+  await a.settle([]);
+  await a.settle(["cramps", "sleep"]);
+  await run(a, b);
+  expect(await texts(b)).toEqual(["Dzień -2", "Dzień 1"]);
 });

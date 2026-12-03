@@ -59,8 +59,9 @@ export function createHintGenerator(deps: HintGeneratorDeps): HintGenerator {
   const generate = async () => {
     const allowed = await deps.detail.allowedTopics();
     const dropped = await hints.dropTopics(allowed);
-    // An empty list is taken back as a whole tier, by the handler.
-    if (allowed.length > 0) await deps.withdrawal?.add(dropped);
+    // With no topic left the handler sends a tier command, which clears these
+    // ids; queued anyway, they still go out if the topics return before that.
+    await deps.withdrawal?.add(dropped);
     const profile = await deps.profiles.get();
     if (profile?.cycle !== "yes") return;
     const library = deps.library();

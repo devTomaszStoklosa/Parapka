@@ -208,14 +208,14 @@ describe("withdrawal of the detailed hints", () => {
     );
   });
 
-  it("drops all the detailed hints and queues no ids when no topic is left", async () => {
+  it("drops all the detailed hints and queues their ids when no topic is left", async () => {
     const s = await setup(["cramps"]);
     await s.cycle.saveWellbeing(crampsEntry("2026-11-08"));
     await s.generator.refresh();
     await markSent(s);
     s.change([]);
     await s.generator.refresh();
-    expect(s.queued).toEqual([]);
+    expect(s.queued).toHaveLength(3);
     const stored = await s.stored();
     expect(stored).toHaveLength(3);
     for (const hint of stored) expect(hint.tier).toBe("basic");
