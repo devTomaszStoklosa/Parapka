@@ -14,14 +14,14 @@
       "review": "unreviewed"
     },
     {
-      "id": "body-tenderness-light-hold",
+      "id": "body-tenderness-back-rub",
       "category": "tenderness",
       "tier": "detailed",
       "topic": "body_tenderness",
       "text": {
-        "feminine": "Mocny uścisk może jej dziś przeszkadzać. Przytul ją lekko.",
-        "masculine": "Mocny uścisk może mu dziś przeszkadzać. Przytul go lekko.",
-        "neutral": "Mocny uścisk może dziś przeszkadzać tej osobie. Przytul tę osobę lekko."
+        "feminine": "Jej piersi mogą być dziś tkliwe. Zaproponuj masaż pleców lub karku.",
+        "masculine": "Jego piersi mogą być dziś tkliwe. Zaproponuj masaż pleców lub karku.",
+        "neutral": "Piersi tej osoby mogą być dziś tkliwe. Zaproponuj masaż pleców lub karku."
       },
       "review": "unreviewed"
     },
@@ -50,14 +50,14 @@
       "review": "unreviewed"
     },
     {
-      "id": "body-tenderness-careful-moves",
+      "id": "body-tenderness-carry-bag",
       "category": "attention",
       "tier": "detailed",
       "topic": "body_tenderness",
       "text": {
-        "feminine": "Uważaj dziś przy przytulaniu, bo jej piersi mogą być tkliwe.",
-        "masculine": "Uważaj dziś przy przytulaniu, bo jego piersi mogą być tkliwe.",
-        "neutral": "Uważaj dziś przy przytulaniu, bo piersi tej osoby mogą być tkliwe."
+        "feminine": "Jej piersi mogą być dziś tkliwe. Weź na siebie noszenie ciężkiej torby.",
+        "masculine": "Jego piersi mogą być dziś tkliwe. Weź na siebie noszenie ciężkiej torby.",
+        "neutral": "Piersi tej osoby mogą być dziś tkliwe. Weź na siebie noszenie ciężkiej torby."
       },
       "review": "unreviewed"
     },
