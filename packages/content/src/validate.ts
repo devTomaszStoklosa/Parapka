@@ -48,20 +48,23 @@ function checkOneOf(
     );
 }
 
-function checkText(raw: Obj, fail: Fail): void {
-  if (!("text" in raw)) {
-    fail(`missing field "text"`);
+function checkText(raw: Obj, fail: Fail, field = "text"): void {
+  if (!(field in raw)) {
+    fail(`missing field "${field}"`);
     return;
   }
-  const text = raw["text"];
+  const text = raw[field];
   if (!isObject(text)) {
-    fail(`field "text" must be an object`);
+    fail(`field "${field}" must be an object`);
     return;
   }
   for (const form of GRAMMATICAL_FORMS) {
-    if (!(form in text)) fail(`missing grammatical form "${form}" in "text"`);
+    if (!(form in text))
+      fail(`missing grammatical form "${form}" in "${field}"`);
     else if (!isNonEmptyString(text[form]))
-      fail(`grammatical form "${form}" in "text" must be a non-empty string`);
+      fail(
+        `grammatical form "${form}" in "${field}" must be a non-empty string`,
+      );
   }
 }
 
@@ -151,6 +154,8 @@ export function validateHintTemplateFile(
         fail(`field "tier" must be "basic" or absent in the basic file`);
       if ("topic" in raw)
         fail(`field "topic" is not allowed in the basic file`);
+      if ("personalText" in raw)
+        fail(`field "personalText" is not allowed in the basic file`);
     },
     "id",
   );
@@ -168,6 +173,7 @@ export function validateDetailedTemplateFile(
       checkTemplate(raw, fail);
       if (raw["tier"] !== "detailed") fail(`field "tier" must be "detailed"`);
       if (raw["topic"] !== topic) fail(`field "topic" must be "${topic}"`);
+      if ("personalText" in raw) checkText(raw, fail, "personalText");
     },
     "id",
   );

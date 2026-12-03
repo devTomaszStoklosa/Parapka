@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { checkDetailedCoverage } from "./forbidden-detailed.js";
+import {
+  checkDetailedCoverage,
+  checkPersonalCoverage,
+} from "./forbidden-detailed.js";
 import {
   checkLibrary,
   type ForbiddenLists,
@@ -221,5 +224,103 @@ describe("symptom expectations", () => {
         kind: "missing-form",
       }),
     ]);
+  });
+});
+
+describe("personalText", () => {
+  const personal = (text: unknown, topic: DetailTopic = "cramps") => ({
+    ...template(topic, forms("Brzuch może boleć.")),
+    personalText: text as HintTemplate["text"],
+  });
+  const good = {
+    feminine: "U niej zwykle może boleć brzuch.",
+    masculine: "U niego zwykle może boleć brzuch.",
+    neutral: "U tej osoby zwykle może boleć brzuch.",
+  };
+
+  it("accepts a clean personal wording", () => {
+    expect(kinds(personal(good))).toEqual([]);
+  });
+
+  it("applies the shared checks to every form", () => {
+    const found = checkLibrary(
+      library(personal({ ...good, neutral: "U tej osoby zwykle na pewno." })),
+      lists,
+    );
+    expect(found).toEqual([
+      expect.objectContaining({
+        form: "personalText.neutral",
+        kind: "certainty",
+      }),
+      expect.objectContaining({
+        form: "personalText.neutral",
+        kind: "no-hedge",
+      }),
+    ]);
+  });
+
+  it("requires the note without pressure in intimacy", () => {
+    const ok = {
+      feminine: "U niej zwykle może być ochota, bez presji.",
+      masculine: "U niego zwykle może być ochota, bez presji.",
+      neutral: "U tej osoby zwykle może być ochota, bez presji.",
+    };
+    const plain = forms("Może ochota, bez presji.");
+    const item = (personalText: unknown) => ({
+      ...template("intimacy", plain),
+      personalText: personalText as HintTemplate["text"],
+    });
+    expect(kinds(item(ok))).toEqual([]);
+    expect(
+      kinds(item({ ...ok, masculine: "U niego zwykle może ochota." })),
+    ).toEqual(["no-clause"]);
+  });
+
+  it("checks the start, the word zwykle and the difference from text", () => {
+    const found = checkLibrary(
+      library(
+        personal({
+          feminine: "Brzuch może boleć.",
+          masculine: "U niego może boleć brzuch.",
+          neutral: "U tej osoby zazwyczaj może boleć brzuch.",
+        }),
+      ),
+      lists,
+    ).map((v) => `${v.form}: ${v.found}`);
+    expect(found).toEqual([
+      'personalText.feminine: must start with "U niej"',
+      "personalText.feminine: no word zwykle or zazwyczaj",
+      "personalText.feminine: same as the plain text",
+      "personalText.masculine: no word zwykle or zazwyczaj",
+    ]);
+  });
+});
+
+describe("checkPersonalCoverage", () => {
+  const withPersonal = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      ...template("sleep", forms("Może."), `s${String(i)}`),
+      personalText: forms("U niej zwykle może."),
+    }));
+
+  it("flags a topic with too few templates with personalText", () => {
+    const found = checkPersonalCoverage(
+      library(...withPersonal(3)),
+      ["sleep"],
+      4,
+    );
+    expect(found).toEqual([
+      expect.objectContaining({
+        kind: "coverage",
+        file: "hint-templates-detailed-sleep.json",
+        found: "3 templates with personalText, minimum 4",
+      }),
+    ]);
+  });
+
+  it("accepts enough templates with personalText", () => {
+    expect(
+      checkPersonalCoverage(library(...withPersonal(4)), ["sleep"], 4),
+    ).toEqual([]);
   });
 });

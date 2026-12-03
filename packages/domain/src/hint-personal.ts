@@ -11,6 +11,7 @@ import {
   computeCyclePatterns,
 } from "./cycle-patterns.js";
 import type { CyclePhaseEstimate } from "./cycle-phase.js";
+import type { GrammaticalForm, HintTemplate } from "./hint-engine.js";
 import {
   type DetailContext,
   type DetailTopic,
@@ -195,4 +196,23 @@ export function isRuleUsable(rule: EngineRule, context: RuleUseContext) {
   if (lowDesire) return false;
   if (isPatternRule(rule)) return patternRuleFires(rule, context);
   return isRuleAllowed(rule, context) && !isThinnedOut(rule, context);
+}
+
+/**
+ * Picks the template and its text. A pattern rule prefers the templates with
+ * `personalText` and then words the hint personally; the others use `text`.
+ */
+export function pickTemplateText(
+  rule: EngineRule,
+  candidates: readonly HintTemplate[],
+  random: () => number,
+  form: GrammaticalForm,
+): { template: HintTemplate; text: string } {
+  const personal = isPatternRule(rule)
+    ? candidates.filter((t) => t.personalText !== undefined)
+    : [];
+  const pool = personal.length > 0 ? personal : candidates;
+  const template = pool[Math.floor(random() * pool.length)] as HintTemplate;
+  const texts = personal.length > 0 ? template.personalText : template.text;
+  return { template, text: (texts as HintTemplate["text"])[form] };
 }
