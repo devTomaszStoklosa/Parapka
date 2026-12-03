@@ -29,3 +29,12 @@ failed tests land in `test-results/`, the HTML report in `playwright-report/`.
 
 Helpers in `e2e/support/app.ts` (`newUser`, `onboard`, `addChore`, `pair`) give each test its
 own contexts and pair, so tests do not depend on the relay state.
+
+## In the pipeline sandbox
+
+The `tsx` CLI opens an IPC socket in a `tsx-<uid>` directory under the
+temporary directory, and the sandbox of the pipeline developer does not allow
+`listen` there, so the servers did not start. The `dev` script of the relay and
+the web server command in `playwright.config.ts` therefore run
+`node --import tsx ...`, which loads TypeScript without that socket. The
+production `start` script is unchanged.
