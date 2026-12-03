@@ -15,6 +15,17 @@ const lists: ForbiddenLists = {
   revealing: ["okres", "faz"],
   sexual: ["seks"],
   allowedMessages: ["to nie jest metoda antykoncepcji ani narzędzie medyczne"],
+  topicTerms: {
+    body_tenderness: ["piers"],
+    cramps: ["brzuch"],
+    energy_low: ["zmęcz"],
+    sleep: ["zasn"],
+    mood_sensitivity: ["drażliw"],
+    intimacy: ["ochot"],
+  },
+  certainty: ["zawsze"],
+  hedges: ["może"],
+  noPressure: ["bez presji"],
 };
 
 const forms = (text: string) => ({
@@ -42,6 +53,7 @@ function library(hint: unknown, phase = "Spokojny dzień."): ContentLibrary {
         },
       ],
     },
+    detailedTemplates: { contentVersion: 1, entries: [] },
     engineRules: { contentVersion: 1, entries: [] },
   };
 }
@@ -182,6 +194,36 @@ describe("parseForbiddenLists", () => {
     expect(() => parseForbiddenLists({ ...lists, sexual: [1] })).toThrow(
       '"sexual"',
     );
+  });
+});
+
+describe("parseForbiddenLists new keys", () => {
+  it("rejects missing or malformed new lists", () => {
+    expect(() => parseForbiddenLists({ ...lists, certainty: "x" })).toThrow(
+      '"certainty"',
+    );
+    expect(() => parseForbiddenLists({ ...lists, hedges: undefined })).toThrow(
+      '"hedges"',
+    );
+    expect(() => parseForbiddenLists({ ...lists, noPressure: [1] })).toThrow(
+      '"noPressure"',
+    );
+    expect(() =>
+      parseForbiddenLists({ ...lists, topicTerms: undefined }),
+    ).toThrow('"body_tenderness"');
+    expect(() =>
+      parseForbiddenLists({
+        ...lists,
+        topicTerms: { ...lists.topicTerms, sleep: [2] },
+      }),
+    ).toThrow('"sleep"');
+  });
+});
+
+describe("checkLibrary with basic templates", () => {
+  it("bans every topic term in a basic template", () => {
+    const found = checkLibrary(library(forms("Piersi.")), lists);
+    expect(found.map((v) => v.kind)).toContain("topic-term");
   });
 });
 

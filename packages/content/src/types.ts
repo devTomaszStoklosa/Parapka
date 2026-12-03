@@ -16,6 +16,19 @@ export const HINT_CATEGORIES = [
 ] as const;
 export type HintCategory = (typeof HINT_CATEGORIES)[number];
 
+export const HINT_TIERS = ["basic", "detailed"] as const;
+export type HintTier = (typeof HINT_TIERS)[number];
+
+export const DETAIL_TOPICS = [
+  "body_tenderness",
+  "cramps",
+  "energy_low",
+  "sleep",
+  "mood_sensitivity",
+  "intimacy",
+] as const;
+export type DetailTopic = (typeof DETAIL_TOPICS)[number];
+
 export const GRAMMATICAL_FORMS = ["feminine", "masculine", "neutral"] as const;
 export type GrammaticalForm = (typeof GRAMMATICAL_FORMS)[number];
 
@@ -35,10 +48,14 @@ export interface HintTemplate {
   category: HintCategory;
   text: FormTexts;
   review: ReviewStatus;
+  /** Absent means `basic`. */
+  tier?: HintTier;
+  topic?: DetailTopic;
 }
 
 export interface EngineRule {
   id: string;
+  topic?: DetailTopic;
   // The meaning of the condition belongs to the hint engine, not to the library.
   when: Record<string, unknown>;
   categories: HintCategory[];
