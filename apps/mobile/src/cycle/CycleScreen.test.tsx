@@ -2,7 +2,9 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createCycleSettingsRepository } from "../data/cycle-settings";
 import { pl } from "../i18n/pl";
+import { loadContent } from "./content";
 import {
   cycleOf,
   saveForm,
@@ -10,6 +12,11 @@ import {
   show,
   useSodium,
 } from "./cycle-screen-test-support";
+
+vi.mock("./content", async (original) => {
+  const actual = await original<typeof import("./content")>();
+  return { ...actual, loadContent: vi.fn(actual.loadContent) };
+});
 
 useSodium();
 afterEach(() => {
@@ -187,6 +194,72 @@ describe("the cycle screen", () => {
           .getByRole("radio", { name: "Energia: 4 z 5" })
           .getAttribute("aria-checked"),
       ).toBe("true");
+    });
+  });
+
+  describe("the card of the next days", () => {
+    async function reliable() {
+      const { platform } = await setup(false);
+      await createCycleSettingsRepository(platform.database).save({
+        unknown: false,
+        lastPeriodStart: null,
+        cycleLength: 28,
+        periodLength: 5,
+        seeded: true,
+      });
+      const cycle = cycleOf(platform);
+      for (const [i, start] of [
+        "2026-08-05",
+        "2026-09-02",
+        "2026-09-30",
+        "2026-10-28",
+      ].entries()) {
+        await cycle.savePeriod(period(`p${String(i)}`, start));
+      }
+      return platform;
+    }
+
+    it("lists what may appear, locally and with the label", async () => {
+      const platform = await reliable();
+      const outbox = (await platform.database.list("sync-outbox")).length;
+      show(platform);
+      expect(await screen.findByText(pl.expectations.title)).toBeTruthy();
+      expect(screen.getAllByText(pl.expectations.may).length).toBeGreaterThan(
+        0,
+      );
+      expect(screen.getByText(pl.cycleDetail.informational)).toBeTruthy();
+      fireEvent.click(
+        screen.getByRole("button", { name: pl.expectations.doctor }),
+      );
+      expect(await platform.database.list("sync-outbox")).toHaveLength(outbox);
+      expect(
+        screen.getByRole("button", { name: pl.cycle.disclaimer.button }),
+      ).toBeTruthy();
+    });
+
+    it("says it is too uncertain with a short history", async () => {
+      const { platform } = await setup(false);
+      await cycleOf(platform).savePeriod(period("a", "2026-11-09"));
+      show(platform);
+      expect(await screen.findByText(pl.expectations.unreliable)).toBeTruthy();
+      expect(screen.queryByText(pl.expectations.may)).toBeNull();
+    });
+
+    it("has no card without a period or without the library", async () => {
+      const { platform } = await setup(false);
+      show(platform);
+      await screen.findByText(pl.cycle.noForecast);
+      expect(screen.queryByText(pl.expectations.title)).toBeNull();
+      cleanup();
+      const cycle = await reliable();
+      vi.mocked(loadContent).mockReturnValue(null);
+      try {
+        show(cycle);
+        await screen.findByText(/^Następna miesiączka: około/);
+        expect(screen.queryByText(pl.expectations.title)).toBeNull();
+      } finally {
+        vi.mocked(loadContent).mockRestore();
+      }
     });
   });
 });
