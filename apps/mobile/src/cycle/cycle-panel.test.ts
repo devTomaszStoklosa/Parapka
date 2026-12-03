@@ -8,6 +8,7 @@ import { createMemoryDatabase } from "../data/memory-database";
 import type { Profile } from "../data/profile";
 import { createProfileRepository } from "../data/profile-repository";
 import { createCyclePanel } from "./cycle-panel";
+import { createDetailSettings } from "./detail-settings";
 
 const PROFILE: Profile = {
   name: "Ola",
@@ -137,4 +138,17 @@ it("does not enable the panel without a profile", async () => {
   await expect(panel.enable(UNKNOWN_CYCLE_SETTINGS)).rejects.toThrow(
     "There is no profile",
   );
+});
+
+it("turns CYCLE_DETAIL off and clears the topics, so turning the panel on gives none", async () => {
+  const { panel, consent, database } = await setup({ shared: true });
+  await panel.enable({ ...UNKNOWN_CYCLE_SETTINGS, detailTopics: ["cramps"] });
+  await consent.setCategory("CYCLE_DETAIL", true);
+  const detail = createDetailSettings({ database, consent });
+  expect(await detail.allowedTopics()).toEqual(["cramps"]);
+  await panel.disable();
+  expect((await consent.current())?.states.CYCLE_DETAIL).toBe(false);
+  expect(await idsOf(database, "cycle-settings")).toEqual([]);
+  await panel.enable(UNKNOWN_CYCLE_SETTINGS);
+  expect(await detail.allowedTopics()).toEqual([]);
 });

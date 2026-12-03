@@ -9,9 +9,13 @@ export type ConsentCategory =
   | "CHECKIN"
   | "SHARED_CHORES"
   | "SHARED_MENTAL_LOAD"
-  | "ONBOARDING_GOALS";
+  | "ONBOARDING_GOALS"
+  | "CYCLE_DETAIL";
 
-export const CONSENT_CATEGORIES: readonly ConsentCategory[] = [
+/** The categories with a plain switch; CYCLE_DETAIL has its own screen. */
+export type SwitchCategory = Exclude<ConsentCategory, "CYCLE_DETAIL">;
+
+export const CONSENT_CATEGORIES: readonly SwitchCategory[] = [
   "CYCLE_HINTS",
   "CHECKIN",
   "SHARED_CHORES",
@@ -19,7 +23,10 @@ export const CONSENT_CATEGORIES: readonly ConsentCategory[] = [
   "ONBOARDING_GOALS",
 ];
 
-export type ConsentStates = Readonly<Record<ConsentCategory, boolean>>;
+/** A missing CYCLE_DETAIL means off, so a consent saved before it needs no migration. */
+export type ConsentStates = Readonly<
+  Record<SwitchCategory, boolean> & { CYCLE_DETAIL?: boolean }
+>;
 
 /** The part of the profile that decides what the consent offers. */
 export type ConsentProfile = Pick<Profile, "cycle" | "shareGoalsWithPartner">;
@@ -33,7 +40,7 @@ export const NO_PROFILE: ConsentProfile = {
 /** The categories the person can decide on: cycle hints only for a person with a cycle. */
 export function visibleCategories(
   profile: ConsentProfile,
-): readonly ConsentCategory[] {
+): readonly SwitchCategory[] {
   return CONSENT_CATEGORIES.filter(
     (category) => category !== "CYCLE_HINTS" || profile.cycle === "yes",
   );
@@ -43,6 +50,7 @@ export function visibleCategories(
 export function defaultConsent(profile: ConsentProfile): ConsentStates {
   return {
     CYCLE_HINTS: false,
+    CYCLE_DETAIL: false,
     CHECKIN: false,
     SHARED_CHORES: true,
     SHARED_MENTAL_LOAD: true,

@@ -1,10 +1,12 @@
 import { createUuid7Generator } from "@parapka/domain";
 
 import { wireCheckin } from "../checkin/wiring";
+import { wireConsent } from "../consent/wiring";
 import { createProfileRepository } from "../data/profile-repository";
 import type { Platform } from "../platform/context";
 import { loadContent } from "./content";
 import { createCycleRepository } from "./cycle-repository";
+import { createDetailSettings, type DetailSettings } from "./detail-settings";
 import { createCycleService, type CycleService } from "./cycle-service";
 import { createHintChoice, type HintChoice } from "./hint-choice";
 import { createHintGenerator, type HintGenerator } from "./hint-generator";
@@ -32,6 +34,7 @@ interface Wired {
   feedback: HintFeedbackRepository;
   generator: HintGenerator;
   choice: HintChoice;
+  detail: DetailSettings;
 }
 
 const wired = new WeakMap<Platform, Wired>();
@@ -73,7 +76,18 @@ function build(platform: Platform): Wired {
     checkin,
     profiles,
   ]);
-  return { service, hints, received, reactions, feedback, generator, choice };
+  const { consent } = wireConsent(platform);
+  const detail = createDetailSettings({ database, consent });
+  return {
+    service,
+    hints,
+    received,
+    reactions,
+    feedback,
+    generator,
+    choice,
+    detail,
+  };
 }
 
 function wiredOf(platform: Platform): Wired {
@@ -94,7 +108,7 @@ export function wireCycle(platform: Platform): CycleService {
 
 /** The own and the received hints, the generator and the day, for the screens and the sync. */
 export function wireCycleHints(platform: Platform) {
-  const { hints, received, reactions, generator, choice, service } =
+  const { hints, received, reactions, generator, choice, service, detail } =
     wiredOf(platform);
   return {
     hints,
@@ -102,6 +116,7 @@ export function wireCycleHints(platform: Platform) {
     reactions,
     generator,
     choice,
+    detail,
     today: () => service.today(),
   };
 }

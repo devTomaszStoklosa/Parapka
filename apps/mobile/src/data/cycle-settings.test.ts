@@ -109,3 +109,17 @@ describe("CycleSettings optional fields", () => {
     });
   });
 });
+
+describe("CycleSettings detail fields", () => {
+  it("keeps the topics and the hormonal flag without touching the parser", async () => {
+    const repo = createCycleSettingsRepository(createMemoryDatabase());
+    const saved = {
+      ...UNKNOWN_CYCLE_SETTINGS,
+      detailTopics: ["cramps", "sleep"] as const,
+      hormonalContext: true,
+    };
+    await repo.save(saved);
+    expect(await repo.get()).toEqual(saved);
+    expect(parseCycleSettings(valid)).toEqual({ unknown: false, ...valid });
+  });
+});
