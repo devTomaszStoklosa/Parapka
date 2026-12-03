@@ -1,1 +1,101 @@
-{ "contentVersion": 4, "entries": [] }
+{
+  "contentVersion": 4,
+  "entries": [
+    {
+      "id": "energy-low-dinner",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "energy_low",
+      "text": {
+        "feminine": "Może mieć dziś mniej sił. Zrób kolację i pozmywaj.",
+        "masculine": "Może mieć dziś mniej sił. Zrób kolację i pozmywaj.",
+        "neutral": "Ta osoba może mieć dziś mniej sił. Zrób kolację i pozmywaj."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "energy-low-errands",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "energy_low",
+      "text": {
+        "feminine": "Dziś może mieć mniej sił na zakupy. Załatw je po drodze.",
+        "masculine": "Dziś może mieć mniej sił na zakupy. Załatw je po drodze.",
+        "neutral": "Ta osoba może dziś mieć mniej sił na zakupy. Załatw je po drodze."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "energy-low-bath",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "energy_low",
+      "text": {
+        "feminine": "Może jej dziś brakować energii. Przygotuj spokojną kąpiel albo herbatę.",
+        "masculine": "Może mu dziś brakować energii. Przygotuj spokojną kąpiel albo herbatę.",
+        "neutral": "Tej osobie może dziś brakować energii. Przygotuj spokojną kąpiel albo herbatę."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "energy-low-messages",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "energy_low",
+      "text": {
+        "feminine": "Dziś może mieć mniej sił. Weź na siebie telefony i wiadomości do załatwienia.",
+        "masculine": "Dziś może mieć mniej sił. Weź na siebie telefony i wiadomości do załatwienia.",
+        "neutral": "Ta osoba może dziś mieć mniej sił. Weź na siebie telefony i wiadomości do załatwienia."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "energy-low-evening",
+      "category": "space",
+      "tier": "detailed",
+      "topic": "energy_low",
+      "text": {
+        "feminine": "Dziś może mieć mniej sił. Weź na siebie wieczorne sprawy.",
+        "masculine": "Dziś może mieć mniej sił. Weź na siebie wieczorne sprawy.",
+        "neutral": "Ta osoba może dziś mieć mniej sił. Weź na siebie wieczorne sprawy."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "energy-low-quiet",
+      "category": "space",
+      "tier": "detailed",
+      "topic": "energy_low",
+      "text": {
+        "feminine": "Dziś może mieć mniej sił na rozmowy. Zaproponuj spokojny wieczór bez planów.",
+        "masculine": "Dziś może mieć mniej sił na rozmowy. Zaproponuj spokojny wieczór bez planów.",
+        "neutral": "Ta osoba może dziś mieć mniej sił na rozmowy. Zaproponuj spokojny wieczór bez planów."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "energy-low-fewer-questions",
+      "category": "space",
+      "tier": "detailed",
+      "topic": "energy_low",
+      "text": {
+        "feminine": "Może mieć dziś mniej sił. Zadawaj mniej pytań i zostaw trochę ciszy.",
+        "masculine": "Może mieć dziś mniej sił. Zadawaj mniej pytań i zostaw trochę ciszy.",
+        "neutral": "Ta osoba może mieć dziś mniej sił. Zadawaj mniej pytań i zostaw trochę ciszy."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "energy-low-early-rest",
+      "category": "space",
+      "tier": "detailed",
+      "topic": "energy_low",
+      "text": {
+        "feminine": "Dziś może mieć mniej sił. Zaproponuj wcześniejszy odpoczynek, a resztę weź na siebie.",
+        "masculine": "Dziś może mieć mniej sił. Zaproponuj wcześniejszy odpoczynek, a resztę weź na siebie.",
+        "neutral": "Ta osoba może dziś mieć mniej sił. Zaproponuj wcześniejszy odpoczynek, a resztę weź na siebie."
+      },
+      "review": "unreviewed"
+    }
+  ]
+}

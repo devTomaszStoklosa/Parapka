@@ -1,1 +1,101 @@
-{ "contentVersion": 4, "entries": [] }
+{
+  "contentVersion": 4,
+  "entries": [
+    {
+      "id": "body-tenderness-hug",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "body_tenderness",
+      "text": {
+        "feminine": "Dziś mogą jej być bardziej czułe piersi. Przytulaj delikatnie.",
+        "masculine": "Dziś mogą mu być bardziej czułe piersi. Przytulaj delikatnie.",
+        "neutral": "Dziś piersi tej osoby mogą być bardziej czułe. Przytulaj delikatnie."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "body-tenderness-back-rub",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "body_tenderness",
+      "text": {
+        "feminine": "Jej piersi mogą być dziś tkliwe. Zaproponuj masaż pleców lub karku.",
+        "masculine": "Jego piersi mogą być dziś tkliwe. Zaproponuj masaż pleców lub karku.",
+        "neutral": "Piersi tej osoby mogą być dziś tkliwe. Zaproponuj masaż pleców lub karku."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "body-tenderness-soft-words",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "body_tenderness",
+      "text": {
+        "feminine": "Dotyk bywa dziś mniej przyjemny. Zaproponuj czułe słowa i lekkie objęcie.",
+        "masculine": "Dotyk bywa dziś mniej przyjemny. Zaproponuj czułe słowa i lekkie objęcie.",
+        "neutral": "Dotyk bywa dziś mniej przyjemny. Zaproponuj czułe słowa i lekkie objęcie."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "body-tenderness-ask-first",
+      "category": "attention",
+      "tier": "detailed",
+      "topic": "body_tenderness",
+      "text": {
+        "feminine": "Jej piersi mogą dziś boleć przy dotyku. Zapytaj, jaki dotyk jest miły.",
+        "masculine": "Jego piersi mogą dziś boleć przy dotyku. Zapytaj, jaki dotyk jest miły.",
+        "neutral": "Piersi tej osoby mogą dziś boleć przy dotyku. Zapytaj, jaki dotyk jest miły."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "body-tenderness-carry-bag",
+      "category": "attention",
+      "tier": "detailed",
+      "topic": "body_tenderness",
+      "text": {
+        "feminine": "Jej piersi mogą być dziś tkliwe. Weź na siebie noszenie ciężkiej torby.",
+        "masculine": "Jego piersi mogą być dziś tkliwe. Weź na siebie noszenie ciężkiej torby.",
+        "neutral": "Piersi tej osoby mogą być dziś tkliwe. Weź na siebie noszenie ciężkiej torby."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "body-tenderness-gentle-play",
+      "category": "attention",
+      "tier": "detailed",
+      "topic": "body_tenderness",
+      "text": {
+        "feminine": "Zostaw dziś żarty z szarpaniem. Jej piersi mogą być czułe.",
+        "masculine": "Zostaw dziś żarty z szarpaniem. Jego piersi mogą być czułe.",
+        "neutral": "Zostaw dziś żarty z szarpaniem. Piersi tej osoby mogą być czułe."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "body-tenderness-clothes",
+      "category": "attention",
+      "tier": "detailed",
+      "topic": "body_tenderness",
+      "text": {
+        "feminine": "Luźne ubranie może być dziś dla niej wygodniejsze. Podaj jej miękki sweter.",
+        "masculine": "Luźne ubranie może być dziś dla niego wygodniejsze. Podaj mu miękki sweter.",
+        "neutral": "Luźne ubranie może być dziś wygodniejsze dla tej osoby. Podaj jej miękki sweter."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "body-tenderness-warm-towel",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "body_tenderness",
+      "text": {
+        "feminine": "Ciepły prysznic może dziś przynieść ulgę. Przygotuj ciepły ręcznik.",
+        "masculine": "Ciepły prysznic może dziś przynieść ulgę. Przygotuj ciepły ręcznik.",
+        "neutral": "Ciepły prysznic może dziś przynieść ulgę. Przygotuj ciepły ręcznik."
+      },
+      "review": "unreviewed"
+    }
+  ]
+}

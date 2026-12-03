@@ -1,1 +1,101 @@
-{ "contentVersion": 4, "entries": [] }
+{
+  "contentVersion": 4,
+  "entries": [
+    {
+      "id": "cramps-heat",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "cramps",
+      "text": {
+        "feminine": "Może ją boleć brzuch. Przynieś ciepły termofor i herbatę.",
+        "masculine": "Może go boleć brzuch. Przynieś ciepły termofor i herbatę.",
+        "neutral": "Tę osobę może boleć brzuch. Przynieś ciepły termofor i herbatę."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "cramps-blanket",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "cramps",
+      "text": {
+        "feminine": "Brzuch może jej dziś dokuczać. Przygotuj koc i wygodną kanapę.",
+        "masculine": "Brzuch może mu dziś dokuczać. Przygotuj koc i wygodną kanapę.",
+        "neutral": "Brzuch może dziś dokuczać tej osobie. Przygotuj koc i wygodną kanapę."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "cramps-chores",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "cramps",
+      "text": {
+        "feminine": "Dziś może jej być trudno krzątać się po domu. Przejmij sprzątanie.",
+        "masculine": "Dziś może mu być trudno krzątać się po domu. Przejmij sprzątanie.",
+        "neutral": "Tej osobie może być dziś trudno krzątać się po domu. Przejmij sprzątanie."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "cramps-dinner",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "cramps",
+      "text": {
+        "feminine": "Może jej być dziś trudno stać przy kuchni. Zrób prostą kolację.",
+        "masculine": "Może mu być dziś trudno stać przy kuchni. Zrób prostą kolację.",
+        "neutral": "Tej osobie może być dziś trudno stać przy kuchni. Zrób prostą kolację."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "cramps-hug",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "cramps",
+      "text": {
+        "feminine": "Czasem boli ją brzuch. Usiądź obok i przytul ją.",
+        "masculine": "Czasem boli go brzuch. Usiądź obok i przytul go.",
+        "neutral": "Czasem tę osobę boli brzuch. Usiądź obok i przytul ją."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "cramps-massage",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "cramps",
+      "text": {
+        "feminine": "Brzuch może jej dziś dokuczać. Zaproponuj delikatny masaż pleców.",
+        "masculine": "Brzuch może mu dziś dokuczać. Zaproponuj delikatny masaż pleców.",
+        "neutral": "Brzuch może dziś dokuczać tej osobie. Zaproponuj delikatny masaż pleców."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "cramps-patience",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "cramps",
+      "text": {
+        "feminine": "Jej brzuch może dziś boleć mocniej. Mów łagodnie i nie ponaglaj jej.",
+        "masculine": "Jego brzuch może dziś boleć mocniej. Mów łagodnie i nie ponaglaj go.",
+        "neutral": "Brzuch tej osoby może dziś boleć mocniej. Mów łagodnie i nie ponaglaj."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "cramps-quiet-company",
+      "category": "tenderness",
+      "tier": "detailed",
+      "topic": "cramps",
+      "text": {
+        "feminine": "Gdy boli brzuch, często cenna jest cicha bliskość. Włącz spokojny film i usiądź obok.",
+        "masculine": "Gdy boli brzuch, często cenna jest cicha bliskość. Włącz spokojny film i usiądź obok.",
+        "neutral": "Gdy boli brzuch, często cenna jest cicha bliskość. Włącz spokojny film i usiądź obok."
+      },
+      "review": "unreviewed"
+    }
+  ]
+}
