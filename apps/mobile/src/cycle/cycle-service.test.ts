@@ -5,10 +5,10 @@ import {
   type CycleSettings,
 } from "../data/cycle-settings";
 import { createMemoryDatabase } from "../data/memory-database";
-import { createCycleRepository } from "./cycle-repository";
+import { createCycleRepository, PERIODS } from "./cycle-repository";
 import { createCycleService } from "./cycle-service";
 import { PeriodValidationError } from "./period-validation";
-import { createWellbeingRepository } from "./wellbeing-repository";
+import { createWellbeingRepository, WELLBEING } from "./wellbeing-repository";
 import {
   WellbeingValidationError,
   type WellbeingEntry,
@@ -264,5 +264,64 @@ describe("wellbeing", () => {
     stop();
     await cycle.saveWellbeing(wellbeing("2026-11-14"));
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("personalData", () => {
+  const entry = (date: string, energy = 3): WellbeingEntry => ({
+    ...wellbeing(date, energy),
+    note: "note",
+  });
+
+  it("gives nothing without a saved period", async () => {
+    const cycle = await setup();
+    await cycle.saveWellbeing(entry("2026-11-14"));
+    expect(await cycle.personalData()).toEqual({
+      periodStarts: [],
+      entries: [],
+    });
+  });
+
+  it("reads the entries from the seventh start from the end, without the note, and writes nothing", async () => {
+    const database = createMemoryDatabase();
+    const cycle = createCycleService({
+      clock,
+      repository: createCycleRepository(database),
+      wellbeing: createWellbeingRepository(database),
+    });
+    const starts = [2, 3, 4, 5, 6, 7, 8, 9].map((m) => `2026-0${String(m)}-01`);
+    for (const [index, start] of starts.entries()) {
+      await cycle.savePeriod(period(`p${String(index)}`, start, null));
+    }
+    await cycle.saveWellbeing(entry("2026-03-14"));
+    await cycle.saveWellbeing(entry("2026-03-02"));
+    await cycle.saveWellbeing(entry("2026-11-14", 2));
+    const counts = async () =>
+      Promise.all(
+        [PERIODS, WELLBEING, "cycle-settings", "outbox"].map(
+          async (name) => (await database.list(name)).length,
+        ),
+      );
+    const before = await counts();
+    const data = await cycle.personalData();
+    expect(await counts()).toEqual(before);
+    expect(data.periodStarts).toEqual(starts);
+    const { note, ...saved } = entry("2026-03-02");
+    expect(note).toBe("note");
+    expect(data.entries).toEqual([
+      saved,
+      { ...saved, date: "2026-03-14" },
+      { ...saved, date: "2026-11-14", energy: 2 },
+    ]);
+    expect((await cycle.wellbeingOn("2026-03-02"))?.note).toBe("note");
+  });
+
+  it("starts at the earliest period when there are fewer", async () => {
+    const cycle = await setup();
+    await cycle.savePeriod(period("p1", "2026-11-01", null));
+    await cycle.saveWellbeing(entry("2026-10-30"));
+    await cycle.saveWellbeing(entry("2026-11-02"));
+    const data = await cycle.personalData();
+    expect(data.entries.map(({ date }) => date)).toEqual(["2026-11-02"]);
   });
 });

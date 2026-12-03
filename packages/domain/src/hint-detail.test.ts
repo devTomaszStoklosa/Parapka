@@ -304,4 +304,24 @@ describe("rules of the content library (criterion 10)", () => {
     ).toEqual(new Set(TOPICS));
     expect(rulesFile.contentVersion).toBe(4);
   });
+
+  it("gives the pattern rules the topics and categories of the issue", () => {
+    const table = {
+      "detail-pattern-breast": "body_tenderness tenderness attention",
+      "detail-pattern-cramps": "cramps relief tenderness",
+      "detail-pattern-energy": "energy_low relief space",
+      "detail-pattern-sleep": "sleep relief space",
+      "detail-pattern-mood": "mood_sensitivity attention tenderness space",
+      "detail-pattern-intimacy": "intimacy tenderness appreciation attention",
+    };
+    const actual = Object.fromEntries(
+      rulesFile.entries
+        .filter(({ id }) => id.startsWith("detail-pattern-"))
+        .map((rule) => [
+          rule.id,
+          [(rule as { topic: string }).topic, ...rule.categories].join(" "),
+        ]),
+    );
+    expect(actual).toEqual(table);
+  });
 });

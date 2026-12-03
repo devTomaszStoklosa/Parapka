@@ -9,10 +9,9 @@ import {
   stoppers,
 } from "../sync/wiring-test-support";
 import {
-  COLLECTIONS,
   decryptedEnvelopes,
+  deliverToPartner,
   privacyClock,
-  receiver,
   setupCycleDevice,
 } from "./cycle-test-support";
 import { createHintRepository } from "./hint-repository";
@@ -115,16 +114,8 @@ it(
       expect(body).not.toContain("detailed");
     }
 
-    const b = await receiver(set.sodium);
-    for (const body of set.postedBodies()) {
-      const { envelope } = JSON.parse(body) as { envelope: never };
-      await b.partner.send(envelope);
-    }
-    await b.engine.pull();
-    expect(await b.received.today()).not.toBeNull();
-    const dump = JSON.stringify(
-      await Promise.all(COLLECTIONS.map((name) => b.database.list(name))),
-    );
+    const { received, dump } = await deliverToPartner(set);
+    expect(await received.today()).not.toBeNull();
     for (const word of FORBIDDEN) expect(dump).not.toContain(word);
     expect(dump).not.toContain("detailed");
   },

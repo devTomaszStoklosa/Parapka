@@ -1,4 +1,5 @@
 import { decryptEnvelope, type Sodium } from "@parapka/crypto";
+import { createUuid7Generator } from "@parapka/domain";
 import type { Envelope } from "@parapka/protocol";
 
 import { vi } from "vitest";
@@ -6,6 +7,7 @@ import { vi } from "vitest";
 import { defaultConsent } from "../consent/consent-model";
 import { createCycleSettingsRepository } from "../data/cycle-settings";
 import { createMemoryDatabase } from "../data/memory-database";
+import { createProfileRepository } from "../data/profile-repository";
 import { createPairRepository } from "../pairing/pair-repository";
 import { createMemoryKeyStore } from "../platform/memory-key-store";
 import { base64Decode } from "../sync/base64";
@@ -13,12 +15,15 @@ import { createHandlerRegistry } from "../sync/handler-registry";
 import { createSyncEngine } from "../sync/sync-engine";
 import { createMemoryRelay } from "../sync/transport";
 import { keys, profile, setup } from "../sync/wiring-test-support";
-import { HINTS } from "./hint-repository";
+import { createCycleRepository } from "./cycle-repository";
+import { createCycleService } from "./cycle-service";
+import { createHintRepository, HINTS } from "./hint-repository";
 import { createHintHandler } from "./hint-sync";
 import {
   createReceivedHintRepository,
   RECEIVED,
 } from "./received-hint-repository";
+import { createWellbeingRepository } from "./wellbeing-repository";
 import { wireCycle } from "./wiring";
 
 /**
@@ -102,20 +107,14 @@ export async function receiver(
   );
   await pairs.confirm();
   const relay = createMemoryRelay();
-  const received = createReceivedHintRepository({
-    database,
-    today: () => "2026-11-14",
-  });
+  const today = () => "2026-11-14";
+  const received = createReceivedHintRepository({ database, today });
   const registry = createHandlerRegistry();
   registry.register(
     createHintHandler({
-      hints: {
-        sync: {} as never,
-        subscribe: () => () => undefined,
-        resendFrom: () => Promise.resolve(),
-      },
+      hints: hintDeps(database, privacyClock).hints,
       received,
-      today: () => "2026-11-14",
+      today,
     }),
   );
   const engine = createSyncEngine({
@@ -128,4 +127,46 @@ export async function receiver(
     registry,
   });
   return { database, received, engine, partner: relay.connect("me") };
+}
+
+/**
+ * Sends the posted envelopes of the device to a receiving partner and returns
+ * the partner and the dump of all their collections.
+ */
+export async function deliverToPartner(
+  set: Awaited<ReturnType<typeof setupCycleDevice>>["set"],
+) {
+  const received = await receiver(set.sodium);
+  for (const body of set.postedBodies()) {
+    const { envelope } = JSON.parse(body) as { envelope: never };
+    await received.partner.send(envelope);
+  }
+  await received.engine.pull();
+  const dump = JSON.stringify(
+    await Promise.all(COLLECTIONS.map((name) => received.database.list(name))),
+  );
+  return { received: received.received, dump };
+}
+
+/** The cycle service, the hint repository and the profiles of one database. */
+export function hintDeps(
+  database: ReturnType<typeof createMemoryDatabase>,
+  clock: { nowMs: () => number },
+) {
+  let counter = 0;
+  return {
+    cycle: createCycleService({
+      clock,
+      repository: createCycleRepository(database),
+      wellbeing: createWellbeingRepository(database),
+    }),
+    hints: createHintRepository({
+      database,
+      newId: createUuid7Generator({
+        clock,
+        random: { bytes: (length) => new Uint8Array(length).fill(++counter) },
+      }),
+    }),
+    profiles: createProfileRepository(database),
+  };
 }

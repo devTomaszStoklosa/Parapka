@@ -1,10 +1,8 @@
 import type { ContentLibrary, DetailTopic } from "@parapka/content";
-import { createUuid7Generator } from "@parapka/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { defaultConsent } from "../consent/consent-model";
 import { createMemoryDatabase } from "../data/memory-database";
-import { createProfileRepository } from "../data/profile-repository";
 import {
   CYCLE,
   isRun,
@@ -14,19 +12,16 @@ import {
   stoppers,
 } from "../sync/wiring-test-support";
 import { loadContent } from "./content";
-import { createCycleRepository } from "./cycle-repository";
-import { createCycleService, type CycleService } from "./cycle-service";
+import { type CycleService } from "./cycle-service";
 import {
-  COLLECTIONS,
   decryptedEnvelopes,
+  deliverToPartner,
+  hintDeps,
   privacyClock,
-  receiver,
   setupCycleDevice,
 } from "./cycle-test-support";
 import { createHintChoice } from "./hint-choice";
 import { createHintGenerator } from "./hint-generator";
-import { createHintRepository } from "./hint-repository";
-import { createWellbeingRepository } from "./wellbeing-repository";
 import { wireCycleHints } from "./wiring";
 
 afterEach(() => {
@@ -144,16 +139,8 @@ describe("a hint made from a pattern", () => {
         for (const word of FORBIDDEN) expect(content).not.toContain(word);
       }
 
-      const b = await receiver(set.sodium);
-      for (const body of set.postedBodies()) {
-        const { envelope } = JSON.parse(body) as { envelope: never };
-        await b.partner.send(envelope);
-      }
-      await b.engine.pull();
-      expect(await b.received.today()).not.toBeNull();
-      const dump = JSON.stringify(
-        await Promise.all(COLLECTIONS.map((name) => b.database.list(name))),
-      );
+      const { received, dump } = await deliverToPartner(set);
+      expect(await received.today()).not.toBeNull();
       for (const word of FORBIDDEN) expect(dump).not.toContain(word);
     },
     SLOW,
@@ -164,20 +151,7 @@ async function generatorOf(topics: DetailTopic[]) {
   const database = createMemoryDatabase();
   // 2026-11-16 is the day 9 of the cycle that starts on 2026-11-08.
   const clock = { nowMs: () => new Date(2026, 10, 16, 12).getTime() };
-  const cycle = createCycleService({
-    clock,
-    repository: createCycleRepository(database),
-    wellbeing: createWellbeingRepository(database),
-  });
-  let counter = 0;
-  const hints = createHintRepository({
-    database,
-    newId: createUuid7Generator({
-      clock,
-      random: { bytes: (length) => new Uint8Array(length).fill(++counter) },
-    }),
-  });
-  const profiles = createProfileRepository(database);
+  const { cycle, hints, profiles } = hintDeps(database, clock);
   await profiles.save({ ...profile, cycle: "yes" });
   const deps = {
     withdrawal: { add: () => Promise.resolve() },
@@ -241,74 +215,5 @@ describe("the generator with the patterns", () => {
     );
     expect(await s.choice.skip("2026-11-16")).toBe(true);
     expect((await s.hints.forDate("2026-11-16"))?.status).toBe("skipped");
-  });
-});
-
-const wellbeing = (date: string, energy = 3) => ({
-  date,
-  energy,
-  mood: 4,
-  tension: 2,
-  desire: 5,
-  tags: ["cramps" as const],
-  note: "note",
-});
-
-describe("personalData", () => {
-  it("gives nothing without a saved period", async () => {
-    const { cycle } = await generatorOf([]);
-    await cycle.saveWellbeing(wellbeing("2026-11-14"));
-    expect(await cycle.personalData()).toEqual({
-      periodStarts: [],
-      entries: [],
-    });
-  });
-
-  it("reads the entries from the seventh start from the end, without the note", async () => {
-    const { cycle } = await generatorOf([]);
-    const starts = [
-      "2026-02-01",
-      "2026-03-01",
-      "2026-04-01",
-      "2026-05-01",
-      "2026-06-01",
-      "2026-07-01",
-      "2026-08-01",
-      "2026-09-01",
-    ];
-    for (const [index, start] of starts.entries()) {
-      await cycle.savePeriod({
-        id: `p${String(index)}`,
-        startDate: start,
-        endDate: null,
-      });
-    }
-    await cycle.saveWellbeing(wellbeing("2026-03-14"));
-    await cycle.saveWellbeing(wellbeing("2026-03-02"));
-    await cycle.saveWellbeing(wellbeing("2026-11-14", 2));
-    const data = await cycle.personalData();
-    expect(data.periodStarts).toEqual(starts);
-    const saved = { ...wellbeing("2026-03-02"), note: undefined };
-    delete saved.note;
-    expect(data.entries).toEqual([
-      saved,
-      { ...saved, date: "2026-03-14" },
-      { ...saved, date: "2026-11-14", energy: 2 },
-    ]);
-    for (const entry of data.entries) expect(entry).not.toHaveProperty("note");
-    expect((await cycle.wellbeingOn("2026-03-02"))?.note).toBe("note");
-  });
-
-  it("starts at the earliest period when there are fewer", async () => {
-    const { cycle } = await generatorOf([]);
-    await cycle.savePeriod({
-      id: "p1",
-      startDate: "2026-11-01",
-      endDate: null,
-    });
-    await cycle.saveWellbeing(wellbeing("2026-10-30"));
-    await cycle.saveWellbeing(wellbeing("2026-11-02"));
-    const data = await cycle.personalData();
-    expect(data.entries.map(({ date }) => date)).toEqual(["2026-11-02"]);
   });
 });
