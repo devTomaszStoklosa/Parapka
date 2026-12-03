@@ -1,1 +1,101 @@
-{ "contentVersion": 4, "entries": [] }
+{
+  "contentVersion": 4,
+  "entries": [
+    {
+      "id": "sleep-tea",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "sleep",
+      "text": {
+        "feminine": "Dziś może jej być trudniej zasnąć. Zrób ciepłą herbatę na wieczór.",
+        "masculine": "Dziś może mu być trudniej zasnąć. Zrób ciepłą herbatę na wieczór.",
+        "neutral": "Tej osobie może być dziś trudniej zasnąć. Zrób ciepłą herbatę na wieczór."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "sleep-tv",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "sleep",
+      "text": {
+        "feminine": "Wieczorem może jej brakować ciszy. Wyłącz telewizor i ścisz muzykę.",
+        "masculine": "Wieczorem może mu brakować ciszy. Wyłącz telewizor i ścisz muzykę.",
+        "neutral": "Wieczorem może brakować ciszy tej osobie. Wyłącz telewizor i ścisz muzykę."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "sleep-phone",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "sleep",
+      "text": {
+        "feminine": "Dziś może jej być trudno się wyciszyć. Odłóż telefon na resztę wieczoru.",
+        "masculine": "Dziś może mu być trudno się wyciszyć. Odłóż telefon na resztę wieczoru.",
+        "neutral": "Tej osobie może być dziś trudno się wyciszyć. Odłóż telefon na resztę wieczoru."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "sleep-chores",
+      "category": "relief",
+      "tier": "detailed",
+      "topic": "sleep",
+      "text": {
+        "feminine": "Dziś może jej brakować spokoju przed snem. Przejmij wieczorne obowiązki.",
+        "masculine": "Dziś może mu brakować spokoju przed snem. Przejmij wieczorne obowiązki.",
+        "neutral": "Tej osobie może dziś brakować spokoju przed snem. Przejmij wieczorne obowiązki."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "sleep-quiet",
+      "category": "space",
+      "tier": "detailed",
+      "topic": "sleep",
+      "text": {
+        "feminine": "Dziś może jej być trudniej odpocząć. Zostaw chwilę ciszy po kolacji.",
+        "masculine": "Dziś może mu być trudniej odpocząć. Zostaw chwilę ciszy po kolacji.",
+        "neutral": "Tej osobie może być dziś trudniej odpocząć. Zostaw chwilę ciszy po kolacji."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "sleep-plans",
+      "category": "space",
+      "tier": "detailed",
+      "topic": "sleep",
+      "text": {
+        "feminine": "Wieczór może być dla jej zbyt głośny. Nie planuj dziś gości ani wyjść.",
+        "masculine": "Wieczór może być dla mu zbyt głośny. Nie planuj dziś gości ani wyjść.",
+        "neutral": "Wieczór może być dla tej osoby zbyt głośny. Nie planuj dziś gości ani wyjść."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "sleep-talk",
+      "category": "space",
+      "tier": "detailed",
+      "topic": "sleep",
+      "text": {
+        "feminine": "Dziś może jej być trudno wyłączyć myśli. Skończ dzień spokojną rozmową o drobiazgach.",
+        "masculine": "Dziś może mu być trudno wyłączyć myśli. Skończ dzień spokojną rozmową o drobiazgach.",
+        "neutral": "Tej osobie może być dziś trudno wyłączyć myśli. Skończ dzień spokojną rozmową o drobiazgach."
+      },
+      "review": "unreviewed"
+    },
+    {
+      "id": "sleep-early",
+      "category": "space",
+      "tier": "detailed",
+      "topic": "sleep",
+      "text": {
+        "feminine": "Dziś może jej służyć spokojny wieczór. Zaproponuj wcześniejszy odpoczynek i zostaw decyzję.",
+        "masculine": "Dziś może mu służyć spokojny wieczór. Zaproponuj wcześniejszy odpoczynek i zostaw decyzję.",
+        "neutral": "Tej osobie może dziś służyć spokojny wieczór. Zaproponuj wcześniejszy odpoczynek i zostaw decyzję."
+      },
+      "review": "unreviewed"
+    }
+  ]
+}

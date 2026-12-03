@@ -15,6 +15,9 @@ it("loads the detailed files", () => {
   expect(topics).toContain("body_tenderness");
   expect(topics).toContain("cramps");
   expect(topics).toContain("energy_low");
+  expect(topics).toContain("sleep");
+  expect(topics).toContain("mood_sensitivity");
+  expect(topics).toContain("intimacy");
 });
 
 it("gives null instead of throwing when the files are invalid", () => {
