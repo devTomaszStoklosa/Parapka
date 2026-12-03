@@ -151,9 +151,18 @@ describe("detailed hints of the generator", () => {
     await s.cycle.saveWellbeing(crampsEntry("2026-11-08"));
     await s.generator.refresh();
     const candidates = await s.choice.candidates("2026-11-08");
-    expect(candidates.length).toBeGreaterThan(1);
-    for (const candidate of candidates) {
-      expect(candidate.templateId).not.toMatch(/^d-sleep/);
+    expect(candidates).toHaveLength(3);
+    const allowed = ["cramps"];
+    const topicOf = new Map(
+      library().detailedTemplates.entries.map((entry) => [
+        entry.id,
+        entry.topic,
+      ]),
+    );
+    for (const candidate of candidates.filter((c) =>
+      topicOf.has(c.templateId),
+    )) {
+      expect(allowed).toContain(topicOf.get(candidate.templateId));
     }
     const detailed = candidates.find((c) => c.templateId.startsWith("d-"));
     expect(detailed).toBeDefined();
