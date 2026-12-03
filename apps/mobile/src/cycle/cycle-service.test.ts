@@ -235,7 +235,7 @@ describe("wellbeing", () => {
     expect(await cycle.wellbeingForHints("2026-01-01", TODAY)).toEqual([]);
   });
 
-  it("gives the engine only the date, energy and mood of the range", async () => {
+  it("gives the engine the tags and desire, not the tension or the note", async () => {
     const cycle = await setup();
     for (const day of ["11", "12", "13", "14"]) {
       await cycle.saveWellbeing(wellbeing(`2026-11-${day}`));
@@ -245,8 +245,13 @@ describe("wellbeing", () => {
         date: `2026-11-${day}`,
         energy: 3,
         mood: 4,
+        tags: ["cramps"],
+        desire: 5,
       })),
     );
+    const [first] = await cycle.wellbeingForHints("2026-11-12", "2026-11-12");
+    expect(first).not.toHaveProperty("tension");
+    expect(first).not.toHaveProperty("note");
   });
 
   it("informs about every save and delete", async () => {

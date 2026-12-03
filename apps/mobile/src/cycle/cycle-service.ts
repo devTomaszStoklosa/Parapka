@@ -44,7 +44,7 @@ export interface CycleService {
   saveWellbeing(entry: WellbeingEntry): Promise<void>;
   deleteWellbeing(date: CalendarDate): Promise<void>;
   wellbeingOn(date: CalendarDate): Promise<WellbeingEntry | null>;
-  /** Only energy and mood of the days from `from` to `to`, for the engine. */
+  /** Only energy, mood, tags and desire (no tension, no note) of the days from `from` to `to`, for the engine. */
   wellbeingForHints(
     from: CalendarDate,
     to: CalendarDate,
@@ -88,11 +88,15 @@ function wellbeingMethods(
     wellbeingOn: (date) => wellbeing.get(date),
     subscribeWellbeing: (listener) => wellbeing.subscribe(listener),
     wellbeingForHints: async (from, to) =>
-      (await wellbeing.range(from, to)).map(({ date, energy, mood }) => ({
-        date,
-        energy,
-        mood,
-      })),
+      (await wellbeing.range(from, to)).map(
+        ({ date, energy, mood, tags, desire }) => ({
+          date,
+          energy,
+          mood,
+          tags,
+          desire,
+        }),
+      ),
   };
 }
 
