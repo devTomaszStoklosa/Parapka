@@ -1,5 +1,5 @@
 {
-  "contentVersion": 3,
+  "contentVersion": 4,
   "entries": [
     {
       "id": "low-energy-relief",
@@ -84,6 +84,97 @@
       "when": { "phase": "premenstrual" },
       "categories": ["relief", "tenderness", "attention"],
       "priority": 5
+    },
+    {
+      "id": "detail-breast-tag",
+      "when": { "source": "entry", "tagIncluded": "breast_tenderness" },
+      "topic": "body_tenderness",
+      "categories": ["tenderness", "attention"],
+      "priority": 25
+    },
+    {
+      "id": "detail-cramps-tag",
+      "when": { "source": "entry", "tagIncluded": "cramps" },
+      "topic": "cramps",
+      "categories": ["relief", "tenderness"],
+      "priority": 25
+    },
+    {
+      "id": "detail-sleep-tag",
+      "when": { "source": "entry", "tagIncluded": "sleep" },
+      "topic": "sleep",
+      "categories": ["relief", "space"],
+      "priority": 25
+    },
+    {
+      "id": "detail-irritability-tag",
+      "when": { "source": "entry", "tagIncluded": "irritability" },
+      "topic": "mood_sensitivity",
+      "categories": ["attention", "space"],
+      "priority": 25
+    },
+    {
+      "id": "detail-energy-low-entry",
+      "when": { "source": "entry", "energyMax": 2 },
+      "topic": "energy_low",
+      "categories": ["relief", "space"],
+      "priority": 21
+    },
+    {
+      "id": "detail-mood-low-entry",
+      "when": { "source": "entry", "moodMax": 2 },
+      "topic": "mood_sensitivity",
+      "categories": ["attention", "tenderness"],
+      "priority": 21
+    },
+    {
+      "id": "detail-desire-high-entry",
+      "when": { "source": "entry", "desireMin": 4 },
+      "topic": "intimacy",
+      "categories": ["tenderness", "appreciation", "attention"],
+      "priority": 25
+    },
+    {
+      "id": "detail-cal-menstruation-cramps",
+      "when": { "phase": "menstruation" },
+      "topic": "cramps",
+      "categories": ["relief", "tenderness"],
+      "priority": 6
+    },
+    {
+      "id": "detail-cal-menstruation-energy",
+      "when": { "phase": "menstruation" },
+      "topic": "energy_low",
+      "categories": ["relief", "space"],
+      "priority": 6
+    },
+    {
+      "id": "detail-cal-luteal-energy",
+      "when": { "phase": "luteal" },
+      "topic": "energy_low",
+      "categories": ["relief", "space"],
+      "priority": 6
+    },
+    {
+      "id": "detail-cal-luteal-sleep",
+      "when": { "phase": "luteal" },
+      "topic": "sleep",
+      "categories": ["relief", "space"],
+      "priority": 6
+    },
+    {
+      "id": "detail-cal-premenstrual-breast",
+      "when": { "phase": "premenstrual" },
+      "topic": "body_tenderness",
+      "categories": ["tenderness", "attention"],
+      "priority": 6
+    },
+    {
+      "id": "detail-cal-periovulatory-intimacy",
+      "when": { "phase": "periovulatory" },
+      "topic": "intimacy",
+      "categories": ["tenderness", "appreciation", "attention"],
+      "priority": 6
     }
   ]
 }
