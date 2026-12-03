@@ -67,14 +67,29 @@ export async function setTopic(page: Page, topic: string, on: boolean) {
   else await expect(control).not.toBeChecked();
 }
 
-/** A well-being entry with the tag "Skurcze", energy and mood 3. */
+/** The hints need a saved period; it is saved after the entry (see `saveCrampsEntry`). */
+export async function startPeriodToday(page: Page) {
+  await openTab(page, "Cykl");
+  await page
+    .getByRole("button", { name: "Miesiączka zaczęła się dziś" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Miesiączka zaczęła się dziś" }),
+  ).toHaveCount(0);
+}
+
+/** A well-being entry with the tag "Skurcze", energy, mood and tension 3. */
 export async function saveCrampsEntry(page: Page) {
   await openTab(page, "Cykl");
   await page.getByRole("radio", { name: "Energia: 3 z 5" }).click();
   await page.getByRole("radio", { name: "Nastrój: 3 z 5" }).click();
+  await page.getByRole("radio", { name: "Napięcie: 3 z 5" }).click();
   await page.getByRole("checkbox", { name: "Skurcze" }).click();
   await page.getByRole("button", { name: "Zapisz", exact: true }).click();
   await expect(page.getByText("Zapisano.")).toBeVisible();
+  // The hint of today is made once, when the first period is saved, so the
+  // entry has to be there already.
+  await startPeriodToday(page);
 }
 
 /** The page has no horizontal scroll. */

@@ -53,7 +53,8 @@ async function hintReachesPartner(pa: Page, pb: Page) {
 async function skipAndRestore(pa: Page, pb: Page) {
   await openTab(pa, "Dziś");
   await pa.getByRole("button", { name: "Pomiń dzisiejszą" }).click();
-  await expect(pb.getByText("Dziś brak wskazówki")).toBeVisible(SYNC);
+  // A skipped day looks like a pause: without history B has no card at all.
+  await expect(pb.getByText(texts)).toHaveCount(0, SYNC);
   await expect(pb.getByText(INFORMATIONAL)).toHaveCount(0);
   await pa.getByRole("button", { name: "Przywróć" }).click();
   await expect(pb.getByText(texts)).toBeVisible(SYNC);
@@ -65,10 +66,10 @@ async function skipAndRestore(pa: Page, pb: Page) {
 async function withdrawTopic(pa: Page, pb: Page) {
   await setTopic(pa, TOPIC, false);
   await expectFits(pa);
+  // The hint of the topic goes first; a basic hint takes its place.
   await expect(pb.getByText(texts)).toHaveCount(0, SYNC);
-  // A basic hint for today is on the card: the reactions are shown only with a hint.
   await expect(
-    pb.getByRole("radiogroup", { name: "Twoja reakcja" }),
+    pb.getByRole("heading", { name: /^Wskazówka na dziś/ }),
   ).toBeVisible(SYNC);
   await expect(pb.getByText("Dziś brak wskazówki")).toHaveCount(0);
   await expect(pb.getByText(INFORMATIONAL)).toHaveCount(0);
