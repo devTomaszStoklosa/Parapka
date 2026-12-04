@@ -1,11 +1,13 @@
 import {
   base64urlDecode,
-  computeSafetyCode,
+  decodeDevicePublicKeys,
   decryptAcceptorKeys,
   derivePairKeys,
   encodeDevicePublicKeys,
   encodeInvitation,
   generateInvitationSecret,
+  generatePairNonce,
+  base64urlEncode,
   type DevicePublicKeys,
   type Sodium,
 } from "@parapka/crypto";
@@ -14,12 +16,14 @@ import type { Clock } from "@parapka/domain";
 import type { Identity } from "../identity/identity";
 import type { RelayClient } from "../net/relay-client";
 import { RelayError } from "../net/relay-error";
+import { advanceHandshake, type HandshakeDeps } from "./handshake";
 import { invitationLink } from "./invitation-link";
-import type { PairRepository } from "./pair-repository";
+import type { Handshake, PairRepository } from "./pair-repository";
 
 export interface InviterDeps {
   readonly sodium: Sodium;
-  readonly relay: Pick<RelayClient, "createInvitation" | "fetchInvitationKeys">;
+  readonly relay: Pick<RelayClient, "createInvitation"> &
+    HandshakeDeps["relay"];
   readonly identity: Identity;
   readonly pairs: PairRepository;
   readonly clock: Clock;
@@ -48,7 +52,7 @@ export type PollResult =
 
 export interface Inviter {
   create(): Promise<CreateResult>;
-  /** Asks the relay whether B accepted; on acceptance saves the pair as `pending-confirmation`. */
+  /** Asks the relay whether B accepted; on acceptance saves the pair as `pending-confirmation` and runs the exchange. */
   poll(): Promise<PollResult>;
   /** After the codes match on both phones. */
   confirm(): Promise<void>;
@@ -88,32 +92,55 @@ function decryptPeer(
   }
 }
 
+/** One pass of the exchange; it ends the pair when the exchange fails. */
+async function exchange(
+  deps: InviterDeps,
+  handshake: Handshake,
+  peer: DevicePublicKeys,
+): Promise<PollResult> {
+  const { pairs } = deps;
+  const step = await advanceHandshake(deps, handshake, peer);
+  if (step.status === "ready") {
+    await pairs.completeHandshake(step.safetyCode);
+    return { status: "accepted", safetyCode: step.safetyCode };
+  }
+  if (step.status === "invalid" || step.status === "expired") {
+    await pairs.remove();
+  }
+  return step;
+}
+
+/** Saves the pair of B and goes on with the exchange; waits while B has no commitment. */
 async function savePair(
   deps: InviterDeps,
   invitation: Sent,
   response: KeysResponse,
 ): Promise<PollResult> {
   const { sodium, identity, pairs } = deps;
+  // B writes the commitment right after the keys; it is a short wait, not an error.
+  if (response.commit === undefined) return { status: "waiting" };
   const peer = decryptPeer(sodium, invitation, response.encryptedKeys);
   if (!peer) return { status: "invalid" };
-  const own = await identity.publicKeys();
   const agreement = await identity.agreementKeyPair();
-  if (!own || !agreement) throw new Error("The device has no keys");
+  if (!agreement) throw new Error("The device has no keys");
   const keys = derivePairKeys(sodium, "inviter", agreement, peer.agreement);
   const text = encodeDevicePublicKeys(peer);
+  const handshake: Handshake = {
+    invitationId: invitation.invitationId,
+    role: "inviter",
+    ownNonce: base64urlEncode(generatePairNonce(sodium)),
+  };
   await pairs.savePending(
     {
       pairMailboxId: response.pairMailboxId,
       deviceId: response.acceptedByDeviceId,
       signingPublicKey: text.signing,
       agreementPublicKey: text.agreement,
+      handshake,
     },
     keys,
   );
-  return {
-    status: "accepted",
-    safetyCode: computeSafetyCode(sodium, own, peer),
-  };
+  return exchange(deps, handshake, peer);
 }
 
 /** Maps the failures the screens handle; anything else is a bug and goes on. */
@@ -163,6 +190,14 @@ export function createInviter(deps: InviterDeps): Inviter {
 
   const poll = async (invitation: Sent): Promise<PollResult> => {
     try {
+      const pair = await pairs.current();
+      if (pair?.handshake?.role === "inviter") {
+        const peer = decodeDevicePublicKeys({
+          signing: pair.signingPublicKey,
+          agreement: pair.agreementPublicKey,
+        });
+        return await exchange(deps, pair.handshake, peer);
+      }
       const response = await relay.fetchInvitationKeys(invitation.invitationId);
       return await savePair(deps, invitation, response);
     } catch (error) {

@@ -95,6 +95,7 @@ it("builds the real dependencies and returns to the safety code", async () => {
       deviceId: "device-2",
       signingPublicKey: peer.signing,
       agreementPublicKey: peer.agreement,
+      safetyCode: "123456",
     },
     { sendKey: new Uint8Array(32), receiveKey: new Uint8Array(32) },
   );

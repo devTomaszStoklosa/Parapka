@@ -80,6 +80,8 @@ it.each([
   [{ status: "expired" }, p.errors.expired],
   [{ status: "inviter-paired" }, p.errors.inviterPaired],
   [{ status: "offline" }, p.errors.offline],
+  [{ status: "timeout" }, p.errors.timeout],
+  [{ status: "peer-invalid" }, p.errors.invalid],
 ] as const)(
   "shows a message for the result %j and closes",
   async (result, message) => {
