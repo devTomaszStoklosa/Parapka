@@ -11,6 +11,15 @@ export type {
   DevicePublicKeysText,
 } from "./device-keys.js";
 export { computeSafetyCode } from "./safety-code.js";
+export { computeSafetyCodeV2 } from "./safety-code-v2.js";
+export type { PairParty } from "./safety-code-v2.js";
+export {
+  PAIR_COMMIT_LENGTH,
+  PAIR_NONCE_LENGTH,
+  commitAcceptor,
+  generatePairNonce,
+  verifyAcceptorCommit,
+} from "./pair-commit.js";
 export {
   decodeInvitation,
   decryptAcceptorKeys,

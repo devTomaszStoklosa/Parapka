@@ -35,6 +35,11 @@ export interface CreateInvitationResponse {
 export interface AcceptInvitationRequest {
   /** Keys of device B sealed for device A; the relay does not read them. */
   readonly encryptedKeys: string;
+  /**
+   * Commitment of device B to its keys and nonce: base64url without padding,
+   * 32 bytes. Optional until the relay and the client switch to it.
+   */
+  readonly commit?: string;
 }
 export interface AcceptInvitationResponse {
   readonly pairId: string;
@@ -46,6 +51,24 @@ export interface FetchInvitationKeysResponse {
   readonly encryptedKeys: string;
   readonly acceptedByDeviceId: string;
   readonly pairMailboxId: string;
+  /** The commitment of device B for device A (same format as in the request). */
+  readonly commit?: string;
+}
+
+/**
+ * PUT /v1/invitations/{id}/inviter-nonce (written by A, read by B) and
+ * PUT /v1/invitations/{id}/acceptor-nonce (written by B once the nonce of A is
+ * on the relay, read by A).
+ */
+export interface PutInvitationNonceRequest {
+  /** Base64url without padding, 32 bytes. */
+  readonly nonce: string;
+}
+
+/** GET /v1/invitations/{id}/inviter-nonce and .../acceptor-nonce. */
+export interface InvitationNonceResponse {
+  /** Base64url without padding, 32 bytes. */
+  readonly nonce: string;
 }
 
 /** POST /v1/pairs/{id}/envelopes */
