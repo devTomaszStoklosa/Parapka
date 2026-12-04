@@ -1,6 +1,6 @@
 # Wdrożenie na Oracle Cloud Always Free
 
-Jeden serwer, jedna domena: Caddy (automatyczny HTTPS) serwuje wersję web i przekazuje ruch relaya (`/v1/*`, w tym WebSocket, oraz `/health`) do kontenera relaya. Wszystkie adresy w tej instrukcji są zastępcze.
+Jeden serwer, jedna domena: Caddy (automatyczny HTTPS) serwuje wersję web i przekazuje ruch relaya (`/v1/*`, w tym WebSocket, oraz `/health`) do kontenera relaya. Caddy ustawia też nagłówki bezpieczeństwa, w tym Content-Security-Policy (`deploy/Caddyfile`); zmiana frontendu wymagająca innego źródła skryptów lub połączeń wymaga zmiany CSP. Wszystkie adresy w tej instrukcji są zastępcze.
 
 ## 1. Konto i instancja
 
