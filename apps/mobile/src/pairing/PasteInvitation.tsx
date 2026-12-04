@@ -22,6 +22,10 @@ export function acceptFailureMessage(
       return "pairing.errors.inviterPaired";
     case "offline":
       return "pairing.errors.offline";
+    case "timeout":
+      return "pairing.errors.timeout";
+    case "peer-invalid":
+      return "pairing.errors.invalid";
   }
 }
 

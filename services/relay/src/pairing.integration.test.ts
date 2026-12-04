@@ -10,12 +10,15 @@ import { createMemoryKeyStore } from "../../../apps/mobile/src/platform/memory-k
 import { webSha256 } from "../../../apps/mobile/src/platform/sha256";
 import { createWebSodium } from "../../../apps/mobile/src/platform/web-sodium";
 import {
+  base64urlDecode,
   base64urlEncode,
-  computeSafetyCode,
+  commitAcceptor,
+  computeSafetyCodeV2,
   decodeInvitation,
   derivePairKeys,
   encryptAcceptorKeys,
   generateDeviceKeys,
+  generatePairNonce,
   type Sodium,
 } from "@parapka/crypto";
 import type { FastifyInstance } from "fastify";
@@ -100,7 +103,7 @@ async function newInviter(fetch: RelayFetch = injectFetch) {
   return { ...a, inviter };
 }
 
-/** Plays B: accepts the invitation in `link` with real crypto calls. */
+/** Plays B: accepts the invitation in `link` with a commitment and real crypto calls. */
 async function acceptAsB(link: string) {
   const b = await newDevice();
   const own = await b.identity.publicKeys();
@@ -113,9 +116,12 @@ async function acceptAsB(link: string) {
     invitation.invitationId,
     own,
   );
-  await client(b.credentials).acceptInvitation(
+  const nonce = generatePairNonce(sodium);
+  const relay = client(b.credentials);
+  await relay.acceptInvitation(
     invitation.invitationId,
     `${base64urlEncode(encrypted.nonce)}.${base64urlEncode(encrypted.ciphertext)}`,
+    base64urlEncode(commitAcceptor(sodium, own, nonce)),
   );
   return {
     invitation,
@@ -126,7 +132,17 @@ async function acceptAsB(link: string) {
       agreement,
       invitation.publicKeys.agreement,
     ),
-    code: computeSafetyCode(sodium, own, invitation.publicKeys),
+    /** Reveals the nonce of B once A revealed its own; returns the code of B. */
+    async finish() {
+      const id = invitation.invitationId;
+      const nonceA = base64urlDecode((await relay.getInviterNonce(id)).nonce);
+      await relay.putAcceptorNonce(id, base64urlEncode(nonce));
+      return computeSafetyCodeV2(
+        sodium,
+        { keys: invitation.publicKeys, nonce: nonceA },
+        { keys: own, nonce },
+      );
+    },
   };
 }
 
@@ -141,9 +157,11 @@ async function createdLink(
 it("pairs A with B: equal codes and crossed keys", async () => {
   const a = await newInviter();
   const b = await acceptAsB(await createdLink(a.inviter));
+  expect(await a.inviter.poll()).toEqual({ status: "waiting" });
+  const code = await b.finish();
   const result = await a.inviter.poll();
   if (result.status !== "accepted") throw new Error(result.status);
-  expect(result.safetyCode).toBe(b.code);
+  expect(result.safetyCode).toBe(code);
   const keys = await a.pairs.keys();
   expect(keys?.sendKey).toEqual(b.keys.receiveKey);
   expect(keys?.receiveKey).toEqual(b.keys.sendKey);
@@ -161,6 +179,11 @@ it("pairs A with a real acceptor B: same mailbox, code and crossed keys", async 
     relay: client(bDevice.credentials),
     identity: bDevice.identity,
     pairs: bDevice.pairs,
+    clock: { nowMs: () => now },
+    // A polls every 3 s on the invitation screen; B waits inside accept().
+    sleep: async () => {
+      await a.inviter.poll();
+    },
   });
   const accepted = await acceptor.accept(link);
   const polled = await a.inviter.poll();
@@ -231,6 +254,7 @@ it("returns invalid when B's keys do not decrypt", async () => {
   await client(b.credentials).acceptInvitation(
     invitation.invitationId,
     `${base64urlEncode(encrypted.nonce)}.${base64urlEncode(encrypted.ciphertext)}`,
+    base64urlEncode(sodium.randomBytes(32)),
   );
   expect(await a.inviter.poll()).toEqual({ status: "invalid" });
   expect(await a.pairs.current()).toBeNull();

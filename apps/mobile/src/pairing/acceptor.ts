@@ -1,25 +1,38 @@
 import {
   base64urlEncode,
-  computeSafetyCode,
+  commitAcceptor,
   decodeInvitation,
   derivePairKeys,
   encodeDevicePublicKeys,
   encryptAcceptorKeys,
+  generatePairNonce,
+  type DevicePublicKeys,
   type InvitationPayload,
   type Sodium,
 } from "@parapka/crypto";
 
+import type { Clock } from "@parapka/domain";
+
 import type { Identity } from "../identity/identity";
 import type { RelayClient } from "../net/relay-client";
 import { RelayError } from "../net/relay-error";
+import { advanceHandshake, type HandshakeDeps } from "./handshake";
 import { parseInvitationLink } from "./invitation-link";
-import type { PairRepository } from "./pair-repository";
+import type { Handshake, PairRepository } from "./pair-repository";
+
+/** How often B asks for the nonce of A, and how long it waits for it. */
+export const ACCEPT_POLL_MS = 2_000;
+export const ACCEPT_WAIT_MS = 120_000;
 
 export interface AcceptorDeps {
   readonly sodium: Sodium;
-  readonly relay: Pick<RelayClient, "acceptInvitation">;
+  readonly relay: Pick<RelayClient, "acceptInvitation"> &
+    HandshakeDeps["relay"];
   readonly identity: Identity;
   readonly pairs: PairRepository;
+  readonly clock: Clock;
+  /** Waits the given time; `setTimeout` by default. */
+  readonly sleep?: (ms: number) => Promise<void>;
 }
 
 export type AcceptResult =
@@ -32,7 +45,11 @@ export type AcceptResult =
   | { readonly status: "expired" }
   /** A is already paired with someone else. */
   | { readonly status: "inviter-paired" }
-  | { readonly status: "offline" };
+  | { readonly status: "offline" }
+  /** A did not answer in time; the pair stays with its handshake and can resume. */
+  | { readonly status: "timeout" }
+  /** The answer of A does not match; the pair is removed. */
+  | { readonly status: "peer-invalid" };
 
 export interface Acceptor {
   /** Takes a full link or only the invitation text. */
@@ -64,6 +81,34 @@ function acceptFailure(error: unknown): AcceptResult {
   throw error;
 }
 
+const defaultSleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Runs the exchange until A answers, the wait ends or the exchange fails. */
+async function awaitInviter(
+  deps: AcceptorDeps,
+  handshake: Handshake,
+  peer: DevicePublicKeys,
+): Promise<AcceptResult> {
+  const { clock, pairs } = deps;
+  const sleep = deps.sleep ?? defaultSleep;
+  const started = clock.nowMs();
+  for (;;) {
+    const step = await advanceHandshake(deps, handshake, peer);
+    if (step.status === "ready") {
+      await pairs.completeHandshake(step.safetyCode);
+      return { status: "accepted", safetyCode: step.safetyCode };
+    }
+    if (step.status === "offline") return { status: "offline" };
+    if (step.status === "invalid" || step.status === "expired") {
+      await pairs.remove();
+      return { status: step.status === "invalid" ? "peer-invalid" : "expired" };
+    }
+    if (clock.nowMs() - started > ACCEPT_WAIT_MS) return { status: "timeout" };
+    await sleep(ACCEPT_POLL_MS);
+  }
+}
+
 async function accept(
   deps: AcceptorDeps,
   invitation: InvitationPayload,
@@ -78,11 +123,14 @@ async function accept(
     invitation.invitationId,
     own,
   );
+  const nonce = generatePairNonce(sodium);
+  const commit = base64urlEncode(commitAcceptor(sodium, own, nonce));
   let pairMailboxId: string;
   try {
     ({ pairMailboxId } = await relay.acceptInvitation(
       invitation.invitationId,
       `${base64urlEncode(encrypted.nonce)}.${base64urlEncode(encrypted.ciphertext)}`,
+      commit,
     ));
   } catch (error) {
     return acceptFailure(error);
@@ -94,6 +142,11 @@ async function accept(
     invitation.publicKeys.agreement,
   );
   const text = encodeDevicePublicKeys(invitation.publicKeys);
+  const handshake: Handshake = {
+    invitationId: invitation.invitationId,
+    role: "acceptor",
+    ownNonce: base64urlEncode(nonce),
+  };
   await pairs.savePending(
     {
       pairMailboxId,
@@ -101,13 +154,11 @@ async function accept(
       deviceId: null,
       signingPublicKey: text.signing,
       agreementPublicKey: text.agreement,
+      handshake,
     },
     keys,
   );
-  return {
-    status: "accepted",
-    safetyCode: computeSafetyCode(sodium, own, invitation.publicKeys),
-  };
+  return awaitInviter(deps, handshake, invitation.publicKeys);
 }
 
 export function createAcceptor(deps: AcceptorDeps): Acceptor {

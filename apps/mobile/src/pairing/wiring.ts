@@ -1,4 +1,4 @@
-import { computeSafetyCode, decodeDevicePublicKeys } from "@parapka/crypto";
+import { decodeDevicePublicKeys } from "@parapka/crypto";
 import { useCallback, useEffect, useState } from "react";
 
 import type { ProfileRepository } from "../data/profile-repository";
@@ -7,6 +7,7 @@ import type { ConsentRepository } from "../consent/consent-repository";
 import { createIdentity, type Identity } from "../identity/identity";
 import {
   createRelayClient,
+  type RelayClient,
   type DeviceCredentials,
   type RelayFetch,
 } from "../net/relay-client";
@@ -21,6 +22,7 @@ import {
 } from "../sync/pause-repository";
 import { wireSync } from "../sync/wiring";
 import { createAcceptor, type Acceptor } from "./acceptor";
+import { advanceHandshake, type HandshakeDeps } from "./handshake";
 import { createInviter, type Inviter } from "./inviter";
 import {
   createDisconnectRepository,
@@ -41,22 +43,46 @@ export interface Wiring {
   pause: PauseRepository;
 }
 
-function safetyCodeLoader(deps: {
-  sodium: Platform["sodium"];
-  pairs: PairRepository;
-  identity: Pick<Identity, "publicKeys">;
-}) {
-  const { sodium, pairs, identity } = deps;
+/** The saved safety code, or one step of the exchange when it is not saved yet. */
+export function safetyCodeLoader(
+  deps: HandshakeDeps & { pairs: PairRepository },
+) {
+  const { pairs } = deps;
   return async () => {
     const pair = await pairs.current();
-    const own = await identity.publicKeys();
-    if (!pair || !own) throw new Error("There is no pair to compare");
+    if (!pair) throw new Error("There is no pair to compare");
+    if (pair.safetyCode !== undefined) return pair.safetyCode;
+    if (!pair.handshake) throw new Error("The pair has no safety code");
     const peer = decodeDevicePublicKeys({
       signing: pair.signingPublicKey,
       agreement: pair.agreementPublicKey,
     });
-    return computeSafetyCode(sodium, own, peer);
+    const step = await advanceHandshake(deps, pair.handshake, peer);
+    if (step.status !== "ready")
+      throw new Error("The safety code is not ready");
+    await pairs.completeHandshake(step.safetyCode);
+    return step.safetyCode;
   };
+}
+
+function wireRoles(
+  platform: Platform,
+  relay: RelayClient,
+  identity: Identity,
+  pairs: PairRepository,
+) {
+  const { sodium, clock } = platform;
+  const inviter = createInviter({
+    sodium,
+    relay,
+    identity,
+    pairs,
+    clock,
+    appUrl: platform.appUrl,
+  });
+  const acceptor = createAcceptor({ sodium, relay, identity, pairs, clock });
+  const loadSafetyCode = safetyCodeLoader({ sodium, relay, identity, pairs });
+  return { inviter, acceptor, loadSafetyCode };
 }
 
 /** Builds the real dependencies; null when the device is not registered with the relay. */
@@ -81,21 +107,12 @@ export async function wire(platform: Platform): Promise<Wiring | null> {
   const credentials = await identity.credentials();
   if (!credentials) return null;
   const pairs = createPairRepository(database, keyStore, clock);
-  const inviter = createInviter({
-    sodium,
-    relay: client(credentials),
+  const { inviter, acceptor, loadSafetyCode } = wireRoles(
+    platform,
+    client(credentials),
     identity,
     pairs,
-    clock,
-    appUrl: platform.appUrl,
-  });
-  const acceptor = createAcceptor({
-    sodium,
-    relay: client(credentials),
-    identity,
-    pairs,
-  });
-  const loadSafetyCode = safetyCodeLoader({ sodium, pairs, identity });
+  );
   const partner = createPartnerProfileRepository(database);
   return {
     inviter,

@@ -128,6 +128,8 @@ export const pl = {
       invalidInvitation:
         "To nie jest poprawne zaproszenie. Poproś partnera o nowe.",
       inviterPaired: "Ta osoba jest już w parze z kimś innym.",
+      timeout:
+        "Druga osoba jeszcze nie odpowiedziała. Poproś ją o otwarcie aplikacji i spróbuj ponownie za chwilę.",
       invalid:
         "Odpowiedź partnera jest nieprawidłowa. Utwórz nowe zaproszenie.",
     },
