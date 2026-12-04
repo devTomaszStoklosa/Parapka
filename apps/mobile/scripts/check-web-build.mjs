@@ -25,6 +25,16 @@ for (const file of files.filter((f) => /\.(js|html|css|json)$/.test(f))) {
   }
 }
 
+// The CSP of Caddy allows no inline script and no event handler attribute.
+const indexPath = join(dist, "index.html");
+const html = readFileSync(indexPath, "utf8");
+if (/<script(?![^>]*\ssrc\s*=)[^>]*>/i.test(html)) {
+  problems.push(`${indexPath} has an inline <script>`);
+}
+if (/<[a-z][^>]*\son[a-z]+\s*=/i.test(html)) {
+  problems.push(`${indexPath} has an event handler attribute (on...=)`);
+}
+
 if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
