@@ -55,7 +55,7 @@ function issueChallenge(app: FastifyInstance): void {
  * Answers 400, 404 or 401 when the request is not an authenticated one for an
  * existing backup and returns null; returns the backup otherwise.
  */
-async function authorizedBackup(
+async function loadSignedBackup(
   request: IdRequest,
   reply: FastifyReply,
 ): Promise<BackupRecord | null> {
@@ -88,7 +88,7 @@ function readBackup(app: FastifyInstance, limiter: Limiter): void {
     "/v1/backups/:id",
     { preHandler: limiter },
     async (request, reply) => {
-      const backup = await authorizedBackup(request, reply);
+      const backup = await loadSignedBackup(request, reply);
       if (backup === null) return reply;
       return reply.code(200).send({
         schemaVersion: backup.schemaVersion,
@@ -105,7 +105,7 @@ function removeBackup(app: FastifyInstance, limiter: Limiter): void {
     "/v1/backups/:id",
     { preHandler: limiter },
     async (request, reply) => {
-      const backup = await authorizedBackup(request, reply);
+      const backup = await loadSignedBackup(request, reply);
       if (backup === null) return reply;
       await app.relay.store.deleteBackup(backup.backupId);
       return reply.code(200).send({});
