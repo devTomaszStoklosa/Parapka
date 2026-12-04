@@ -19,6 +19,11 @@ export interface Sodium {
   randomBytes(length: number): Uint8Array;
 
   signKeyPair(): KeyPair;
+  /**
+   * Ed25519 key pair derived from a 32-byte seed (`crypto_sign_seed_keypair`);
+   * the same seed always gives the same pair.
+   */
+  signKeyPairFromSeed(seed: Uint8Array): KeyPair;
   /** Detached Ed25519 signature. */
   sign(message: Uint8Array, privateKey: Uint8Array): Uint8Array;
   /** Returns false for a signature that does not match the message and key. */

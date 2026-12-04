@@ -39,6 +39,10 @@ export async function createTestSodium(): Promise<Sodium> {
       const { publicKey, privateKey } = lib.crypto_sign_keypair();
       return { publicKey, privateKey };
     },
+    signKeyPairFromSeed: (seed) => {
+      const { publicKey, privateKey } = lib.crypto_sign_seed_keypair(seed);
+      return { publicKey, privateKey };
+    },
     sign: (message, privateKey) =>
       lib.crypto_sign_detached(message, privateKey),
     verify: (signature, message, publicKey) =>

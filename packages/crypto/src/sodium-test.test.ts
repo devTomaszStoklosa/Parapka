@@ -136,6 +136,35 @@ describe("Ed25519 signatures", () => {
   });
 });
 
+describe("Ed25519 key pair from a seed", () => {
+  const seed = Uint8Array.from({ length: 32 }, (_, i) => i);
+
+  it("gives the same pair for the same seed", () => {
+    const first = sodium.signKeyPairFromSeed(seed);
+    const second = sodium.signKeyPairFromSeed(seed);
+    expect(first.publicKey).toEqual(second.publicKey);
+    expect(first.publicKey).toHaveLength(32);
+    expect(first.privateKey).toHaveLength(64);
+  });
+
+  it("gives a pair that signs and verifies", () => {
+    const { publicKey, privateKey } = sodium.signKeyPairFromSeed(seed);
+    const signature = sodium.sign(text("message"), privateKey);
+    expect(sodium.verify(signature, text("message"), publicKey)).toBe(true);
+  });
+
+  it("gives another key for another seed", () => {
+    const other = Uint8Array.from(seed, (b) => b ^ 1);
+    expect(sodium.signKeyPairFromSeed(other).publicKey).not.toEqual(
+      sodium.signKeyPairFromSeed(seed).publicKey,
+    );
+  });
+
+  it("throws for a seed of the wrong length", () => {
+    expect(() => sodium.signKeyPairFromSeed(new Uint8Array(31))).toThrow();
+  });
+});
+
 describe("crypto_kx", () => {
   it("gives the client and the server matching session keys", () => {
     const client = sodium.kxKeyPair();

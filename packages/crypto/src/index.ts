@@ -45,3 +45,11 @@ export type {
   SealResult,
   SealedCheckin,
 } from "./checkin-seal.js";
+export {
+  RECOVERY_KEY_BYTES,
+  formatRecoveryKey,
+  generateRecoveryKey,
+  parseRecoveryKey,
+} from "./recovery-key.js";
+export { deriveBackupKeys } from "./backup-keys.js";
+export type { BackupKeys } from "./backup-keys.js";

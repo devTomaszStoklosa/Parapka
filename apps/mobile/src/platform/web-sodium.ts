@@ -3,10 +3,16 @@ import type { Sodium } from "@parapka/crypto";
 
 type Sumo = typeof sumo;
 
-function signing(api: Sumo): Pick<Sodium, "signKeyPair" | "sign" | "verify"> {
+function signing(
+  api: Sumo,
+): Pick<Sodium, "signKeyPair" | "signKeyPairFromSeed" | "sign" | "verify"> {
   return {
     signKeyPair() {
       const pair = api.crypto_sign_keypair();
+      return { publicKey: pair.publicKey, privateKey: pair.privateKey };
+    },
+    signKeyPairFromSeed(seed) {
+      const pair = api.crypto_sign_seed_keypair(seed);
       return { publicKey: pair.publicKey, privateKey: pair.privateKey };
     },
     sign(msg, secret) {
