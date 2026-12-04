@@ -173,7 +173,7 @@ describe("openBackup rejects", () => {
     (index) => {
       const value = sealed();
       const ciphertext = value.ciphertext.slice();
-      ciphertext[index] ^= 1;
+      ciphertext[index] = (ciphertext[index] ?? 0) ^ 1;
       expect(() =>
         openBackup(sodium, keys(), { ...value, ciphertext }),
       ).toThrow();
