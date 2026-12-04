@@ -32,7 +32,7 @@ describe("deriveBackupKeys", () => {
 
   it("changes everything when one bit of the key changes", () => {
     const other = Uint8Array.from(sequence);
-    other[0] ^= 1;
+    other[0] = (other[0] ?? 0) ^ 1;
     const a = deriveBackupKeys(sodium, sequence);
     const b = deriveBackupKeys(sodium, other);
     expect(b.backupId).not.toEqual(a.backupId);
