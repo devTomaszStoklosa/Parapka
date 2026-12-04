@@ -28,6 +28,8 @@ export interface Platform {
   notifier?: Notifier;
   /** Saves or shares a file through the system; without it the export is hidden. */
   fileShare?: FileShare;
+  /** Test version: shows a permanent banner, because the keys are not protected by hardware (NFR-PLAT-03). */
+  testMode?: boolean;
 }
 
 const PlatformContext = createContext<Platform | null>(null);

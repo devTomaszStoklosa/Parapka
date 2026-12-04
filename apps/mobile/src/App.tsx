@@ -16,6 +16,7 @@ import { ActivityRecorder } from "./research/ActivityRecorder";
 import { SharePrivateGate } from "./sharing/SharePrivateGate";
 import { SyncRunner } from "./sync/SyncRunner";
 import { AppText } from "./ui/AppText";
+import { TestModeBanner } from "./ui/TestModeBanner";
 import { colors, spacing } from "./ui/theme";
 
 function Message({ text }: { text: TranslationKey }) {
@@ -141,7 +142,10 @@ export function App({
   return (
     <PlatformProvider platform={platform}>
       <RestartProvider value={restart}>
-        <Session platform={platform} />
+        <View style={{ flex: 1 }}>
+          {platform.testMode ? <TestModeBanner /> : null}
+          <Session platform={platform} />
+        </View>
       </RestartProvider>
     </PlatformProvider>
   );

@@ -29,5 +29,6 @@ export async function createWebPlatform(): Promise<Platform> {
     launchInvitation: createLaunchLinkReader(location, history),
     notifier: createWebNotifier(),
     fileShare: createWebFileShare(),
+    testMode: true,
   };
 }
