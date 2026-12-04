@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Envelope } from "@parapka/protocol";
 import { migrate } from "./migrate.js";
 import { acceptInvitationTx } from "./sqlite-accept.js";
+import { createSqliteBackups } from "./sqlite-backups.js";
 import {
   text,
   toChallenge,
@@ -12,12 +13,14 @@ import {
 } from "./sqlite-rows.js";
 import type {
   AcceptResult,
+  BackupRecord,
   ChallengeRecord,
   DeviceRecord,
   InvitationField,
   InvitationRecord,
   MailboxRecord,
   PushToken,
+  PutBackupResult,
   RelayStore,
   StoredDevice,
   StoredEnvelope,
@@ -33,15 +36,33 @@ const INVITATION_COLUMNS: Readonly<Record<InvitationField, string>> = {
 /** Store on `node:sqlite`; the schema comes from the numbered migrations. */
 export class SqliteStore implements RelayStore {
   private readonly db: DatabaseSync;
+  private readonly backups: ReturnType<typeof createSqliteBackups>;
 
   /** `location` is a file path or `:memory:`. */
   constructor(location: string) {
     this.db = new DatabaseSync(location);
     migrate(this.db);
+    this.backups = createSqliteBackups(this.db);
   }
 
   close(): void {
     this.db.close();
+  }
+
+  getBackup(backupId: string): Promise<BackupRecord | null> {
+    return this.backups.getBackup(backupId);
+  }
+
+  putBackup(backup: BackupRecord, max: number): Promise<PutBackupResult> {
+    return this.backups.putBackup(backup, max);
+  }
+
+  deleteBackup(backupId: string): Promise<boolean> {
+    return this.backups.deleteBackup(backupId);
+  }
+
+  deleteBackupsUpdatedBefore(cutoffMs: number): Promise<number> {
+    return this.backups.deleteBackupsUpdatedBefore(cutoffMs);
   }
 
   private one(sql: string, ...params: string[]): Row | null {

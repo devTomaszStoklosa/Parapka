@@ -37,6 +37,7 @@ describe("sqlite migrations", () => {
       { version: 2 },
       { version: 3 },
       { version: 4 },
+      { version: 5 },
     ]);
   });
 
@@ -102,6 +103,12 @@ describe("sqlite migrations", () => {
       "inviter_nonce",
       "acceptor_nonce",
       "closed_at_ms",
+      "backup_id",
+      "public_key",
+      "schema_version",
+      "counter",
+      "ciphertext",
+      "updated_at_ms",
     ]);
     const tables = db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
