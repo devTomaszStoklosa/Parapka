@@ -7,7 +7,10 @@ const DOMAIN_V2 = "parapka/pair-safety-code/v2\0";
 const KEY_LENGTH = 32;
 const HASH_LENGTH = 16;
 
-/** One side of the pairing: its public keys and its nonce. */
+/**
+ * One side of the pairing: its public keys and its nonce. A pair keeps the
+ * signature within the lint limit of four parameters.
+ */
 export interface PairParty {
   readonly keys: DevicePublicKeys;
   readonly nonce: Uint8Array;
