@@ -111,7 +111,7 @@ Schemat z `services/relay/migrations/0001_init.sql`, `0002_invitation_accept.sql
 | `mailboxes` | `pair_mailbox_id`, `device_id_a`, `device_id_b`, `created_at_ms`, `closed_at_ms` | skrzynka pary: powiązanie dwóch identyfikatorów urządzeń | otwarta do rozłączenia; zamknięta czeka na odbiór przez partnera najwyżej 30 dni (`CLOSING_TTL_MS`) |
 | `envelopes` | `seq`, `envelope_id`, `pair_mailbox_id`, `body`, `received_at_ms` | koperty: zaszyfrowane treści (relay ich nie odszyfrowuje), rozmiar i czas; `body` zawiera m.in. `senderDeviceId` | do potwierdzenia odbioru przez partnera, najwyżej 30 dni (`ENVELOPE_TTL_DAYS` w `packages/protocol/src/limits.ts`) |
 
-Relay trzyma ponadto w pamięci liczniki żądań na urządzenie (limit zapytań). Nie trafiają do bazy ani do kopii zapasowych (`retention.ts`).
+Relay trzyma ponadto w pamięci liczniki żądań na urządzenie (limit zapytań) oraz liczniki żądań na adres IP dla rejestracji i wyzwań (`ip-rate-limit.ts`): tylko w pamięci, najdłużej do 1 godziny, nie trafiają do bazy, kopii zapasowych ani logów (`retention.ts`).
 
 **Retencja.** `retention.ts` ustala górną granicę 14 dni dla danych technicznych (NFR-PRV-05). Wymienione okresy (5 minut, 24 godziny) mieszczą się w tej granicy. Okres 30 dni dla kopert i zamkniętych skrzynek jest dłuższy niż 14 dni: to zamierzone okno na odbiór przez offline'owego partnera (spec §7.4), ale należy je jawnie opisać w polityce i DPIA. Do weryfikacji z prawnikiem.
 

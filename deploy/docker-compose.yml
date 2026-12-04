@@ -8,6 +8,7 @@ services:
     restart: unless-stopped
     environment:
       RELAY_DB_PATH: /data/relay.db
+      RELAY_TRUST_PROXY: "true"
       RELAY_ALLOWED_ORIGINS: ${RELAY_ALLOWED_ORIGINS:?set RELAY_ALLOWED_ORIGINS in .env}
     volumes:
       - relay-data:/data
