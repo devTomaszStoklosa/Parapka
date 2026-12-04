@@ -3,6 +3,7 @@ import type {
   AcceptResult,
   ChallengeRecord,
   DeviceRecord,
+  InvitationField,
   InvitationRecord,
   MailboxRecord,
   PushToken,
@@ -111,6 +112,19 @@ export class MemoryStore implements RelayStore {
     });
     this.mailboxes.set(mailbox.pairMailboxId, mailbox);
     return Promise.resolve("accepted");
+  }
+
+  setInvitationField(
+    invitationId: string,
+    field: InvitationField,
+    value: string,
+  ): Promise<boolean> {
+    const invitation = this.invitations.get(invitationId);
+    if (invitation === undefined || (invitation[field] ?? null) !== null) {
+      return Promise.resolve(false);
+    }
+    this.invitations.set(invitationId, { ...invitation, [field]: value });
+    return Promise.resolve(true);
   }
 
   purgeExpired(nowMs: number): Promise<void> {

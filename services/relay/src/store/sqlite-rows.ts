@@ -13,6 +13,14 @@ export function text(row: Row, column: string): string {
   return String(row[column]);
 }
 
+/** The field is left out while the column is empty or absent. */
+function optionalText(row: Row, column: string, field: string) {
+  const value = row[column];
+  return value === null || value === undefined
+    ? {}
+    : { [field]: String(value) };
+}
+
 function num(row: Row, column: string): number {
   return Number(row[column]);
 }
@@ -54,6 +62,9 @@ export function toInvitation(row: Row): InvitationRecord {
         : text(row, "accepted_by_device_id"),
     encryptedKeysB:
       row["encrypted_keys_b"] === null ? null : text(row, "encrypted_keys_b"),
+    ...optionalText(row, "commit_b", "commitB"),
+    ...optionalText(row, "inviter_nonce", "inviterNonce"),
+    ...optionalText(row, "acceptor_nonce", "acceptorNonce"),
   };
 }
 
