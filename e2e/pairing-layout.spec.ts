@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { newUser, openTab } from "./support/app";
+import { expectSafetyCode, newUser, openTab } from "./support/app";
 import { fitsWidth } from "./support/layout";
 
 for (const width of [320, 390]) {
@@ -20,9 +20,7 @@ for (const width of [320, 390]) {
 
       await b.page.goto(link);
       for (const user of [a, b]) {
-        await expect(
-          user.page.getByRole("img", { name: /^\d( \d){5}$/ }),
-        ).toBeVisible();
+        await expectSafetyCode(user.page);
         expect(await fitsWidth(user.page)).toBe(true);
       }
       for (const user of [a, b]) {

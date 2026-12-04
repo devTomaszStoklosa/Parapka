@@ -122,13 +122,21 @@ async function createInvitation(page: Page): Promise<string> {
   return page.evaluate(() => navigator.clipboard.readText());
 }
 
+/** The commitment exchange takes a few relay polls, so the code shows late. */
+const SAFETY_CODE_TIMEOUT_MS = 30_000;
+
+/** Waits for the safety code of `page` and returns its spoken label. */
+export async function expectSafetyCode(page: Page): Promise<string> {
+  const code = page.getByRole("img", { name: /^\d( \d){5}$/ });
+  await expect(code).toBeVisible({ timeout: SAFETY_CODE_TIMEOUT_MS });
+  return (await code.getAttribute("aria-label")) ?? "";
+}
+
 /** Both people see the same six digits and confirm them; the default consents stay. */
 async function confirmPair(a: Page, b: Page) {
   const codes: string[] = [];
   for (const page of [a, b]) {
-    const code = page.getByRole("img", { name: /^\d( \d){5}$/ });
-    await expect(code).toBeVisible();
-    codes.push((await code.getAttribute("aria-label")) ?? "");
+    codes.push(await expectSafetyCode(page));
   }
   expect(codes[0]).toBe(codes[1]);
   for (const page of [a, b]) {
