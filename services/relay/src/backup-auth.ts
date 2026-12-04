@@ -21,7 +21,7 @@ function header(request: FastifyRequest, name: string): string | null {
  * request is consumed even when the check fails or there is no key (a backup
  * that does not exist).
  */
-export async function verifyBackupRequest(
+export async function checkBackupSignature(
   request: FastifyRequest,
   backupId: string,
   publicKey: string | null,

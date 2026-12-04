@@ -5,7 +5,7 @@ import { CHALLENGE_TTL_MS } from "./auth.js";
 import {
   BACKUP_CHALLENGE_PREFIX,
   parseBackupId,
-  verifyBackupRequest,
+  checkBackupSignature,
 } from "./backup-auth.js";
 import type { ChallengeResponse } from "./devices.js";
 import {
@@ -65,7 +65,7 @@ async function loadSignedBackup(
     return null;
   }
   const backup = await request.server.relay.store.getBackup(id);
-  const verified = await verifyBackupRequest(
+  const verified = await checkBackupSignature(
     request,
     id,
     backup?.publicKey ?? null,
