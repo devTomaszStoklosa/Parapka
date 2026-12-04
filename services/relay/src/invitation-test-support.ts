@@ -17,7 +17,6 @@ type Reply = Promise<LightMyRequestResponse>;
 
 /** The app, store and signed-request helpers shared by the invitation tests. */
 export interface InvitationHarness {
-  readonly app: FastifyInstance;
   readonly store: MemoryStore;
   readonly setNow: (ms: number) => void;
   readonly now: () => number;
@@ -102,9 +101,6 @@ export function createInvitationHarness(): InvitationHarness {
     app: undefined as unknown as FastifyInstance,
   };
   const harness: InvitationHarness = {
-    get app(): FastifyInstance {
-      return state.app;
-    },
     get store() {
       return state.store;
     },
