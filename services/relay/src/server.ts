@@ -19,6 +19,7 @@ const app = buildApp({
   clock,
   logger: loggerOptions(),
   allowedOrigins,
+  trustProxy: process.env["RELAY_TRUST_PROXY"] === "true",
 });
 
 const PURGE_INTERVAL_MS = 60 * 60 * 1000;

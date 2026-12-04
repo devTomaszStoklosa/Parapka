@@ -6,6 +6,13 @@ import type {
 } from "@parapka/protocol";
 import type { FastifyInstance } from "fastify";
 import { authenticate, CHALLENGE_TTL_MS, importPublicKey } from "./auth.js";
+import {
+  CHALLENGE_LIMIT,
+  CHALLENGE_WINDOW_MS,
+  createIpRateLimiter,
+  REGISTER_LIMIT,
+  REGISTER_WINDOW_MS,
+} from "./ip-rate-limit.js";
 
 export interface ChallengeResponse {
   readonly challengeId: string;
@@ -32,7 +39,12 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 function registerDevice(app: FastifyInstance): void {
-  app.post("/v1/devices", async (request, reply) => {
+  const limiter = createIpRateLimiter(
+    app.relay.clock,
+    REGISTER_LIMIT,
+    REGISTER_WINDOW_MS,
+  );
+  app.post("/v1/devices", { preHandler: limiter }, async (request, reply) => {
     const body: unknown = request.body;
     const key = isObject(body) ? body["signingPublicKey"] : undefined;
     if (typeof key !== "string" || importPublicKey(key) === null) {
@@ -53,8 +65,14 @@ function registerDevice(app: FastifyInstance): void {
 }
 
 function issueChallenge(app: FastifyInstance): void {
+  const limiter = createIpRateLimiter(
+    app.relay.clock,
+    CHALLENGE_LIMIT,
+    CHALLENGE_WINDOW_MS,
+  );
   app.post<{ Params: { id: string } }>(
     "/v1/devices/:id/challenges",
+    { preHandler: limiter },
     async (request, reply) => {
       const { store, clock } = app.relay;
       const deviceId = request.params.id;

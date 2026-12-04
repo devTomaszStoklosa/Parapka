@@ -24,11 +24,16 @@ export interface AppDependencies {
   readonly logger?: FastifyServerOptions["logger"];
   /** Origins a browser may call from (CORS); without them the relay sends no CORS headers. */
   readonly allowedOrigins?: readonly string[];
+  /** Trusts X-Forwarded-For from a reverse proxy; off by default (the socket address counts). */
+  readonly trustProxy?: boolean;
 }
 
 /** Builds the relay application; it does not listen on a port. */
 export function buildApp(deps: AppDependencies): FastifyInstance {
-  const app = Fastify({ logger: deps.logger ?? false });
+  const app = Fastify({
+    logger: deps.logger ?? false,
+    trustProxy: deps.trustProxy ?? false,
+  });
   // The domain endpoints, added later, read the store and the clock from here.
   app.decorate("relay", deps);
   app.decorateRequest("rawBody", null);
