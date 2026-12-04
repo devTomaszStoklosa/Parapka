@@ -31,12 +31,13 @@ Sprawdzić na parach testowych (na początek pierwsza para testowa, potem mały 
 6. Panel 4: Obciążenie mentalne.
 7. Synchronizacja dwóch telefonów przez szyfrowany relay E2E ✅.
 8. Powiadomienia, blokada aplikacji, usuwanie i eksport danych.
+9. Opcjonalna, domyślnie wyłączona zaszyfrowana kopia danych prywatnych i odzyskiwanie na nowym telefonie (FR-REC).
 
 ### 1.3 Poza zakresem MVP (nie-cele)
 
 - Panele 5–16 (etapy 2–4), w tym czat z podpowiedziami AI (A8). Lista w §15.
 - Płatności, freemium i subskrypcja (A6). Specyfikacja oznacza tylko funkcje planowane jako premium.
-- Szyfrowany backup danych (A5).
+- Przeniesienie na nowy telefon bez ponownego parowania i kopie niezaszyfrowane.
 - Synchronizacja P2P, wersja webowa (do testów, NFR-PLAT-03) i na tablety.
 - Kilka urządzeń na jedno konto i kilka par na jedno konto (A9).
 - Import danych z Apple Health, Google Health Connect i innych aplikacji cyklu.
@@ -100,6 +101,8 @@ Wszystkie encje mają `id` (UUIDv7), `createdAt`, `updatedAt` (HLC, §7.5) i `de
 | `MentalLoadSnapshot` | `week`, `shareByUser` (%), `itemsCount` | liczony lokalnie | nie (liczony z `CarrierChange`, więc oba telefony dochodzą do tego samego wyniku) |
 | `LocalActivityLog` | dni z otwarciem aplikacji | osoba | nigdy (tylko do raportu z §10) |
 
+Kopia zapasowa (FR-REC) nie jest encją synchronizowaną z partnerem. Zasób relaya `Backup` (`backupId`, klucz publiczny uwierzytelniający, licznik, szyfrogram, czas ostatniego zapisu) nigdy nie trafia do partnera.
+
 ## 4. Macierz udostępniania i wzajemności
 
 ### 4.1 Co widzi partner
@@ -118,6 +121,7 @@ Wszystkie encje mają `id` (UUIDv7), `createdAt`, `updatedAt` (HLC, §7.5) i `de
 | Odpowiedzi z onboardingu | telefon autora | nic, chyba że autor je pokaże 💡 | prywatne |
 | Imię i forma gramatyczna | telefon autora | całość | zawsze (potrzebne do działania pary) |
 | Blokada, PIN, ustawienia powiadomień | telefon autora | nic | — |
+| Kopia zapasowa i klucz odzyskiwania | telefon autora | nic; widzi tylko skutek unieważnienia, czyli neutralne „Para została rozłączona” (FR-PAIR-07) | kopia wyłączona (FR-REC-01) |
 
 ### 4.2 Wzajemność paneli (ZP-1)
 
@@ -154,7 +158,7 @@ Historie użytkownika:
 | FR-ONB-02 | MUST | Odpowiedzi o celach są domyślnie prywatne i służą tylko do lokalnego doboru treści 💡. Przełącznik „pokaż partnerowi” jest dostępny w onboardingu i w ustawieniach. |
 | FR-ONB-03 | MUST | Odpowiedź „mam cykl” prowadzi do ekranu z komunikatem „to nie jest metoda antykoncepcji ani narzędzie medyczne” i do konfiguracji z FR-CYC-01. Panel można włączyć także później. |
 | FR-ONB-04 | MUST | Onboarding proponuje włączenie blokady aplikacji (FR-SEC-01); można pominąć. |
-| FR-ONB-05 | MUST | Jeden ekran informuje, że dane są tylko na telefonie, a utrata telefonu oznacza utratę danych prywatnych (A5). |
+| FR-ONB-05 | MUST | Jeden ekran informuje, że dane są tylko na telefonie, a utrata telefonu oznacza utratę danych prywatnych (A5), chyba że osoba włączy opcjonalną kopię (FR-REC-01). Ekran wskazuje też ścieżkę „Mam kopię” dla osoby, która ma już klucz odzyskiwania (FR-REC-07). |
 | FR-ONB-06 | MUST | Po onboardingu aplikacja działa bez pary (A2): panel cyklu, prywatne obowiązki i rzeczy do pamiętania. Check-in i wskazówki dla partnera wymagają pary. |
 | FR-ONB-07 | SHOULD | Mediana czasu onboardingu bez konfiguracji cyklu ≤ 3 min. |
 
@@ -163,7 +167,7 @@ Kryteria akceptacji:
 - **FR-ONB-02:** Zakładając sparowaną parę i ustawienia domyślne, gdy partner otwiera profil drugiej osoby, wtedy nie widzi jej celów; gdy autor włączy „pokaż partnerowi”, wtedy partner widzi je po najbliższej synchronizacji.
 - **FR-ONB-03:** Gdy osoba wybiera „mam cykl”, wtedy przed pierwszym ekranem kalendarza musi potwierdzić przeczytanie komunikatu o braku funkcji medycznych.
 - **FR-ONB-04:** Gdy osoba pominie blokadę, wtedy onboarding nie pyta o nią ponownie, a opcja zostaje dostępna w ustawieniach.
-- **FR-ONB-05:** Ekran pojawia się w każdej ścieżce onboardingu.
+- **FR-ONB-05:** Ekran pojawia się w każdej ścieżce onboardingu i wspomina o kopii oraz o ścieżce „Mam kopię”.
 - **FR-ONB-06:** Zakładając osobę bez pary, gdy dodaje obowiązek z przypomnieniem, wtedy obowiązek zapisuje się jako prywatny, a przypomnienie pojawia się bez dostępu do sieci.
 - **FR-ONB-07:** Pomiar w testach z użytkownikami.
 
@@ -385,6 +389,36 @@ Kryteria akceptacji:
 - **FR-SEC-06:** Reset wymaga dwukrotnego potwierdzenia i jasno mówi, co zostanie utracone.
 - **FR-SEC-07:** Bez potwierdzenia pełnoletności onboarding nie przechodzi dalej.
 
+### 5.9 Kopia i odzyskiwanie (FR-REC)
+
+Historie użytkownika:
+- Jako osoba, chcę mieć możliwość odzyskania moich danych prywatnych na nowym telefonie bez konta i hasła.
+- Jako osoba, która zgubiła telefon, chcę, żeby ten telefon przestał mieć dostęp do naszego kanału.
+- Jako osoba, chcę wiedzieć, co dokładnie jest w kopii i kto ją widzi.
+
+| ID | Prio | Wymaganie |
+|---|---|---|
+| FR-REC-01 | MUST | Kopia jest opcjonalna i **domyślnie wyłączona**. Włączenie wymaga osobnej zgody lokalnej (kategoria `BACKUP`, zapis daty i wersji tekstu zgody jak w FR-PAIR-03; zgoda nie dotyczy partnera i nie jest do niego wysyłana). Ekran zgody mówi wprost: kopia jest zaszyfrowana kluczem, który zna tylko osoba; relay trzyma ją „na ślepo” i nie może jej odczytać; zgubienie klucza oznacza brak odzyskania; wyłączenie usuwa kopię z relaya. Po sparowaniu aplikacja jednorazowo podpowiada włączenie. |
+| FR-REC-02 | MUST | Klucz odzyskiwania: 160 bitów z generatora kryptograficznego, zapis w Base32 Crockforda (32 znaki) plus 2 znaki sumy kontrolnej (z BLAKE2b), wyświetlane w grupach po 4 znaki. Pokazywany **tylko raz**, z możliwością skopiowania lub zapisania; aplikacja prosi o przepisanie 3 losowych grup, zanim kopia zostanie włączona. Telefon po potwierdzeniu trzyma wyłącznie **wyprowadzone klucze kopii** (w KeyStore), nie sam klucz odzyskiwania. Z klucza wyprowadza się osobnymi kontekstami KDF: `backupId` (16 B), klucz szyfrujący (32 B) i parę Ed25519 uwierzytelniającą operacje na kopii. Haseł wybieranych przez użytkownika nie ma. |
+| FR-REC-03 | MUST | Zawartość kopii: dane prywatne z lokalnej bazy (cykl, wpisy, obowiązki prywatne, kopie wspólnych jako prywatne, ustawienia, zapisy zgód z datą i wersją), prywatny klucz podpisu starego urządzenia oraz jego identyfikator (tylko do unieważnienia po przywróceniu, FR-REC-07). Kopia **nie zawiera**: klucza uzgadniania, kluczy pary, danych otrzymanych od partnera (wskazówki, check-iny), PIN-u, tokenów push ani klucza bazy. |
+| FR-REC-04 | MUST | Format: wersja schematu, rosnący licznik kopii, dopełnienie do wielokrotności 64 KiB, `XChaCha20-Poly1305` z danymi dodatkowymi `backupId ‖ wersja ‖ licznik`, rozmiar najwyżej 4 MiB. Kryptografia tylko z libsodium (NFR-PRV-06). |
+| FR-REC-05 | MUST | Relay trzyma **jedną** kopię na `backupId`. Pierwszy zapis rejestruje klucz publiczny uwierzytelniający kopii (zaufanie przy pierwszym użyciu); kolejne zapisy, odczyty i usunięcia muszą być podpisane tym kluczem (ten sam mechanizm wyzwań co urządzenia, kluczem kopii zamiast klucza urządzenia), a licznik zapisu musi rosnąć. Odczyt wymaga podpisu, więc kopii nie da się pobierać anonimowo. Limity: rozmiar, liczba nowych kopii na adres IP na dobę (liczniki tylko w pamięci), sufit globalny. |
+| FR-REC-06 | SHOULD | Częstość: po zmianie danych najwyżej raz na dobę oraz na żądanie („Utwórz kopię teraz”). Ustawienia pokazują datę ostatniej kopii i ostrzeżenie, gdy kopia jest starsza niż 7 dni albo ostatnia próba się nie udała. |
+| FR-REC-07 | MUST | Przywracanie na nowym telefonie: w onboardingu ścieżka „Mam kopię”: wpisanie klucza (sprawdzenie sumy kontrolnej), pobranie i odszyfrowanie kopii, pokazanie daty kopii, atomowy import danych prywatnych do świeżej bazy, **nowa tożsamość urządzenia i nowy PIN**. Następnie **unieważnienie starego telefonu**: nowy telefon podpisuje starym kluczem z kopii i usuwa stare urządzenie na relayu (`DELETE /v1/devices/{id}`), co zamyka skrzynkę pary; partner dostaje neutralną informację „Para została rozłączona” (FR-PAIR-07). Przy braku sieci operacja czeka i jest ponawiana. Ponowne połączenie to nowy proces: nowe klucze i zgody od nowa (FR-PAIR-08); wspólne obowiązki wracają po ponownym połączeniu (FR-PAIR-04). |
+| FR-REC-08 | MUST | Zarządzanie: „Usuń kopię” usuwa ją na relayu (podpisem klucza kopii) i lokalne klucze kopii; „Zmień klucz odzyskiwania” tworzy nowy klucz i nową kopię, a starą usuwa. „Usuń wszystkie moje dane” (FR-SEC-04) usuwa też kopię na relayu, jeśli była włączona. |
+| FR-REC-09 | SHOULD | Ekran „Utraciłem telefon” w ustawieniach wyjaśnia: bez klucza odzyskiwania dane prywatne przepadają, a awaryjnym wyłącznikiem jest rozłączenie pary przez partnera (FR-PAIR-07). |
+
+Kryteria akceptacji:
+- **FR-REC-01:** Zakładając świeżą instalację, gdy osoba przechodzi onboarding i nie włącza kopii, wtedy kopia jest wyłączona, a relay nie dostaje żadnej kopii. Gdy osoba włącza kopię, wtedy ekran zgody zawiera cztery informacje z wymagania, a telefon zapisuje datę i wersję tekstu zgody, której nie wysyła partnerowi.
+- **FR-REC-02:** Zakładając włączanie kopii, gdy aplikacja pokazuje klucz, wtedy klucz widać tylko raz i nie da się go wyświetlić ponownie. Gdy wpisany klucz ma błędną sumę kontrolną, wtedy jest odrzucany. Gdy osoba nie przepisze poprawnie 3 losowych grup, wtedy kopia się nie włącza. Po potwierdzeniu w KeyStore są tylko wyprowadzone klucze kopii.
+- **FR-REC-03:** Zakładając kopię utworzoną na telefonie z parą, gdy test odszyfrowuje jej zawartość, wtedy nie ma w niej kluczy pary, klucza uzgadniania, wskazówek ani check-inów partnera, PIN-u, tokenów push ani klucza bazy, a są dane prywatne i klucz podpisu starego urządzenia.
+- **FR-REC-04:** Zakładając kopię, gdy test sprawdza jej format, wtedy rozmiar szyfrogramu jest wielokrotnością 64 KiB i nie przekracza 4 MiB, a zmiana `backupId`, wersji albo licznika w danych dodatkowych uniemożliwia odszyfrowanie.
+- **FR-REC-05:** Zakładając istniejącą kopię, gdy telefon wysyła zapis bez podpisu klucza kopii albo z licznikiem niższym lub równym zapisanemu, wtedy relay zwraca błąd (401 albo 409); odczyt bez podpisu też kończy się błędem.
+- **FR-REC-06:** Zakładając zmianę danych, gdy od ostatniej kopii minęło mniej niż doba, wtedy nie powstaje druga kopia w ciągu doby poza żądaniem „Utwórz kopię teraz”. Gdy ostatnia kopia jest starsza niż 7 dni albo ostatnia próba się nie udała, wtedy ustawienia pokazują ostrzeżenie.
+- **FR-REC-07:** Zakładając kopię i sparowaną parę, gdy osoba przywraca dane na nowym telefonie, wtedy po operacji stary `deviceId` nie istnieje na relayu, a para wymaga ponownego sparowania. Przy braku sieci unieważnienie jest ponawiane. Partner widzi tylko „Para została rozłączona”.
+- **FR-REC-08:** Zakładając włączoną kopię, gdy osoba wybiera „Usuń kopię”, wtedy relay zwraca 404 dla `backupId`, a lokalne klucze kopii są usunięte. To samo dotyczy „Usuń wszystkie moje dane”. Po „Zmień klucz odzyskiwania” stary `backupId` zwraca 404.
+- **FR-REC-09:** Zakładając ekran „Utraciłem telefon”, gdy osoba go otwiera, wtedy widzi, że bez klucza odzyskiwania dane prywatne przepadają, i opis rozłączenia przez partnera.
+
 ## 6. Wymagania niefunkcjonalne
 
 ### 6.1 Prywatność i bezpieczeństwo (NFR-PRV)
@@ -392,8 +426,8 @@ Kryteria akceptacji:
 | ID | Prio | Wymaganie |
 |---|---|---|
 | NFR-PRV-01 | MUST | Dane lokalne w zaszyfrowanej bazie SQLite (SQLCipher 💡). Klucz bazy to losowe 256 bitów w Keychain (iOS, dostęp `AfterFirstUnlockThisDeviceOnly`, żeby działała synchronizacja w tle) albo w Android Keystore. |
-| NFR-PRV-02 | MUST | Wyłączone systemowe kopie zapasowe danych aplikacji (Android `allowBackup="false"`, iOS wykluczenie plików z kopii iCloud), żeby nie dawać złudzenia backupu (A5). |
-| NFR-PRV-03 | MUST | Relay zna wyłącznie losowe identyfikatory skrzynek i urządzeń, klucze publiczne, szyfrogramy, ich rozmiar i czas oraz tokeny push. Nie zna imion, e-maili, numerów telefonu ani treści (A10). |
+| NFR-PRV-02 | MUST | Wyłączone systemowe kopie zapasowe danych aplikacji (Android `allowBackup="false"`, iOS wykluczenie plików z kopii iCloud), żeby nie dawać złudzenia backupu (A5). Własna zaszyfrowana kopia aplikacji (FR-REC) jest osobną, opcjonalną funkcją. |
+| NFR-PRV-03 | MUST | Relay zna wyłącznie losowe identyfikatory skrzynek i urządzeń, klucze publiczne, szyfrogramy, ich rozmiar i czas oraz tokeny push. Dodatkowo zna nieprzejrzysty szyfrogram kopii (po dopełnieniu), `backupId`, klucz publiczny uwierzytelniający kopii, licznik i czas ostatniego zapisu; nie zna treści kopii ani jej właściciela. Nie zna imion, e-maili, numerów telefonu ani treści (A10). |
 | NFR-PRV-04 | MUST | Brak SDK reklamowych i analitycznych; w MVP brak zewnętrznego zgłaszania awarii (A17). Błędy trafiają do lokalnego dziennika bez treści użytkownika, który użytkownik może wysłać ręcznie. |
 | NFR-PRV-05 | MUST | Logi relaya bez treści kopert; adresy IP i logi techniczne przechowywane najwyżej 14 dni (A21). |
 | NFR-PRV-06 | MUST | Kryptografia tylko z gotowej biblioteki (libsodium 💡), bez własnych algorytmów (intent §9, ryzyko 4). |
@@ -477,10 +511,18 @@ Biblioteki do weryfikacji przy konfiguracji projektu: `expo-sqlite` z obsługą 
 2. **Zaproszenie (A):** relay tworzy `invitationId`, jednorazowy i ważny 24 h. Kod QR i link zawierają wersję protokołu, `invitationId`, klucze publiczne A i losowy 256-bitowy sekret. Sekret nie trafia na relay w jawnej postaci.
 3. **Przyjęcie (B):** B wysyła na relay swoje klucze publiczne zaszyfrowane kluczem wyprowadzonym z sekretu, więc relay nie może ich podmienić bez znajomości sekretu, oraz zobowiązanie `commit = BLAKE2b-256("parapka/pair-commit/v1\0" ‖ klucze B (64 B) ‖ liczbaB (32 B))`, gdzie `liczbaB` to losowa liczba jednorazowa B.
 4. **Wymiana liczb przez relay:** A po odebraniu zobowiązania losuje `liczbaA` (32 B) i ją wysyła; B po jej odebraniu ujawnia `liczbaB`; A sprawdza zobowiązanie. Niezgodność odrzuca parowanie („Zaproszenie nieprawidłowe”), a pary i klucze są usuwane. Relay przechowuje zobowiązanie i liczby tylko jako nieprzejrzyste ciągi, razem z zaproszeniem (do 24 h).
-5. **Klucze pary:** oba telefony wyprowadzają kierunkowe klucze sesji (`crypto_kx`) i 6-cyfrowy kod bezpieczeństwa `reduce(BLAKE2b-128("parapka/pair-safety-code/v2\0" ‖ posortowane zestawy kluczy obu stron ‖ liczbaA ‖ liczbaB))`. Żadna ze stron nie zna liczby drugiej, zanim sama się do swojej zobowiązała, więc relay znający link nie może dobrać kluczy dających ten sam kod (FR-PAIR-02, R-11). To jedyne miejsce, gdzie kod wersji 1 zostaje zastąpiony: stara wersja kodu nie jest wspierana (brak użytkowników produkcyjnych).
+5. **Klucze pary:** oba telefony wyprowadzają kierunkowe klucze sesji (`crypto_kx`) i 6-cyfrowy kod bezpieczeństwa `reduce(BLAKE2b-128("parapka/pair-safety-code/v2\0" ‖ klucze zapraszającego (podpis 32 B, uzgadnianie 32 B) ‖ klucze przyjmującego (podpis 32 B, uzgadnianie 32 B) ‖ liczbaA ‖ liczbaB))`. Role są znane obu stronom, więc kolejność nie jest sortowana. Żadna ze stron nie zna liczby drugiej, zanim sama się do swojej zobowiązała, więc relay znający link nie może dobrać kluczy dających ten sam kod (FR-PAIR-02, R-11). To jedyne miejsce, gdzie kod wersji 1 zostaje zastąpiony: stara wersja kodu nie jest wspierana (brak użytkowników produkcyjnych).
 6. **Skrzynka pary:** relay tworzy losowy `pairMailboxId` i przypisuje do niej oba urządzenia.
 7. **Rozłączenie:** telefon wysyła ostatnią kopertę z poleceniem usunięcia i prosi relay o zamknięcie skrzynki. Relay trzyma skrzynkę w stanie „zamykana” tylko do dostarczenia tej koperty, najdłużej 30 dni, potem ją usuwa. Telefon rozłączający niszczy klucze pary od razu, drugi telefon po odebraniu polecenia.
 8. **Bez forward secrecy w MVP:** klucz pary jest stały do rozłączenia (R-2). Po MVP: rotacja kluczy, np. double ratchet.
+
+**Odzyskiwanie (FR-REC):**
+1. **Klucz:** po zgodzie telefon losuje 160 bitów i pokazuje je raz jako Base32 Crockforda (32 znaki) z 2 znakami sumy kontrolnej (BLAKE2b). Telefon nie zachowuje klucza, tylko wyprowadzone z niego klucze kopii (Keychain/Keystore).
+2. **Wyprowadzenia:** osobne konteksty KDF dają `backupId` (16 B), klucz szyfrujący (32 B) i parę Ed25519 uwierzytelniającą operacje na kopii.
+3. **Kopia:** telefon serializuje dane prywatne (FR-REC-03), dopełnia do wielokrotności 64 KiB, szyfruje (`XChaCha20-Poly1305`, dane dodatkowe `backupId ‖ wersja ‖ licznik`) i zapisuje na relayu (`PUT /v1/backups/{backupId}`) z rosnącym licznikiem. Pierwszy zapis rejestruje klucz publiczny kopii.
+4. **Przywrócenie:** na nowym telefonie wpisanie klucza odtwarza te same wyprowadzenia, telefon pobiera kopię podpisem klucza kopii, odszyfrowuje ją i importuje atomowo do świeżej bazy, z nową tożsamością urządzenia i nowym PIN-em. Pierwszy odczyt nie zna licznika, więc pokazuje datę kopii (R-16).
+5. **Unieważnienie:** nowy telefon podpisuje starym kluczem z kopii i usuwa stare urządzenie (`DELETE /v1/devices/{id}`), co zamyka skrzynkę pary; partner dostaje neutralne „Para została rozłączona”. Przy braku sieci operacja jest ponawiana.
+6. **Ponowne parowanie:** po przywróceniu para nie istnieje; nowe klucze i zgody od nowa (FR-PAIR-08, A23).
 
 ### 7.4 Koperty i protokół relaya
 
@@ -537,12 +579,18 @@ Endpointy relaya (szkic):
 | GET | `/v1/pairs/{id}/ws` | WebSocket: powiadomienie o nowych kopertach przy otwartej aplikacji. |
 | POST | `/v1/pairs/{id}/acks` | Potwierdzenie odbioru; relay usuwa potwierdzone koperty. |
 | DELETE | `/v1/pairs/{id}` | Zamknięcie skrzynki pary (rozłączenie). |
+| POST | `/v1/backups/{backupId}/challenges` | Wydanie jednorazowego wyzwania do podpisu kluczem kopii (bez uwierzytelnienia). |
+| PUT | `/v1/backups/{backupId}` | Zapis kopii; pierwszy zapis rejestruje klucz publiczny kopii. |
+| GET | `/v1/backups/{backupId}` | Odczyt kopii (podpis klucza kopii). |
+| DELETE | `/v1/backups/{backupId}` | Usunięcie kopii (podpis klucza kopii). |
 
 Endpointy `inviter-nonce` i `acceptor-nonce` są uwierzytelnione podpisem urządzenia, a zapis jest jednorazowy. Ciało zapisu i odpowiedź odczytu to `{ "nonce": "<base64url, 32 B>" }`. Odczyt przed zapisem to 404, ponowny zapis to 409, a żądanie obcego urządzenia to 403.
 
 **Uwierzytelnienie:** urządzenie pobiera wyzwanie (`challengeId`, `nonce`), jednorazowe i ważne 5 minut, i podpisuje kluczem Ed25519 tekst złożony z linii oddzielonych znakiem `\n`: prefiks `parapka-relay-auth-v1`, metoda HTTP, URL żądania, `challengeId`, `nonce` i SHA-256 surowego ciała żądania (szesnastkowo). Żądanie niesie nagłówki `X-Device-Id`, `X-Challenge-Id` i `X-Signature` (podpis w base64url bez dopełnienia). Relay zużywa wyzwanie nawet przy błędnym podpisie; każdy błąd to jednolite 401. Wszystkie endpointy poza rejestracją i wydaniem wyzwania wymagają tego uwierzytelnienia. API `WebSocket` w przeglądarce nie pozwala ustawić nagłówków, więc trasa `/v1/pairs/{id}/ws` przyjmuje też parametry zapytania `deviceId`, `challengeId` i `signature`; podpisywany tekst jest ten sam, a jako URL bierze ścieżkę z zapytaniem bez tych trzech parametrów. Zły albo brakujący podpis kończy się 401 przed upgrade'em, a logi nie zawierają zapytania. Dla przeglądarki relay obsługuje CORS: dozwolone źródła podaje zmienna `RELAY_ALLOWED_ORIGINS` (lista po przecinku; pusta oznacza brak CORS), a odpowiedź na zapytanie wstępne zezwala na metody GET, POST, PUT, DELETE i nagłówki `Content-Type`, `X-Device-Id`, `X-Challenge-Id`, `X-Signature`. Źródło spoza listy nie dostaje nagłówków CORS.
 
 Limity: koperta ≤ 64 KB, limit żądań na urządzenie, TTL niedostarczonych kopert 30 dni.
+
+**Kopie (FR-REC-05):** `backupId` to 16 bajtów w base64url bez dopełnienia. Wyzwanie i podpis działają jak dla urządzeń (powyżej), ale podpisuje je klucz kopii, a zamiast `X-Device-Id` żądanie niesie `backupId` w ścieżce; podpisywany tekst jest ten sam. Ciało `PUT` to `{ "schemaVersion": 1, "counter": <liczba>, "publicKey": "<base64url, 32 B, tylko przy pierwszym zapisie>", "ciphertext": "<base64>" }`, a odpowiedź `GET` to `{ "schemaVersion": 1, "counter": <liczba>, "ciphertext": "<base64>", "updatedAt": "<czas>" }`. Kody błędów: 400 zły format, 401 zły albo brakujący podpis, 404 brak kopii, 409 licznik niższy lub równy zapisanemu, 413 kopia większa niż 4 MiB, 429 przekroczony limit (nowe kopie na adres IP na dobę, liczniki tylko w pamięci, oraz sufit globalny). Kopia bez zapisu przez 12 miesięcy wygasa i jest usuwana (A24).
 
 **Zapieczętowanie check-inu (FR-CHK-03):**
 1. A wypełnia check-in. Telefon szyfruje odpowiedzi losowym kluczem `K_A` i wysyła je w kopercie pary jako zapieczętowane. `K_A` zostaje na telefonie A.
@@ -604,6 +652,8 @@ To nie jest zakres kodu MVP, tylko lista kontrolna przed udostępnieniem aplikac
 - [ ] Wyraźna zgoda (RODO art. 9): ekran zgody z FR-PAIR-03 z zapisem daty i wersji tekstu oraz osobna zgoda na szczegółowe wskazówki (FR-CYC-16).
 - [ ] Ocena skutków dla ochrony danych (DPIA), obejmująca relay, push i metadane (R-6).
 - [ ] Polityka prywatności i rejestr czynności przetwarzania dla relaya.
+- [ ] Polityka prywatności i DPIA opisują zaszyfrowaną kopię na relayu i jej retencję (FR-REC, A24).
+- [ ] Test przywracania na nowym telefonie i unieważnienia starego (FR-REC-07).
 - [ ] Umowa powierzenia z dostawcą hostingu relaya; analiza przekazywania tokenów push do Apple i Google.
 - [ ] Prawo do usunięcia (FR-SEC-04) i do przenoszenia danych (FR-SEC-05).
 - [ ] App Store: wytyczne dotyczące danych zdrowotnych i etykiety prywatności. Google Play: deklaracja aplikacji zdrowotnej i sekcja bezpieczeństwa danych.
@@ -634,7 +684,7 @@ Zasada: bez analityki serwerowej i bez wykorzystywania metadanych relaya do mier
 | R-1 | Partner odgadnie fazę z wzoru wskazówek. | Kategorie nie odpowiadają fazom 1:1 (§7.6); podgląd i pomijanie wskazówek (FR-CYC-06, FR-CYC-07); dla poziomu szczegółowego zgoda, podgląd i język „może” (FR-CYC-16). Limit częstości nie obowiązuje dla poziomu szczegółowego. Partner widzi poziom wskazówki (`tier`): to ryzyko zaakceptowane przez właściciela 2026-11-26 i opisane na ekranie zgody. |
 | R-2 | Brak forward secrecy: wyciek klucza pary pozwala odczytać koperty, które jeszcze leżą na relayu. | Usuwanie kopert po potwierdzeniu, TTL 30 dni, klucze w Keychain/Keystore; rotacja kluczy po MVP. |
 | R-3 | iOS nie gwarantuje dostarczenia pushy bez treści, np. po wymuszonym zamknięciu aplikacji. | Wskazówki generowane 3 dni naprzód, synchronizacja przy każdym otwarciu, Notification Service Extension (FR-NOT-03). |
-| R-4 | Utrata telefonu oznacza utratę danych prywatnych (A5). | Jasny komunikat w onboardingu (FR-ONB-05); wspólne dane zostają u partnera; backup po MVP. |
+| R-4 | Utrata telefonu oznacza utratę danych prywatnych (A5). | Jasny komunikat w onboardingu (FR-ONB-05); wspólne dane zostają u partnera; opcjonalna kopia z kluczem odzyskiwania (FR-REC). |
 | R-5 | Usunięcia danych z telefonu partnera nie da się zagwarantować (napięcie 2). | Uczciwy opis na ekranie zgody, polecenie usunięcia, zniszczenie kluczy; surowe dane cyklu nigdy nie opuszczają telefonu. |
 | R-6 | Metadane relaya: relay wie, że dwa pseudonimowe urządzenia tworzą parę i kiedy się komunikują. | Brak danych osobowych na relayu, krótka retencja logów, DPIA. |
 | R-7 | Moduły natywne (SQLCipher, libsodium, NSE) komplikują projekt Expo i aktualizacje SDK. | Development build od pierwszego dnia; wczesny prototyp parowania i kopert przed budową paneli. |
@@ -644,6 +694,9 @@ Zasada: bez analityki serwerowej i bez wykorzystywania metadanych relaya do mier
 | R-11 | Przy parowaniu przez link relay lub osoba trzecia znająca link podstawia własne klucze i próbuje dopasować kod. | Kod ze zobowiązaniem (FR-PAIR-02), spalenie zaproszenia po niezgodzie, 24 h ważności, skan QR na miejscu bez tego ryzyka. |
 | R-12 | Klucze w przeglądarce nie mają ochrony sprzętowej; XSS lub dostęp do profilu przeglądarki ujawnia tożsamość urządzenia i dane. | CSP i nagłówki w Caddy, komunikat testowy (NFR-PLAT-03), zawinięcie kluczy później. |
 | R-13 | Osoba z dostępem do odblokowanego telefonu może zablokować PIN właścicielowi serią błędnych prób. | Dane nie są usuwane, zostaje biometria, a przy włączonej kopii (po wdrożeniu odzyskiwania) reset i przywrócenie z kopii (FR-SEC-01, FR-SEC-06). |
+| R-14 | Wyciek klucza odzyskiwania daje dostęp do prywatnej kopii. | Jasna informacja „hasło do sejfu” na ekranie zgody, rotacja klucza (FR-REC-08), kopia nie zawiera kluczy pary (FR-REC-03). |
+| R-15 | Anonimowe tworzenie kopii wyczerpuje dysk relaya. | Limity rozmiaru, liczby nowych kopii na IP i sufit globalny (FR-REC-05), wygasanie po 12 miesiącach bez zapisu (A24). |
+| R-16 | Relay cofa kopię do starszej wersji. | Licznik zapisu (FR-REC-05) i data kopii pokazana przy przywracaniu; pierwszy odczyt na nowym telefonie nie zna licznika. |
 
 ## 12. Napięcia z intent.md i propozycje
 
@@ -664,7 +717,7 @@ Zasada: bez analityki serwerowej i bez wykorzystywania metadanych relaya do mier
 | A2 | Aplikacja działa dla jednej osoby przed dołączeniem partnera; po sparowaniu osoba wybiera, co udostępnić (intent, pytanie 8). | FR-ONB-06, FR-PAIR-04 |
 | A3 | W MVP wskazówki powstają tylko z panelu cyklu; wskazówki dla partnera bez cyklu (pytanie 7) pozostają otwarte, a model danych je dopuszcza. | FR-CYC-08, FR-CHK-08 |
 | A4 | Konflikty: ostatnia zmiana pola wygrywa (HLC); check-iny, wpisy i zmiany nosiciela tylko dopisywane; wskazówki jednokierunkowe; bez CRDT. | §7.5 |
-| A5 | Backup poza MVP; systemowe kopie wyłączone; po zmianie telefonu wspólne dane zostają u partnera, prywatne przepadają (pytanie 2). | FR-ONB-05, NFR-PRV-02 |
+| A5 | Kopia opcjonalna, domyślnie wyłączona, zaszyfrowana kluczem odzyskiwania, którego zna tylko osoba; systemowe kopie wyłączone; bez kopii prywatne dane przepadają przy utracie telefonu. | FR-ONB-05, NFR-PRV-02, FR-REC |
 | A6 | Płatności poza MVP; jako premium planowane są historia i trendy, kolejne panele i czat AI (intent §8). | §1.3, FR-CHK-09 |
 | A7 | Relay wysyła push bez treści przez APNs i FCM; wszystkie widoczne powiadomienia tworzy telefon. | FR-NOT-02 |
 | A8 | Czat AI poza MVP (etap 2). | §15 |
@@ -682,6 +735,8 @@ Zasada: bez analityki serwerowej i bez wykorzystywania metadanych relaya do mier
 | A20 | Zapomniany PIN bez biometrii oznacza reset aplikacji. | FR-SEC-06 |
 | A21 | Relay hostowany w UE; TTL kopert 30 dni; logi techniczne najwyżej 14 dni. | §7.1, NFR-PRV-05, NFR-SYNC-02 |
 | A22 | Treści szczegółowe i oczekiwania są orientacyjne i nie mają przeglądu specjalistów. | FR-CYC-16, FR-CYC-20, FR-CYC-22, §8 |
+| A23 | Po przywróceniu na nowym telefonie zawsze obowiązuje ponowne sparowanie (stary telefon jest unieważniany). | FR-REC-07 |
+| A24 | Kopia wygasa po 12 miesiącach bez zapisu. | FR-REC-05, R-15 |
 
 ## 14. Otwarte pytania
 
@@ -689,7 +744,7 @@ Z intent §10:
 
 | # | Pytanie | Stan po specyfikacji |
 |---|---|---|
-| 2 | Szyfrowany backup danych | MVP bez backupu (A5); decyzja potrzebna przed udostępnieniem poza testy. |
+| 2 | Szyfrowany backup danych | Rozstrzygnięte 2026-12-04: kopia opcjonalna wg FR-REC (A5). |
 | 3 | Czat AI w wersji komercyjnej | Otwarte, poza MVP. |
 | 4 | Model cenowy i funkcje darmowe | Otwarte (A6). |
 | 5 | Rynek startowy i język | MVP po polsku, teksty gotowe do tłumaczenia; decyzja o angielskim otwarta. |
@@ -715,4 +770,4 @@ Nowe:
 - **Etap 3: życie rodzinne** (panele 10–13).
 - **Etap 4: długi horyzont** (panele 14–16); „temperatura związku” korzysta z historii check-inów.
 - Kolejność etapów do ustalenia 💡.
-- Poza etapami: szyfrowany backup, wiele urządzeń na konto, rotacja kluczy (forward secrecy), płatności.
+- Poza etapami: wiele urządzeń na konto, rotacja kluczy pary (forward secrecy), płatności, przeniesienie na nowy telefon bez ponownego parowania.
