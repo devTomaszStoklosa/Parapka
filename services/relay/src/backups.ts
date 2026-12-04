@@ -81,9 +81,12 @@ async function authorizedBackup(
   return backup;
 }
 
-function readBackup(app: FastifyInstance): void {
+type Limiter = ReturnType<typeof createIpRateLimiter>;
+
+function readBackup(app: FastifyInstance, limiter: Limiter): void {
   app.get<{ Params: { id: string } }>(
     "/v1/backups/:id",
+    { preHandler: limiter },
     async (request, reply) => {
       const backup = await authorizedBackup(request, reply);
       if (backup === null) return reply;
@@ -97,9 +100,10 @@ function readBackup(app: FastifyInstance): void {
   );
 }
 
-function removeBackup(app: FastifyInstance): void {
+function removeBackup(app: FastifyInstance, limiter: Limiter): void {
   app.delete<{ Params: { id: string } }>(
     "/v1/backups/:id",
+    { preHandler: limiter },
     async (request, reply) => {
       const backup = await authorizedBackup(request, reply);
       if (backup === null) return reply;
@@ -112,6 +116,11 @@ function removeBackup(app: FastifyInstance): void {
 /** Registers the backup challenge, read and delete routes. */
 export function registerBackupRoutes(app: FastifyInstance): void {
   issueChallenge(app);
-  readBackup(app);
-  removeBackup(app);
+  const limiter = createIpRateLimiter(
+    app.relay.clock,
+    CHALLENGE_LIMIT,
+    CHALLENGE_WINDOW_MS,
+  );
+  readBackup(app, limiter);
+  removeBackup(app, limiter);
 }

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildApp } from "./app.js";
 import { CHALLENGE_TTL_MS } from "./auth.js";
 import { parseBackupId } from "./backup-auth.js";
 import {
   T0,
+  buildProxiedApp,
   createBackupHarness,
+  statusFromIp,
   type BackupKey,
 } from "./backup-test-support.js";
 import { CHALLENGE_LIMIT } from "./ip-rate-limit.js";
-import { MemoryStore } from "./store/memory-store.js";
 
 const harness = createBackupHarness();
 const { signedCall, newBackupKey, backupIdOf, challenge } = harness;
@@ -95,25 +95,35 @@ describe("POST /v1/backups/{id}/challenges", () => {
   });
 
   it("limits the requests per IP", async () => {
-    const app = buildApp({
-      store: new MemoryStore(),
-      clock: { nowMs: () => T0 },
-      trustProxy: true,
-    });
+    const app = buildProxiedApp();
     const id = backupIdOf(newBackupKey());
-    const post = async (ip: string): Promise<number> =>
-      (
-        await app.inject({
-          method: "POST",
-          url: `/v1/backups/${id}/challenges`,
-          headers: { "x-forwarded-for": ip },
-        })
-      ).statusCode;
+    const request = {
+      method: "POST" as const,
+      url: `/v1/backups/${id}/challenges`,
+    };
     for (let i = 0; i < CHALLENGE_LIMIT; i += 1) {
-      expect(await post("10.0.0.1")).toBe(201);
+      expect(await statusFromIp(app, request, "10.0.0.1")).toBe(201);
     }
-    expect(await post("10.0.0.1")).toBe(429);
-    expect(await post("10.0.0.2")).toBe(201);
+    expect(await statusFromIp(app, request, "10.0.0.1")).toBe(429);
+    expect(await statusFromIp(app, request, "10.0.0.2")).toBe(201);
+  });
+});
+
+describe("rate limit of GET and DELETE /v1/backups/{id}", () => {
+  it.each(["GET", "DELETE"] as const)("limits %s per IP", async (method) => {
+    const app = buildProxiedApp();
+    const id = backupIdOf(newBackupKey());
+    const request = { method, url: `/v1/backups/${id}` };
+    for (let i = 0; i < CHALLENGE_LIMIT; i += 1) {
+      expect(await statusFromIp(app, request, "10.0.0.1")).not.toBe(429);
+    }
+    const limited = await app.inject({
+      ...request,
+      headers: { "x-forwarded-for": "10.0.0.1" },
+    });
+    expect(limited.statusCode).toBe(429);
+    expect(limited.json()).toEqual({ error: "too many requests" });
+    expect(await statusFromIp(app, request, "10.0.0.2")).not.toBe(429);
   });
 });
 

@@ -132,3 +132,25 @@ export function createBackupHarness(): BackupHarness {
       send(state.app, key, { method, backupId }, options),
   };
 }
+
+/** An app that trusts the proxy header, so a test can choose the client IP. */
+export function buildProxiedApp(): FastifyInstance {
+  return buildApp({
+    store: new MemoryStore(),
+    clock: { nowMs: () => T0 },
+    trustProxy: true,
+  });
+}
+
+/** Sends an unsigned request from the given IP and returns the status. */
+export async function statusFromIp(
+  app: FastifyInstance,
+  request: { method: "GET" | "DELETE" | "POST"; url: string },
+  ip: string,
+): Promise<number> {
+  const response = await app.inject({
+    ...request,
+    headers: { "x-forwarded-for": ip },
+  });
+  return response.statusCode;
+}
