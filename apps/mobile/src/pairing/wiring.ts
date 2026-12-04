@@ -29,6 +29,7 @@ import {
   type DisconnectRepository,
 } from "./disconnect-repository";
 import { createPairRepository, type PairRepository } from "./pair-repository";
+import { SafetyCodeEnded, SafetyCodePending } from "./safety-code";
 
 export interface Wiring {
   inviter: Inviter;
@@ -52,14 +53,20 @@ export function safetyCodeLoader(
     const pair = await pairs.current();
     if (!pair) throw new Error("There is no pair to compare");
     if (pair.safetyCode !== undefined) return pair.safetyCode;
-    if (!pair.handshake) throw new Error("The pair has no safety code");
+    if (!pair.handshake) {
+      await pairs.remove();
+      throw new SafetyCodeEnded("invalid");
+    }
     const peer = decodeDevicePublicKeys({
       signing: pair.signingPublicKey,
       agreement: pair.agreementPublicKey,
     });
     const step = await advanceHandshake(deps, pair.handshake, peer);
-    if (step.status !== "ready")
-      throw new Error("The safety code is not ready");
+    if (step.status === "invalid" || step.status === "expired") {
+      await pairs.remove();
+      throw new SafetyCodeEnded(step.status);
+    }
+    if (step.status !== "ready") throw new SafetyCodePending();
     await pairs.completeHandshake(step.safetyCode);
     return step.safetyCode;
   };

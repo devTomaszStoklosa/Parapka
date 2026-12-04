@@ -119,6 +119,8 @@ export const pl = {
       same: "Kody są takie same",
       different: "Różnią się",
     },
+    waitingCode:
+      "Czekamy na drugą osobę, żeby porównać kody. Zostaw to okno otwarte.",
     rejected:
       "Para została odrzucona. Kody się różniły, więc nic nie zostało zapisane.",
     errors: {
@@ -129,7 +131,7 @@ export const pl = {
         "To nie jest poprawne zaproszenie. Poproś partnera o nowe.",
       inviterPaired: "Ta osoba jest już w parze z kimś innym.",
       timeout:
-        "Druga osoba jeszcze nie odpowiedziała. Poproś ją o otwarcie aplikacji i spróbuj ponownie za chwilę.",
+        "Druga osoba jeszcze nie odpowiedziała. Wróć do ekranu Para, tam wymiana będzie kontynuowana.",
       invalid:
         "Odpowiedź partnera jest nieprawidłowa. Utwórz nowe zaproszenie.",
     },

@@ -18,6 +18,8 @@ import type { Acceptor, AcceptResult } from "./acceptor";
 import type { CreateResult, Inviter, PollResult } from "./inviter";
 import type { Pair } from "./pair-repository";
 import { PairingScreen } from "./PairingScreen";
+import { WAITING_POLL_MS } from "./PairingWaiting";
+import { SafetyCodeEnded, SafetyCodePending } from "./safety-code";
 import { qrMatrix } from "./invitation-link";
 
 const p = pl.pairing;
@@ -349,4 +351,67 @@ it("says the pairing is unavailable when accepting throws", async () => {
   await open(fakeInviter(), null, undefined, accept);
   await paste("abc");
   expect(screen.getByRole("alert").textContent).toBe(p.unavailable);
+});
+
+const pendingPair = pair("pending-confirmation");
+
+it("waits for the other person and shows the code on a later turn", async () => {
+  const load = vi
+    .fn<() => Promise<string>>()
+    .mockRejectedValueOnce(new SafetyCodePending())
+    .mockRejectedValueOnce(new SafetyCodePending())
+    .mockResolvedValue("777888");
+  await open(fakeInviter(), pendingPair, load);
+  expect(screen.getByText(p.waitingCode)).toBeTruthy();
+  await flush(WAITING_POLL_MS);
+  expect(screen.getByRole("img", { name: "7 7 7 8 8 8" })).toBeTruthy();
+});
+
+it.each([
+  ["invalid", p.errors.invalid],
+  ["expired", p.errors.expired],
+] as const)(
+  "returns to the start with a notice when the exchange is %s",
+  async (reason, text) => {
+    const load = () => Promise.reject(new SafetyCodeEnded(reason));
+    await open(fakeInviter(), pendingPair, load);
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByRole("button", { name: p.invite })).toBeTruthy();
+  },
+);
+
+it("shows a notice when the waiting ends in failure", async () => {
+  const load = () => Promise.reject(new SafetyCodeEnded("expired"));
+  const stored = pendingPair;
+  await open(
+    fakeInviter(),
+    stored,
+    vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new SafetyCodePending())
+      .mockRejectedValueOnce(new SafetyCodePending())
+      .mockImplementation(load),
+  );
+  await flush(WAITING_POLL_MS);
+  expect(screen.getByText(p.errors.expired)).toBeTruthy();
+});
+
+it("goes back to the start when the waiting is cancelled", async () => {
+  const inviter = fakeInviter();
+  const load = () => Promise.reject(new SafetyCodePending());
+  await open(inviter, pendingPair, load);
+  await click(p.cancel);
+  expect(inviter.reject).toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: p.invite })).toBeTruthy();
+});
+
+it("moves to the waiting view when the other person has not answered", async () => {
+  const accept = fakeAcceptor({ status: "timeout" });
+  const load = () => Promise.reject(new SafetyCodePending());
+  await open(fakeInviter(), null, load, accept);
+  fireEvent.change(screen.getByLabelText(p.paste.label), {
+    target: { value: "link" },
+  });
+  await click(p.paste.connect);
+  expect(screen.getByText(p.waitingCode)).toBeTruthy();
 });

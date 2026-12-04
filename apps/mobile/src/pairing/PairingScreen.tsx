@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { ConsentScreen } from "../consent/ConsentScreen";
 import type { ConsentRepository } from "../consent/consent-repository";
 import type { ProfileRepository } from "../data/profile-repository";
-import { t } from "../i18n";
+import { t, type TranslationKey } from "../i18n";
 import { Button } from "../onboarding/controls";
 import type { PartnerProfileRepository } from "../sync/partner-profile-repository";
 import type { PauseRepository } from "../sync/pause-repository";
@@ -16,18 +16,41 @@ import { InviteScreen } from "./InviteScreen";
 import type { Acceptor } from "./acceptor";
 import type { Inviter } from "./inviter";
 import type { PairRepository } from "./pair-repository";
-import { PasteInvitation } from "./PasteInvitation";
+import { IdleView } from "./IdleView";
+import { PairingWaiting } from "./PairingWaiting";
+import { SafetyCodeEnded, SafetyCodePending } from "./safety-code";
 import { SafetyCodeScreen } from "./SafetyCodeScreen";
 
 type PairingView =
   | { kind: "loading" }
-  | { kind: "idle"; rejected: boolean }
+  | { kind: "idle"; rejected: boolean; notice?: TranslationKey }
+  | { kind: "waiting" }
   | { kind: "invite" }
   | { kind: "safety"; code: string }
   | { kind: "consent" }
   | { kind: "paired" }
   | { kind: "ended" }
   | { kind: "unavailable" };
+
+const noticeView = (reason: "invalid" | "expired"): PairingView => ({
+  kind: "idle",
+  rejected: false,
+  notice:
+    reason === "invalid" ? "pairing.errors.invalid" : "pairing.errors.expired",
+});
+
+/** The view of a pair that waits for the safety code. */
+async function pendingView(
+  loadSafetyCode: () => Promise<string>,
+): Promise<PairingView> {
+  try {
+    return { kind: "safety", code: await loadSafetyCode() };
+  } catch (error) {
+    if (error instanceof SafetyCodePending) return { kind: "waiting" };
+    if (error instanceof SafetyCodeEnded) return noticeView(error.reason);
+    throw error;
+  }
+}
 
 /** Reads the stored pair: what the person sees when the screen opens. */
 function useInitialView(
@@ -47,7 +70,7 @@ function useInitialView(
       .then(async (pair) => {
         if (pair?.state === "confirmed") {
           show({ kind: (await consent.canSync()) ? "paired" : "consent" });
-        } else if (pair) show({ kind: "safety", code: await loadSafetyCode() });
+        } else if (pair) show(await pendingView(loadSafetyCode));
         else if ((await disconnect.state()) === "by-partner") {
           show({ kind: "ended" });
         } else show({ kind: "idle", rejected: false });
@@ -60,28 +83,6 @@ function useInitialView(
     };
   }, [pairs, consent, disconnect, loadSafetyCode]);
   return [view, setView];
-}
-
-function IdleView({
-  rejected,
-  acceptor,
-  onInvite,
-  onAccepted,
-}: {
-  rejected: boolean;
-  acceptor: Pick<Acceptor, "accept">;
-  onInvite: () => void;
-  onAccepted: (safetyCode: string) => void;
-}) {
-  return (
-    <View>
-      {rejected && (
-        <AppText accessibilityRole="alert">{t("pairing.rejected")}</AppText>
-      )}
-      <Button primary label={t("pairing.invite")} onPress={onInvite} />
-      <PasteInvitation acceptor={acceptor} onAccepted={onAccepted} />
-    </View>
-  );
 }
 
 /** The name of the partner once the first exchange brought it; none before. */
@@ -187,6 +188,32 @@ function ConsentStep({
   );
 }
 
+function WaitingStep({
+  loadSafetyCode,
+  inviter,
+  go,
+  setView,
+}: {
+  loadSafetyCode: () => Promise<string>;
+  inviter: Inviter;
+  go: (next: PairingView) => () => void;
+  setView: (view: PairingView) => void;
+}) {
+  return (
+    <PairingWaiting
+      load={loadSafetyCode}
+      inviter={inviter}
+      onReady={(code) => {
+        go({ kind: "safety", code })();
+      }}
+      onEnded={(reason) => {
+        setView(noticeView(reason));
+      }}
+      onCancel={go({ kind: "idle", rejected: false })}
+    />
+  );
+}
+
 interface PairingScreenProps {
   inviter: Inviter;
   acceptor: Pick<Acceptor, "accept">;
@@ -273,14 +300,9 @@ function PairingBody({
     case "loading":
     case "unavailable":
       return <Status kind={view.kind} />;
+    case "waiting":
+      return <WaitingStep {...props} go={go} setView={setView} />;
     case "idle":
-      return (
-        <IdleView
-          rejected={view.rejected}
-          acceptor={acceptor}
-          onInvite={go({ kind: "invite" })}
-          onAccepted={showCode}
-        />
-      );
+      return <IdleView {...view} acceptor={acceptor} go={go} />;
   }
 }

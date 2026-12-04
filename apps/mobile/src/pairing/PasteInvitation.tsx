@@ -33,9 +33,12 @@ export function acceptFailureMessage(
 export function PasteInvitation({
   acceptor,
   onAccepted,
+  onWaiting,
 }: {
   acceptor: Pick<Acceptor, "accept">;
   onAccepted: (safetyCode: string) => void;
+  /** Called instead of the timeout message: the exchange goes on in the waiting view. */
+  onWaiting?: () => void;
 }) {
   const [text, setText] = useState("");
   const [message, setMessage] = useState<TranslationKey | null>(null);
@@ -48,6 +51,7 @@ export function PasteInvitation({
       (result) => {
         setBusy(false);
         if (result.status === "accepted") onAccepted(result.safetyCode);
+        else if (result.status === "timeout" && onWaiting) onWaiting();
         else setMessage(acceptFailureMessage(result.status));
       },
       () => {
