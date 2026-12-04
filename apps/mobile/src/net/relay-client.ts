@@ -10,6 +10,8 @@ import {
   type Envelope,
   type FetchEnvelopesResponse,
   type FetchInvitationKeysResponse,
+  type InvitationNonceResponse,
+  type PutInvitationNonceRequest,
   type RegisterDeviceRequest,
   type RegisterDeviceResponse,
   type SendEnvelopeRequest,
@@ -61,10 +63,15 @@ export interface RelayClient {
   acceptInvitation(
     invitationId: string,
     encryptedKeys: string,
+    commit?: string,
   ): Promise<AcceptInvitationResponse>;
   fetchInvitationKeys(
     invitationId: string,
   ): Promise<FetchInvitationKeysResponse>;
+  putInviterNonce(invitationId: string, nonce: string): Promise<void>;
+  getInviterNonce(invitationId: string): Promise<InvitationNonceResponse>;
+  putAcceptorNonce(invitationId: string, nonce: string): Promise<void>;
+  getAcceptorNonce(invitationId: string): Promise<InvitationNonceResponse>;
   sendEnvelope(
     pairId: string,
     envelope: Envelope,
@@ -240,6 +247,37 @@ function pairMethods(
   };
 }
 
+function nonceMethods(
+  base: string,
+  options: RelayClientOptions,
+): Pick<
+  RelayClient,
+  | "putInviterNonce"
+  | "getInviterNonce"
+  | "putAcceptorNonce"
+  | "getAcceptorNonce"
+> {
+  const signed = (method: string, path: string, body?: unknown) =>
+    perform(options, base, { method, path, body, signed: true });
+  const path = (invitationId: string, role: string) =>
+    `/v1/invitations/${id(invitationId)}/${role}-nonce`;
+  const put = async (invitationId: string, role: string, nonce: string) => {
+    await signed("PUT", path(invitationId, role), {
+      nonce,
+    } satisfies PutInvitationNonceRequest);
+  };
+  const get = async (invitationId: string, role: string) =>
+    (await signed("GET", path(invitationId, role))) as InvitationNonceResponse;
+  return {
+    putInviterNonce: (invitationId, nonce) =>
+      put(invitationId, "inviter", nonce),
+    getInviterNonce: (invitationId) => get(invitationId, "inviter"),
+    putAcceptorNonce: (invitationId, nonce) =>
+      put(invitationId, "acceptor", nonce),
+    getAcceptorNonce: (invitationId) => get(invitationId, "acceptor"),
+  };
+}
+
 /** The relay client: signs every authenticated request with a fresh challenge (spec 7.4). */
 export function createRelayClient(options: RelayClientOptions): RelayClient {
   const base = options.baseUrl.replace(/\/+$/, "");
@@ -249,6 +287,7 @@ export function createRelayClient(options: RelayClientOptions): RelayClient {
     `/v1/devices/${id(requireCredentials(options).deviceId)}`;
   return {
     ...pairMethods(base, options),
+    ...nonceMethods(base, options),
     registerDevice: async (signingPublicKey) =>
       (await perform(options, base, {
         method: "POST",
@@ -266,9 +305,10 @@ export function createRelayClient(options: RelayClientOptions): RelayClient {
       (await signed("POST", "/v1/invitations", {
         deviceId: requireCredentials(options).deviceId,
       } satisfies CreateInvitationRequest)) as CreateInvitationResponse,
-    acceptInvitation: async (invitationId, encryptedKeys) =>
+    acceptInvitation: async (invitationId, encryptedKeys, commit) =>
       (await signed("POST", `/v1/invitations/${id(invitationId)}/accept`, {
         encryptedKeys,
+        ...(commit === undefined ? {} : { commit }),
       } satisfies AcceptInvitationRequest)) as AcceptInvitationResponse,
     fetchInvitationKeys: async (invitationId) =>
       (await signed(

@@ -139,6 +139,64 @@ it("builds the WebSocket URL with the credentials in the query", async () => {
   );
 });
 
+it("accepts an invitation with and without a commitment", async () => {
+  const { client, requests } = setup({ status: 200, body: {} });
+  await client.acceptInvitation("i", "SEALED", "COMMIT");
+  await client.acceptInvitation("i", "SEALED");
+  const bodies = requests
+    .filter((r) => r.url.endsWith("/accept"))
+    .map((r) => r.body);
+  expect(bodies).toEqual([
+    '{"encryptedKeys":"SEALED","commit":"COMMIT"}',
+    '{"encryptedKeys":"SEALED"}',
+  ]);
+});
+
+it.each([
+  ["putInviterNonce", "inviter-nonce"],
+  ["putAcceptorNonce", "acceptor-nonce"],
+] as const)("%s sends the nonce signed", async (name, suffix) => {
+  const { client, requests } = setup({ status: 204 });
+  await client[name]("i 1", "N");
+  const request = requests[1];
+  expect(request?.method).toBe("PUT");
+  expect(request?.url).toBe(
+    `https://relay.example/v1/invitations/i%201/${suffix}`,
+  );
+  expect(request?.body).toBe('{"nonce":"N"}');
+  expect(request?.headers["X-Device-Id"]).toBe("dev1");
+  expect(request?.headers["X-Challenge-Id"]).toBe("chal");
+  expect(request?.headers["X-Signature"]).toBeDefined();
+});
+
+it.each([
+  ["getInviterNonce", "inviter-nonce"],
+  ["getAcceptorNonce", "acceptor-nonce"],
+] as const)("%s returns the decoded nonce", async (name, suffix) => {
+  const { client, requests } = setup({ status: 200, body: { nonce: "N" } });
+  expect(await client[name]("i 1")).toEqual({ nonce: "N" });
+  const request = requests[1];
+  expect(request?.method).toBe("GET");
+  expect(request?.url).toBe(
+    `https://relay.example/v1/invitations/i%201/${suffix}`,
+  );
+  expect(request?.body).toBeUndefined();
+  expect(request?.headers["X-Device-Id"]).toBe("dev1");
+  expect(request?.headers["X-Challenge-Id"]).toBe("chal");
+  expect(request?.headers["X-Signature"]).toBeDefined();
+});
+
+it("maps nonce route errors to notFound and conflict", async () => {
+  const missing = setup({ status: 404, body: { error: "x" } });
+  await expect(missing.client.getInviterNonce("i")).rejects.toMatchObject({
+    kind: "notFound",
+  });
+  const taken = setup({ status: 409, body: { error: "x" } });
+  await expect(taken.client.putInviterNonce("i", "N")).rejects.toMatchObject({
+    kind: "conflict",
+  });
+});
+
 const statuses: [number, RelayErrorKind][] = [
   [400, "invalid"],
   [401, "unauthorized"],
