@@ -37,7 +37,7 @@ Sprawdzić na parach testowych (na początek pierwsza para testowa, potem mały 
 - Panele 5–16 (etapy 2–4), w tym czat z podpowiedziami AI (A8). Lista w §15.
 - Płatności, freemium i subskrypcja (A6). Specyfikacja oznacza tylko funkcje planowane jako premium.
 - Szyfrowany backup danych (A5).
-- Synchronizacja P2P, wersja webowa i na tablety.
+- Synchronizacja P2P, wersja webowa (do testów, NFR-PLAT-03) i na tablety.
 - Kilka urządzeń na jedno konto i kilka par na jedno konto (A9).
 - Import danych z Apple Health, Google Health Connect i innych aplikacji cyklu.
 - Jakiekolwiek funkcje medyczne: antykoncepcja, wyznaczanie dni płodnych, diagnozy (intent §8, napięcie 3).
@@ -177,7 +177,7 @@ Historie użytkownika:
 | ID | Prio | Wymaganie |
 |---|---|---|
 | FR-PAIR-01 | MUST | Osoba A tworzy zaproszenie: kod QR i link. Zaproszenie zawiera klucze publiczne A i jednorazowy sekret, jest jednorazowe i ważne 24 h (§7.3). |
-| FR-PAIR-02 | MUST | Osoba B (po onboardingu) skanuje kod albo otwiera link. Telefony wymieniają klucze przez relay ✅. Przy połączeniu przez link oba telefony pokazują ten sam 6-cyfrowy kod bezpieczeństwa, który osoby porównują (np. przez telefon) i potwierdzają; przy skanowaniu QR na miejscu porównanie nie jest wymagane. |
+| FR-PAIR-02 | MUST | Osoba B (po onboardingu) skanuje kod albo otwiera link. Telefony wymieniają klucze przez relay ✅. Kod bezpieczeństwa liczą oba telefony ze skrótu kluczy obu stron i dwóch losowych liczb jednorazowych (po jednej od każdej strony): B zobowiązuje się do swojej liczby (wysyła jej skrót) przed poznaniem liczby A i ujawnia ją dopiero po otrzymaniu liczby A, a A sprawdza zobowiązanie (§7.3). Przy połączeniu przez link oba telefony pokazują ten sam 6-cyfrowy kod, który osoby porównują (np. przez telefon) i potwierdzają; przy skanowaniu QR na miejscu porównanie nie jest wymagane. Pojawia się tylko krótkie oczekiwanie na drugą stronę. |
 | FR-PAIR-03 | MUST | Przed pierwszą synchronizacją każda osoba osobno widzi ekran zgody ✅: każda kategoria danych z opisem, co i w jakiej formie zobaczy partner, oraz przełącznik. Stany domyślne według §4.1 (A11). Ekran mówi wprost, że usunięcie danych z telefonu partnera po rozłączeniu jest możliwe tylko w miarę możliwości technicznych (FR-PAIR-07). Telefon zapisuje datę i wersję tekstu zgody. |
 | FR-PAIR-04 | MUST | Po sparowaniu aplikacja jednorazowo pyta, które prywatne obowiązki i rzeczy do pamiętania przenieść do wspólnych; domyślnie żadne (A2). |
 | FR-PAIR-05 | MUST | Zgody można zmieniać w każdej chwili (Ustawienia → Prywatność). Wyłączenie kategorii: telefon przestaje wysyłać i przyjmować dane tej kategorii; dla `CYCLE_HINTS` i `CHECKIN` wysyła też polecenie usunięcia już udostępnionych danych; wyłączenie `CYCLE_DETAIL` albo jednego tematu wysyła polecenie usunięcia tylko szczegółowych wskazówek (FR-CYC-19), nie wszystkich; wspólne obowiązki i rzeczy do pamiętania zostają u obojga jako kopie. Partner widzi, że kategoria jest wyłączona, bez powodu i bez powiadomienia (N-5). |
@@ -188,7 +188,10 @@ Historie użytkownika:
 
 Kryteria akceptacji:
 - **FR-PAIR-01:** Gdy zaproszenie zostało już użyte albo minęły 24 h, wtedy próba jego użycia kończy się komunikatem „Zaproszenie wygasło”, a relay nie łączy kont.
-- **FR-PAIR-02:** Zakładając połączenie przez link, gdy relay podmieni klucz publiczny, wtedy kody bezpieczeństwa na telefonach się różnią, a synchronizacja nie rusza, dopóki obie osoby nie potwierdzą zgodności kodów.
+- **FR-PAIR-02 (a):** Zakładając relay, który zna link i podmienia klucze, gdy strony porównują kody, wtedy kody się różnią z prawdopodobieństwem 1 − 10⁻⁶ na próbę napastnika, bo żadna ze stron nie zna liczby drugiej, zanim się do swojej zobowiązała. Synchronizacja nie rusza, dopóki obie osoby nie potwierdzą zgodności kodów.
+- **FR-PAIR-02 (b):** Zakładając zobowiązanie niezgodne z ujawnioną liczbą, gdy A to sprawdza, wtedy parowanie jest odrzucone („Zaproszenie nieprawidłowe”), a pary i klucze są usuwane.
+- **FR-PAIR-02 (c):** Zakładając niezgodne kody, gdy osoby je odrzucą, wtedy zaproszenie jest spalone: ponowna próba wymaga nowego zaproszenia.
+- **FR-PAIR-02 (d):** Zakładając wygasanie zaproszenia (24 h), gdy druga strona nie odpowie, wtedy użytkownik widzi „Zaproszenie wygasło”.
 - **FR-PAIR-03:** Zakładając świeżo sparowaną parę, gdy osoba z cyklem nie włączy `CYCLE_HINTS`, wtedy na telefon partnera nie trafia żadna koperta z tej kategorii (weryfikacja w logach testowych klienta).
 - **FR-PAIR-04:** Gdy osoba zamknie pytanie bez wyboru, wtedy wszystkie wcześniejsze pozycje zostają prywatne.
 - **FR-PAIR-05:** Zakładając włączone `CHECKIN`, gdy osoba je wyłączy, wtedy po synchronizacji na telefonie partnera nie ma jej odpowiedzi check-in, a partner widzi „Check-in wyłączony”, bez powiadomienia.
@@ -364,16 +367,17 @@ Kryteria akceptacji:
 
 | ID | Prio | Wymaganie |
 |---|---|---|
-| FR-SEC-01 | MUST | Blokada aplikacji 💡: 6-cyfrowy PIN albo biometria; blokada po przejściu w tło natychmiast (domyślnie), po 1 min albo po 5 min. Po 5 błędnych próbach PIN-u rosnące opóźnienie. |
+| FR-SEC-01 | MUST | Blokada aplikacji 💡: 6-cyfrowy PIN albo biometria; blokada po przejściu w tło natychmiast (domyślnie), po 1 min albo po 5 min. Po 5 błędnych próbach PIN-u rosnące opóźnienie; po 30 kolejnych błędnych próbach (liczonych od ostatniego udanego odblokowania, niezależnie od zegara) PIN przestaje być przyjmowany: pozostaje biometria (jeśli włączona) albo reset aplikacji (FR-SEC-06). Dane nie są usuwane automatycznie. |
 | FR-SEC-02 | MUST | Zasłonięcie zawartości w przełączniku aplikacji; na Androidzie opcjonalna blokada zrzutów ekranu (`FLAG_SECURE`). |
 | FR-SEC-03 | MUST NOT | Brak śledzenia lokalizacji, statusu „online”, potwierdzeń odczytu i historii aktywności partnera 💡 (zasada 6). |
 | FR-SEC-04 | MUST | „Usuń wszystkie moje dane”: rozłączenie pary według FR-PAIR-07, usunięcie urządzenia na relayu, wyczyszczenie bazy i kluczy z telefonu. |
 | FR-SEC-05 | SHOULD | Eksport własnych danych do pliku JSON (RODO art. 20) przez systemowe okno udostępniania. |
-| FR-SEC-06 | MUST | Zapomniany PIN: odblokowanie biometrią, jeśli jest włączona; w przeciwnym razie tylko reset aplikacji, czyli utrata danych prywatnych. Wspólne obowiązki i rzeczy do pamiętania partner może udostępnić ponownie po nowym połączeniu (FR-PAIR-04) (A20). |
+| FR-SEC-06 | MUST | Zapomniany PIN: odblokowanie biometrią, jeśli jest włączona; w przeciwnym razie tylko reset aplikacji, czyli utrata danych prywatnych. Reset jest też drogą po zablokowaniu PIN-u limitem z FR-SEC-01. Wspólne obowiązki i rzeczy do pamiętania partner może udostępnić ponownie po nowym połączeniu (FR-PAIR-04) (A20). |
 | FR-SEC-07 | MUST | Aplikacja tylko dla osób pełnoletnich: potwierdzenie w onboardingu i oznaczenie wieku w sklepach (A18). |
 
 Kryteria akceptacji:
 - **FR-SEC-01:** Gdy aplikacja wraca z tła przy ustawieniu „natychmiast”, wtedy ekran blokady pojawia się przed jakąkolwiek treścią.
+- **FR-SEC-01:** Zakładając 30 błędnych prób z rzędu, gdy ktoś wpisuje poprawny PIN, wtedy aplikacja go nie przyjmuje i proponuje biometrię albo reset.
 - **FR-SEC-02:** Podgląd aplikacji w przełączniku pokazuje zasłonę, nie treść.
 - **FR-SEC-03:** Model danych i API relaya nie mają pól lokalizacji, statusu obecności ani potwierdzeń odczytu.
 - **FR-SEC-04:** Po operacji baza lokalna i Keychain/Keystore nie zawierają danych aplikacji, a relay zwraca 404 dla tego urządzenia.
@@ -422,6 +426,10 @@ Kryteria akceptacji:
 |---|---|---|
 | NFR-PLAT-01 | MUST | iOS 16+ i Android 10+, tylko telefony, orientacja pionowa (A16). |
 | NFR-PLAT-02 | MUST | Jedno urządzenie na konto (A9). |
+| NFR-PLAT-03 | MUST | Wersja przeglądarkowa służy do testów. Klucze prywatne i klucz bazy leżą w IndexedDB tej samej przeglądarki bez ochrony sprzętowej, więc PIN jej nie chroni kryptograficznie. Aplikacja w przeglądarce pokazuje stały, widoczny komunikat, że nie należy w niej przechowywać prawdziwych danych, do czasu wprowadzenia zawinięcia kluczy kluczem z WebAuthn PRF lub frazą. Natywne aplikacje używają Keychain i Keystore (NFR-PRV-01). |
+
+Kryterium akceptacji:
+- **NFR-PLAT-03:** Zakładając uruchomienie w przeglądarce, gdy aplikacja się otwiera, wtedy komunikat jest widoczny na każdym ekranie lub w stałym pasku.
 
 ### 6.5 Jakość (NFR-QA)
 
@@ -467,11 +475,12 @@ Biblioteki do weryfikacji przy konfiguracji projektu: `expo-sqlite` z obsługą 
 
 1. **Pierwsze uruchomienie:** telefon generuje parę kluczy podpisu (Ed25519) i parę kluczy uzgadniania (X25519); klucze prywatne trafiają do Keychain/Keystore. Identyfikator urządzenia jest pochodną klucza publicznego podpisu (pierwsze 16 bajtów BLAKE2b-512, base64url), więc telefon zna go lokalnie od utworzenia kluczy, bez sieci i bez pary. Rejestracja urządzenia na relayu przesyła tylko klucz publiczny podpisu, relay wylicza ten sam identyfikator, a powtórzona rejestracja tego samego klucza jest idempotentna i niczego nie nadpisuje; kolejne żądania są uwierzytelniane podpisem wyzwania serwera, bez haseł (A10).
 2. **Zaproszenie (A):** relay tworzy `invitationId`, jednorazowy i ważny 24 h. Kod QR i link zawierają wersję protokołu, `invitationId`, klucze publiczne A i losowy 256-bitowy sekret. Sekret nie trafia na relay w jawnej postaci.
-3. **Przyjęcie (B):** B wysyła na relay swoje klucze publiczne zaszyfrowane kluczem wyprowadzonym z sekretu, więc relay nie może ich podmienić bez znajomości sekretu.
-4. **Klucze pary:** oba telefony wyprowadzają kierunkowe klucze sesji (`crypto_kx`) i 6-cyfrowy kod bezpieczeństwa ze skrótu obu kluczy publicznych. Kod chroni połączenie przez link, bo link mógł przejść przez komunikator, który zna sekret (FR-PAIR-02).
-5. **Skrzynka pary:** relay tworzy losowy `pairMailboxId` i przypisuje do niej oba urządzenia.
-6. **Rozłączenie:** telefon wysyła ostatnią kopertę z poleceniem usunięcia i prosi relay o zamknięcie skrzynki. Relay trzyma skrzynkę w stanie „zamykana” tylko do dostarczenia tej koperty, najdłużej 30 dni, potem ją usuwa. Telefon rozłączający niszczy klucze pary od razu, drugi telefon po odebraniu polecenia.
-7. **Bez forward secrecy w MVP:** klucz pary jest stały do rozłączenia (R-2). Po MVP: rotacja kluczy, np. double ratchet.
+3. **Przyjęcie (B):** B wysyła na relay swoje klucze publiczne zaszyfrowane kluczem wyprowadzonym z sekretu, więc relay nie może ich podmienić bez znajomości sekretu, oraz zobowiązanie `commit = BLAKE2b-256("parapka/pair-commit/v1\0" ‖ klucze B (64 B) ‖ liczbaB (32 B))`, gdzie `liczbaB` to losowa liczba jednorazowa B.
+4. **Wymiana liczb przez relay:** A po odebraniu zobowiązania losuje `liczbaA` (32 B) i ją wysyła; B po jej odebraniu ujawnia `liczbaB`; A sprawdza zobowiązanie. Niezgodność odrzuca parowanie („Zaproszenie nieprawidłowe”), a pary i klucze są usuwane. Relay przechowuje zobowiązanie i liczby tylko jako nieprzejrzyste ciągi, razem z zaproszeniem (do 24 h).
+5. **Klucze pary:** oba telefony wyprowadzają kierunkowe klucze sesji (`crypto_kx`) i 6-cyfrowy kod bezpieczeństwa `reduce(BLAKE2b-128("parapka/pair-safety-code/v2\0" ‖ posortowane zestawy kluczy obu stron ‖ liczbaA ‖ liczbaB))`. Żadna ze stron nie zna liczby drugiej, zanim sama się do swojej zobowiązała, więc relay znający link nie może dobrać kluczy dających ten sam kod (FR-PAIR-02, R-11). To jedyne miejsce, gdzie kod wersji 1 zostaje zastąpiony: stara wersja kodu nie jest wspierana (brak użytkowników produkcyjnych).
+6. **Skrzynka pary:** relay tworzy losowy `pairMailboxId` i przypisuje do niej oba urządzenia.
+7. **Rozłączenie:** telefon wysyła ostatnią kopertę z poleceniem usunięcia i prosi relay o zamknięcie skrzynki. Relay trzyma skrzynkę w stanie „zamykana” tylko do dostarczenia tej koperty, najdłużej 30 dni, potem ją usuwa. Telefon rozłączający niszczy klucze pary od razu, drugi telefon po odebraniu polecenia.
+8. **Bez forward secrecy w MVP:** klucz pary jest stały do rozłączenia (R-2). Po MVP: rotacja kluczy, np. double ratchet.
 
 ### 7.4 Koperty i protokół relaya
 
@@ -517,13 +526,19 @@ Endpointy relaya (szkic):
 | PUT | `/v1/devices/{id}/push-token` | Token APNs/FCM. |
 | DELETE | `/v1/devices/{id}` | Usunięcie urządzenia i wszystkich jego danych. |
 | POST | `/v1/invitations` | Utworzenie zaproszenia. |
-| POST | `/v1/invitations/{id}/accept` | Przyjęcie zaproszenia i utworzenie skrzynki pary. |
-| GET | `/v1/invitations/{id}/keys` | Pobranie przez A zaszyfrowanych kluczy B i `pairMailboxId` skrzynki pary (po przyjęciu zaproszenia); 410, gdy para już nie istnieje. |
+| POST | `/v1/invitations/{id}/accept` | Przyjęcie zaproszenia i utworzenie skrzynki pary; w ciele także `commit` (base64url, 32 B). |
+| GET | `/v1/invitations/{id}/keys` | Pobranie przez A zaszyfrowanych kluczy B, `commit` i `pairMailboxId` skrzynki pary (po przyjęciu zaproszenia); 410, gdy para już nie istnieje. |
+| PUT | `/v1/invitations/{id}/inviter-nonce` | Zapis `liczbaA` przez A (jednorazowy). |
+| GET | `/v1/invitations/{id}/inviter-nonce` | Odczyt `liczbaA` przez B. |
+| PUT | `/v1/invitations/{id}/acceptor-nonce` | Zapis `liczbaB` przez B, dopiero gdy `liczbaA` jest na relayu (jednorazowy). |
+| GET | `/v1/invitations/{id}/acceptor-nonce` | Odczyt `liczbaB` przez A. |
 | POST | `/v1/pairs/{id}/envelopes` | Wysłanie koperty. |
 | GET | `/v1/pairs/{id}/envelopes?after={cursor}` | Pobranie kopert; przy otwartej aplikacji także przez WebSocket. |
 | GET | `/v1/pairs/{id}/ws` | WebSocket: powiadomienie o nowych kopertach przy otwartej aplikacji. |
 | POST | `/v1/pairs/{id}/acks` | Potwierdzenie odbioru; relay usuwa potwierdzone koperty. |
 | DELETE | `/v1/pairs/{id}` | Zamknięcie skrzynki pary (rozłączenie). |
+
+Endpointy `inviter-nonce` i `acceptor-nonce` są uwierzytelnione podpisem urządzenia, a zapis jest jednorazowy. Ciało zapisu i odpowiedź odczytu to `{ "nonce": "<base64url, 32 B>" }`. Odczyt przed zapisem to 404, ponowny zapis to 409, a żądanie obcego urządzenia to 403.
 
 **Uwierzytelnienie:** urządzenie pobiera wyzwanie (`challengeId`, `nonce`), jednorazowe i ważne 5 minut, i podpisuje kluczem Ed25519 tekst złożony z linii oddzielonych znakiem `\n`: prefiks `parapka-relay-auth-v1`, metoda HTTP, URL żądania, `challengeId`, `nonce` i SHA-256 surowego ciała żądania (szesnastkowo). Żądanie niesie nagłówki `X-Device-Id`, `X-Challenge-Id` i `X-Signature` (podpis w base64url bez dopełnienia). Relay zużywa wyzwanie nawet przy błędnym podpisie; każdy błąd to jednolite 401. Wszystkie endpointy poza rejestracją i wydaniem wyzwania wymagają tego uwierzytelnienia. API `WebSocket` w przeglądarce nie pozwala ustawić nagłówków, więc trasa `/v1/pairs/{id}/ws` przyjmuje też parametry zapytania `deviceId`, `challengeId` i `signature`; podpisywany tekst jest ten sam, a jako URL bierze ścieżkę z zapytaniem bez tych trzech parametrów. Zły albo brakujący podpis kończy się 401 przed upgrade'em, a logi nie zawierają zapytania. Dla przeglądarki relay obsługuje CORS: dozwolone źródła podaje zmienna `RELAY_ALLOWED_ORIGINS` (lista po przecinku; pusta oznacza brak CORS), a odpowiedź na zapytanie wstępne zezwala na metody GET, POST, PUT, DELETE i nagłówki `Content-Type`, `X-Device-Id`, `X-Challenge-Id`, `X-Signature`. Źródło spoza listy nie dostaje nagłówków CORS.
 
@@ -626,6 +641,9 @@ Zasada: bez analityki serwerowej i bez wykorzystywania metadanych relaya do mier
 | R-8 | Treści szczegółowe i oczekiwania nie mają przeglądu specjalistów (i nie będą go miały). | Trwałe `unreviewed`, etykieta z FR-CYC-22, testy pewności, uczciwy zapis w §9. |
 | R-9 | Wskazówka o bliskości zostanie odebrana jako presja albo użyta do kontroli. | Temat wyłączony domyślnie, nota bez presji, tłumienie przy niskiej ochocie, pomijanie i wymiana (FR-CYC-07), pauza (FR-PAIR-06). |
 | R-10 | Treści orientacyjne zostaną odebrane jako porada medyczna. | Etykieta „Treści orientacyjne, nie porada medyczna” (FR-CYC-22), język „może”, brak diagnoz, leków i dawek (FR-CYC-03), komunikat z FR-CYC-15. |
+| R-11 | Przy parowaniu przez link relay lub osoba trzecia znająca link podstawia własne klucze i próbuje dopasować kod. | Kod ze zobowiązaniem (FR-PAIR-02), spalenie zaproszenia po niezgodzie, 24 h ważności, skan QR na miejscu bez tego ryzyka. |
+| R-12 | Klucze w przeglądarce nie mają ochrony sprzętowej; XSS lub dostęp do profilu przeglądarki ujawnia tożsamość urządzenia i dane. | CSP i nagłówki w Caddy, komunikat testowy (NFR-PLAT-03), zawinięcie kluczy później. |
+| R-13 | Osoba z dostępem do odblokowanego telefonu może zablokować PIN właścicielowi serią błędnych prób. | Dane nie są usuwane, zostaje biometria, a przy włączonej kopii (po wdrożeniu odzyskiwania) reset i przywrócenie z kopii (FR-SEC-01, FR-SEC-06). |
 
 ## 12. Napięcia z intent.md i propozycje
 
