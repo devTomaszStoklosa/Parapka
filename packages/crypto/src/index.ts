@@ -56,9 +56,9 @@ export type { BackupKeys } from "./backup-keys.js";
 export {
   BACKUP_BLOCK_BYTES,
   BACKUP_MAX_BYTES,
+  BACKUP_NONCE_BYTES,
   BACKUP_SCHEMA_VERSION,
-  NONCE_BYTES,
-  TAG_BYTES,
+  BACKUP_TAG_BYTES,
   backupAdditionalData,
   openBackup,
   sealBackup,

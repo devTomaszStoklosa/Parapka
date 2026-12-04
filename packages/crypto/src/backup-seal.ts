@@ -4,8 +4,8 @@ import type { Sodium } from "./sodium.js";
 export const BACKUP_SCHEMA_VERSION = 1;
 export const BACKUP_BLOCK_BYTES = 65_536;
 export const BACKUP_MAX_BYTES = 4_194_304;
-export const NONCE_BYTES = 24;
-export const TAG_BYTES = 16;
+export const BACKUP_NONCE_BYTES = 24;
+export const BACKUP_TAG_BYTES = 16;
 
 const BACKUP_ID_BYTES = 16;
 const LENGTH_BYTES = 4;
@@ -67,7 +67,7 @@ export function sealBackup(
   data: Uint8Array,
   counter: number,
 ): SealedBackup {
-  const overhead = LENGTH_BYTES + NONCE_BYTES + TAG_BYTES;
+  const overhead = LENGTH_BYTES + BACKUP_NONCE_BYTES + BACKUP_TAG_BYTES;
   if (overhead + data.length > BACKUP_MAX_BYTES) {
     throw new Error("Backup too large");
   }
@@ -78,11 +78,11 @@ export function sealBackup(
   );
   const blocks = Math.ceil((overhead + data.length) / BACKUP_BLOCK_BYTES);
   const plain = new Uint8Array(
-    blocks * BACKUP_BLOCK_BYTES - NONCE_BYTES - TAG_BYTES,
+    blocks * BACKUP_BLOCK_BYTES - BACKUP_NONCE_BYTES - BACKUP_TAG_BYTES,
   );
   new DataView(plain.buffer).setUint32(0, data.length);
   plain.set(data, LENGTH_BYTES);
-  const nonce = sodium.randomBytes(NONCE_BYTES);
+  const nonce = sodium.randomBytes(BACKUP_NONCE_BYTES);
   const encrypted = sodium.aeadEncrypt(
     plain,
     additionalData,
@@ -122,9 +122,9 @@ export function openBackup(
     sealed.counter,
   );
   const plain = sodium.aeadDecrypt(
-    ciphertext.subarray(NONCE_BYTES),
+    ciphertext.subarray(BACKUP_NONCE_BYTES),
     additionalData,
-    ciphertext.subarray(0, NONCE_BYTES),
+    ciphertext.subarray(0, BACKUP_NONCE_BYTES),
     keys.encryptionKey,
   );
   const length = new DataView(

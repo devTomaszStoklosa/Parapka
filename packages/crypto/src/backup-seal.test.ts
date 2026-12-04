@@ -3,9 +3,9 @@ import { deriveBackupKeys } from "./backup-keys.js";
 import {
   BACKUP_BLOCK_BYTES,
   BACKUP_MAX_BYTES,
+  BACKUP_NONCE_BYTES,
   BACKUP_SCHEMA_VERSION,
-  NONCE_BYTES,
-  TAG_BYTES,
+  BACKUP_TAG_BYTES,
   backupAdditionalData,
   openBackup,
   sealBackup,
@@ -38,7 +38,7 @@ function sampleData(length: number): Uint8Array {
 /** Builds a sealed backup around a hand-made plaintext. */
 function sealPlain(plain: Uint8Array): SealedBackup {
   const { backupId, encryptionKey } = keys();
-  const nonce = sodium.randomBytes(NONCE_BYTES);
+  const nonce = sodium.randomBytes(BACKUP_NONCE_BYTES);
   const encrypted = sodium.aeadEncrypt(
     plain,
     backupAdditionalData(backupId, BACKUP_SCHEMA_VERSION, COUNTER),
@@ -51,15 +51,15 @@ function sealPlain(plain: Uint8Array): SealedBackup {
   return { schemaVersion: BACKUP_SCHEMA_VERSION, counter: COUNTER, ciphertext };
 }
 
-const PLAIN_BYTES = BACKUP_BLOCK_BYTES - NONCE_BYTES - TAG_BYTES;
+const PLAIN_BYTES = BACKUP_BLOCK_BYTES - BACKUP_NONCE_BYTES - BACKUP_TAG_BYTES;
 
 describe("constants", () => {
   it("have the specified values", () => {
     expect(BACKUP_SCHEMA_VERSION).toBe(1);
     expect(BACKUP_BLOCK_BYTES).toBe(65_536);
     expect(BACKUP_MAX_BYTES).toBe(4_194_304);
-    expect(NONCE_BYTES).toBe(24);
-    expect(TAG_BYTES).toBe(16);
+    expect(BACKUP_NONCE_BYTES).toBe(24);
+    expect(BACKUP_TAG_BYTES).toBe(16);
   });
 });
 
