@@ -17,6 +17,18 @@ Stany: **zrobione w kodzie**, **dokument-szkic**, **wymaga właściciela** (decy
 | 9 | Uczciwy zapis o braku przeglądu specjalistów w polityce prywatności i w aplikacji (FR-CYC-22), z akceptacją ryzyka przez właściciela. **Przeglądu specjalistów nie będzie** (decyzja właściciela z 2026-11-25; spec §8, §14 pytanie 6) | wymaga właściciela | status w danych: `content/phases.json` (`"review": "unreviewed"`), `content/` biblioteka (`contentVersion`); oznaczenie w UI: `apps/mobile/src/cycle/PhaseCard.tsx`; zapis w `docs/privacy-policy.md` (sekcja „Treści orientacyjne”). Planowane w serii #390, jeszcze nie w kodzie: trwałe `unreviewed` dla treści szczegółowych i oczekiwań, etykieta z FR-CYC-22 i testy słów pewności | Akceptacja ryzyka przez właściciela. Ocena prawna sformułowania etykiety i zapisu w polityce: do weryfikacji z prawnikiem. Testy z osobami z cyklem jako głównymi odbiorcami (FR-CYC-12) zostają. |
 | 10 | Konsultacja z prawnikiem od ochrony danych | wymaga właściciela | brak (decyzja właściciela) | Wybór prawnika i konsultacja obejmująca pozycje 1 do 5 i 7. Wszystkie oceny prawne w tym dokumencie: do weryfikacji z prawnikiem. |
 
+### Planowane (seria #473, jeszcze nie w kodzie)
+
+Pozycje dla zaszyfrowanej kopii (FR-REC, #479) i kodu bezpieczeństwa ze zobowiązaniem (#478). Numeracja kontynuuje tabelę.
+
+| # | Pozycja | Stan | Dowód | Co zostało |
+|---|---|---|---|---|
+| 11 | Polityka prywatności i DPIA opisują zaszyfrowaną kopię | dokument-szkic | `docs/privacy-policy.md`, `docs/dpia.md`, `docs/records-of-processing.md`, `docs/data-inventory.md` (podsekcje „Planowane”) | Zamiana opisów planowanych w fakty po wdrożeniu kopii; ocena prawna kopii: do weryfikacji z prawnikiem. |
+| 12 | Test przywracania na nowym telefonie: nowa tożsamość, unieważnienie starego telefonu, ponowne parowanie | do powstania | brak, funkcja jeszcze nie w kodzie | Wykonać test ręczny po wdrożeniu FR-REC. |
+| 13 | Test usunięcia kopii: po usunięciu relay odpowiada 404 | do powstania | brak, funkcja jeszcze nie w kodzie | Wykonać test po wdrożeniu FR-REC-08, także dla „Usuń wszystkie moje dane”. |
+| 14 | Sprawdzenie, że klucz odzyskiwania nie jest zapisany ani logowany | do powstania | brak, funkcja jeszcze nie w kodzie | Przegląd magazynu kluczy, bazy i logów po wdrożeniu FR-REC. |
+| 15 | Test kodu bezpieczeństwa ze zobowiązaniem: kody różnią się, gdy relay podmieni klucze | do powstania | brak, funkcja jeszcze nie w kodzie | Wykonać test po wdrożeniu #478. |
+
 ## Uwagi
 
 - Testy end-to-end w przeglądarce (`e2e/`, `npm run e2e`) działają poza bramkami pipeline'u (`plan.md`, NFR-QA-03) i nie zastępują sprawdzenia na telefonach (M9).

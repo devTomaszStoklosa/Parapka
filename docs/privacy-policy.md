@@ -45,6 +45,8 @@ Wszystko, co idzie do partnera, jest szyfrowane end-to-end na Twoim telefonie (l
 
 Relay nie zna imion, e-maili ani numerów telefonu (inwentarz §2; NFR-PRV-03). Okres 30 dni jest dłuższy niż 14 dni dla danych technicznych; to okno na odbiór przez partnera, który był offline (inwentarz §2, „Retencja”). Ocena: do weryfikacji z prawnikiem.
 
+**Zaszyfrowana kopia (opcjonalna; planowane w serii #473, jeszcze nie w aplikacji).** Za Twoją zgodą możesz zapisać na relayu zaszyfrowaną kopię swoich danych, żeby odzyskać je na nowym telefonie (inwentarz §1.7 i §2, „Planowane”). Kopia może zawierać dane o zdrowiu, nie zawiera kluczy pary ani danych od partnera. Szyfrujemy ją na Twoim telefonie kluczem odzyskiwania, który znasz tylko Ty. Relay nie ma tego klucza, więc nie może jej odczytać, a odczytać ją może tylko osoba z kluczem odzyskiwania. Relay widzi rozmiar kopii (po dopełnieniu) i czas ostatniego zapisu. Kopia wygasa po 12 miesiącach bez zapisu. Okres 12 miesięcy: do weryfikacji z prawnikiem.
+
 ### Logi i kopie zapasowe
 
 - **Logi relaya** zawierają tylko metodę, wzorzec trasy, status, czas obsługi i numer żądania. Nie ma w nich adresów IP, identyfikatorów ani treści (inwentarz §3; `services/relay/src/logging.ts`). Logi rotują się: 3 pliki po 10 MB. Rotacja zależy od rozmiaru, nie od czasu (inwentarz §3).
@@ -55,6 +57,7 @@ Relay nie zna imion, e-maili ani numerów telefonu (inwentarz §2; NFR-PRV-03). 
 
 - **Dane cyklu** (zdrowie, RODO art. 9): przetwarzamy na podstawie Twojej wyraźnej zgody (art. 9 ust. 2 lit. a), zbieranej na ekranie zgody z zapisem daty i wersji tekstu (`apps/mobile/src/consent/consent-repository.ts`, FR-PAIR-03; `docs/release-checklist.md`, poz. 1). Na relayu dane cyklu są wyłącznie w zaszyfrowanych kopertach i w postaci gotowej wskazówki. Podstawa prawna: do weryfikacji z prawnikiem.
 - **Szczegółowe wskazówki** (planowane w serii #390): osobna, wyraźna zgoda z art. 9 ust. 2 lit. a, udzielana temat po temacie, z podglądem dokładnych tekstów i informacją, że partner zobaczy poziom wskazówki. Domyślnie wyłączone. Podstawa prawna i forma zgody: do weryfikacji z prawnikiem.
+- **Zaszyfrowana kopia** (planowane w serii #473): osobna zgoda `BACKUP` (art. 6 ust. 1 lit. a, a dla danych o zdrowiu art. 9 ust. 2 lit. a), z zapisem daty i wersji tekstu, niezależna od zgód na dane partnera. Możesz ją wycofać jednym ruchem w aplikacji. Podstawa prawna i forma zgody: do weryfikacji z prawnikiem.
 - **Dane techniczne relaya** (identyfikatory, koperty, logi): dostarczanie wiadomości między Tobą a partnerem i bezpieczeństwo działania. Podstawa prawna: `[DO UZUPEŁNIENIA]` (do weryfikacji z prawnikiem).
 
 ## Treści orientacyjne
@@ -85,6 +88,7 @@ Powiadomienia są lokalne. Tryb dyskretny jest domyślnie włączony: poza aplik
   4. na końcu czyści bazę i klucze na telefonie.
 
   Gdy relay jest nieosiągalny, operacja kończy się komunikatem i nie czyści telefonu, abyś mógł/mogła spróbować ponownie. Luka: kopie bazy relaya (14 najnowszych) znikają dopiero przy rotacji (inwentarz §4).
+- **Usunięcie kopii** (planowane w serii #473, FR-REC-08): w aplikacji wyłączasz kopię i usuwasz ją z relaya; po usunięciu relay odpowiada, że kopii nie ma (404). „Usuń wszystkie moje dane” usuwa też kopię na relayu.
 - **Wycofanie zgody**: zgody na poszczególne kategorie udostępniania partnerowi wyłączasz w Ustawieniach, w sekcji prywatności (`apps/mobile/src/consent/PrivacySettings.tsx`, `ConsentToggles.tsx`). Zapis zgody jest usuwany przy rozłączeniu pary (`apps/mobile/src/pairing/clear-pair.ts`, `consent.clear()`; inwentarz §1.1, `consent`).
 - **Skarga do organu nadzorczego** (UODO): `[DO UZUPEŁNIENIA]` (do weryfikacji z prawnikiem).
 
@@ -101,3 +105,4 @@ Powiadomienia są lokalne. Tryb dyskretny jest domyślnie włączony: poza aplik
 - Push (APNs, FCM), SQLCipher i Keychain/Keystore: M9.
 - Umowa powierzenia z Oracle (inwentarz §4).
 - Ocena prawna zgody na szczegółowe wskazówki (w tym widoczny dla partnera poziom wskazówki) oraz sformułowania etykiety „Treści orientacyjne, nie porada medyczna” i zapisu o braku przeglądu specjalistów.
+- Planowane (seria #473): ocena prawna zaszyfrowanej kopii na relayu: czy dla relaya są to dane osobowe, okres 12 miesięcy i zgoda `BACKUP`. Oczekuje na weryfikację prawnika.
