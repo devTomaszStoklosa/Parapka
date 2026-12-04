@@ -15,6 +15,9 @@ export const FREE_ATTEMPTS = 5;
 /** Delay after the 5th wrong attempt, then after each next one; the last step repeats. */
 export const DELAY_STEPS_MS: readonly number[] = [30_000, 60_000, 300_000];
 
+/** Hard limit of wrong attempts, independent of the clock. */
+export const MAX_ATTEMPTS = 30;
+
 export interface LockState {
   readonly locked: boolean;
   readonly timeout: LockTimeout;
@@ -73,6 +76,12 @@ export function recordFailure(state: LockState, clock: Clock): LockState {
     failedAttempts,
     blockedUntilMs: clock.nowMs() + (DELAY_STEPS_MS[step] ?? 0),
   };
+}
+
+export function isPinDisabled(
+  state: Pick<LockState, "failedAttempts">,
+): boolean {
+  return state.failedAttempts >= MAX_ATTEMPTS;
 }
 
 /** Milliseconds until the next attempt is accepted; 0 when it is accepted now. */

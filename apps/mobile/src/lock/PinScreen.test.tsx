@@ -86,6 +86,27 @@ it("tells about the delay in neutral words", async () => {
   unmount();
 });
 
+it("closes the PIN after the attempt limit but keeps the forgot link", async () => {
+  const onAttempt = vi.fn().mockResolvedValue({ status: "disabled" });
+  const onForgot = vi.fn();
+  render(
+    <PinScreen
+      mode="unlock"
+      clock={clock}
+      onAttempt={onAttempt}
+      onDone={vi.fn()}
+      onForgot={onForgot}
+    />,
+  );
+  typePin("111111");
+  expect(await screen.findByText(t("lock.pin.disabled"))).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>("Cyfra 1 z 6").readOnly).toBe(
+    true,
+  );
+  fireEvent.click(screen.getByRole("button", { name: t("lock.pin.forgot") }));
+  expect(onForgot).toHaveBeenCalled();
+});
+
 it("calls onForgot from the link", () => {
   const onForgot = vi.fn();
   render(
