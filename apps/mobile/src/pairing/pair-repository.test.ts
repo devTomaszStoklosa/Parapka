@@ -127,6 +127,51 @@ describe("PairRepository", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it("saves and reads the handshake of a pending pair", async () => {
+    const { repository } = setup();
+    const handshake = {
+      invitationId: "inv",
+      role: "inviter" as const,
+      ownNonce: "nonce",
+    };
+    await repository.savePending({ ...pair, handshake }, keys);
+    expect((await repository.current())?.handshake).toEqual(handshake);
+  });
+
+  it("completes the handshake with the code and notifies", async () => {
+    const { repository } = setup();
+    const handshake = {
+      invitationId: "inv",
+      role: "acceptor" as const,
+      ownNonce: "nonce",
+    };
+    await repository.savePending({ ...pair, handshake }, keys);
+    const listener = vi.fn();
+    repository.subscribe(listener);
+    await repository.completeHandshake("123456");
+    const current = await repository.current();
+    expect(current?.safetyCode).toBe("123456");
+    expect(current).not.toHaveProperty("handshake");
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores completeHandshake() without a pair", async () => {
+    const { repository } = setup();
+    const listener = vi.fn();
+    repository.subscribe(listener);
+    await repository.completeHandshake("123456");
+    expect(await repository.current()).toBeNull();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("keeps the safety code on confirm", async () => {
+    const { repository } = setup();
+    await repository.savePending(pair, keys);
+    await repository.completeHandshake("123456");
+    await repository.confirm();
+    expect((await repository.current())?.safetyCode).toBe("123456");
+  });
+
   it("removes the record and the keys", async () => {
     const { repository, keyStore } = setup();
     await repository.savePending(pair, keys);
@@ -135,5 +180,18 @@ describe("PairRepository", () => {
     expect(await keyStore.get("pair/send")).toBeNull();
     expect(await keyStore.get("pair/receive")).toBeNull();
     expect(await repository.keys()).toBeNull();
+  });
+
+  it("removes the handshake and the code with the pair", async () => {
+    const { repository } = setup();
+    const handshake = {
+      invitationId: "inv",
+      role: "inviter" as const,
+      ownNonce: "nonce",
+    };
+    await repository.savePending({ ...pair, handshake }, keys);
+    await repository.completeHandshake("123456");
+    await repository.remove();
+    expect(await repository.current()).toBeNull();
   });
 });
