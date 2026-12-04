@@ -111,3 +111,28 @@ export interface ErrorResponse {
   readonly error: string;
   readonly message?: string;
 }
+
+/**
+ * PUT /v1/backups/{backupId}: signed with the backup key (Ed25519).
+ * `publicKey` (base64url, 32 bytes) comes only with the first write.
+ */
+export interface PutBackupRequest {
+  readonly schemaVersion: number;
+  readonly counter: number;
+  readonly publicKey?: string;
+  /** Standard base64. */
+  readonly ciphertext: string;
+}
+export interface PutBackupResponse {
+  readonly counter: number;
+}
+
+/** GET /v1/backups/{backupId}: no request body; DELETE has none either and answers `{}`. */
+export interface GetBackupResponse {
+  readonly schemaVersion: number;
+  readonly counter: number;
+  /** Standard base64. */
+  readonly ciphertext: string;
+  /** Milliseconds since the epoch. */
+  readonly updatedAt: number;
+}

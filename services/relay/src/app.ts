@@ -4,6 +4,7 @@ import Fastify, {
   type FastifyServerOptions,
 } from "fastify";
 import { registerCors } from "./cors.js";
+import { registerBackupRoutes } from "./backups.js";
 import { registerEnvelopeRoutes } from "./envelopes.js";
 import { registerDeviceRoutes } from "./devices.js";
 import { registerInvitationRoutes } from "./invitations.js";
@@ -58,6 +59,7 @@ export function buildApp(deps: AppDependencies): FastifyInstance {
   registerCors(app, deps.allowedOrigins ?? []);
   app.get("/health", () => ({ status: "ok" }));
   registerDeviceRoutes(app);
+  registerBackupRoutes(app);
   registerInvitationRoutes(app);
   registerNotifyRoutes(app);
   registerEnvelopeRoutes(app);
