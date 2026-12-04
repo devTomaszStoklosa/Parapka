@@ -8,7 +8,7 @@ Tracker: #473. Stan kodu: `origin/main` z 2026-12-04. Zakres wybrał właścicie
 - Audyt znalazł **jeden błąd protokołu o wadze wysokiej** (6-cyfrowy kod bezpieczeństwa da się „dopasować” w ok. 2 minuty, §3 B-01), **dwa braki w ochronie przed nadużyciem relaya** (§3 B-02, B-03), **brak nagłówków bezpieczeństwa dla wersji web** (B-04), **słabe punkty blokady PIN** (B-05, B-06) i **brak ochrony kluczy w przeglądarce** (B-07, znane z komentarza w `key-store.ts`).
 - Brak odzyskiwania jest największą luką funkcjonalną: utrata telefonu = utrata danych prywatnych (A5, R-4) i brak własnego sposobu unieważnienia zgubionego telefonu (B-08).
 - Proponowane odzyskiwanie nie wprowadza kont: **klucz odzyskiwania** (160 bitów losowych, pokazany raz) wyprowadza identyfikator, klucz szyfrujący i klucz uwierzytelniający zaszyfrowanej kopii, którą relay trzyma „na ślepo”. Przywrócenie daje dane prywatne na nowym telefonie, **unieważnia stary telefon** i wymaga **ponownego sparowania** (nowe klucze pary, zgody od nowa, FR-PAIR-08). Dzięki temu skradziony telefon nie zachowuje dostępu do kanału pary.
-- Część prac nie zmienia spec i startuje od razu (U1–U4). Odzyskiwanie i zmiana kodu bezpieczeństwa wymagają zmiany spec i decyzji z §8.
+- Część prac nie zmienia spec i startuje od razu (U1–U2). Odzyskiwanie i zmiana kodu bezpieczeństwa wymagają zmiany spec i decyzji z §8.
 
 ## 1. Jak to działa dziś (stan kodu)
 
@@ -47,13 +47,13 @@ Waga: **W** wysoka, **Ś** średnia, **N** niska. Kolumna „Issue” wskazuje p
 
 | ID | Waga | Miejsce | Opis i skutek | Poprawka | Issue |
 | --- | --- | --- | --- | --- | --- |
-| B-01 | W | `safety-code.ts`, `invitation.ts` | Kod bezpieczeństwa ma 20 bitów i nie ma zobowiązania. Napastnik, który zna link zaproszenia i kontroluje relay, może po odebraniu kluczy B wygenerować klucze M, dające **ten sam** kod po stronie A. Pomiar: ok. 100 µs na próbę, czyli ok. 100 s na 10^6 prób (jeden rdzeń). Parowanie przez link jest więc podatne na MITM mimo porównania kodu przez rozmowę. Skan QR na miejscu (FR-PAIR-02) nie jest dotknięty. | Kod ze zobowiązaniem (commit-reveal, jak ZRTP): B zobowiązuje się do kluczy i nonce przed nonce A. Prawdopodobieństwo podszycia jednej próby ≈ 10^-6, a nieudane porównanie spala zaproszenie. | U5–U8 |
-| B-02 | W | `devices.ts`, `app.ts` | `POST /v1/devices` i `POST /v1/devices/:id/challenges` nie mają żadnego limitu: limiter działa po uwierzytelnieniu i na urządzenie. Nieograniczone wiersze `devices` (bez wygasania) i `challenges` (czyszczone raz na godzinę) wyczerpują dysk i pamięć. | Limiter na IP przed uwierzytelnieniem (liczniki w pamięci, bez logów IP), limit żywych wyzwań na urządzenie i globalny, wygasanie niesparowanych urządzeń po 30 dniach. | U1 |
-| B-03 | Ś | `rate-limit.ts` | Nieudane uwierzytelnienia nie są liczone; limit jest tylko w pamięci jednego procesu. | Liczenie porażek na IP, `trustProxy` tylko za Caddy. | U1 |
-| B-04 | Ś | `deploy/Caddyfile` | Brak CSP, `frame-ancestors`, `Permissions-Policy`, COOP; HSTS bez `includeSubDomains`. Wersja web trzyma klucze w IndexedDB, więc XSS = kradzież tożsamości. | Zweryfikowany CSP (poniżej), nagłówki, limit ciała w Caddy. | U2 |
-| B-05 | Ś | `lock-state.ts`, `pin-store.ts` | Blokada liczy czas zegarem systemowym (`clock.nowMs()`), więc przestawienie daty na telefonie zdejmuje opóźnienie. Brak eskalacji po wielu porażkach. | Czas monotoniczny i wykrywanie skoku zegara; po 30 porażkach z rzędu godzinne opóźnienia. | U3 |
-| B-06 | N | `pin-store.ts` | Dopuszcza `000000`, `123456` i podobne. Hash PIN w bazie bez „pieprzu” z modułu sprzętowego (przy wycieku klucza bazy offline 10^6 PIN-ów w godziny). | Odrzucanie słabych PIN-ów (U3); pieprz z Keystore w M9. | U3, M9 |
-| B-07 | W (web) | `indexeddb-key-store.ts`, `indexeddb-database.ts` | Na web klucz bazy (`database-key`) leży w tym samym IndexedDB co szyfrogramy, a PIN nie chroni kryptograficznie niczego. Szyfrowanie bazy jest tam dekoracyjne. | Do czasu U10 web to tryb testowy (U4). Docelowo klucze zawinięte kluczem z WebAuthn PRF lub frazy. | U4, U10 |
+| B-01 | W | `safety-code.ts`, `invitation.ts` | Kod bezpieczeństwa ma 20 bitów i nie ma zobowiązania. Napastnik, który zna link zaproszenia i kontroluje relay, może po odebraniu kluczy B wygenerować klucze M, dające **ten sam** kod po stronie A. Pomiar: ok. 100 µs na próbę, czyli ok. 100 s na 10^6 prób (jeden rdzeń). Parowanie przez link jest więc podatne na MITM mimo porównania kodu przez rozmowę. Skan QR na miejscu (FR-PAIR-02) nie jest dotknięty. | Kod ze zobowiązaniem (commit-reveal, jak ZRTP): B zobowiązuje się do kluczy i nonce przed nonce A. Prawdopodobieństwo podszycia jednej próby ≈ 10^-6, a nieudane porównanie spala zaproszenie. | U3–U6 |
+| B-02 | W | `devices.ts`, `app.ts` | `POST /v1/devices` i `POST /v1/devices/:id/challenges` nie mają żadnego limitu: limiter działa po uwierzytelnieniu i na urządzenie. Nieograniczone wiersze `devices` (bez wygasania) i `challenges` (czyszczone raz na godzinę) wyczerpują dysk i pamięć. | Limiter na IP przed uwierzytelnieniem (liczniki w pamięci, bez logów IP), `trustProxy` tylko za Caddy. Wygasanie niesparowanych urządzeń wymaga ponownej rejestracji po stronie klienta (dziś zapisany `deviceId` nie jest rejestrowany ponownie), więc jest osobną pracą (§7, U9). | U1 |
+| B-03 | Ś | `rate-limit.ts` | Nieudane uwierzytelnienia nie są liczone; limit jest tylko w pamięci jednego procesu. | Limit na IP obejmuje też żądania, które potem nie przejdą uwierzytelnienia (U1). Wielu procesów relay nie ma, więc liczniki w pamięci wystarczają. | U1 |
+| B-04 | Ś | `deploy/Caddyfile` | Brak CSP, `frame-ancestors`, `Permissions-Policy`, COOP. Wersja web trzyma klucze w IndexedDB, więc XSS = kradzież tożsamości. | Zweryfikowany CSP (poniżej), nagłówki, limit ciała w Caddy. | U2 |
+| B-05 | Ś | `lock-state.ts`, `pin-store.ts` | Blokada liczy czas zegarem systemowym (`clock.nowMs()`), więc przestawienie daty na telefonie zdejmuje opóźnienie. Brak eskalacji po wielu porażkach. | W samym TS nie da się odróżnić przestawienia zegara od upływu czasu po zamknięciu aplikacji, więc potrzebny jest zegar monotoniczny z natywnego API (Android `elapsedRealtime`, iOS uptime). Razem z decyzją D7 (twardy limit prób niezależny od zegara). | M9, D7 |
+| B-06 | N | `pin-store.ts` | Dopuszcza `000000`, `123456` i podobne. Hash PIN w bazie bez „pieprzu” z modułu sprzętowego (przy wycieku klucza bazy offline 10^6 PIN-ów w godziny). | Odrzucanie słabych PIN-ów zmienia PIN-y w wielu testach i E2E, a waga jest niska, więc razem z M9; pieprz z Keystore w M9. | M9 |
+| B-07 | W (web) | `indexeddb-key-store.ts`, `indexeddb-database.ts` | Na web klucz bazy (`database-key`) leży w tym samym IndexedDB co szyfrogramy, a PIN nie chroni kryptograficznie niczego. Szyfrowanie bazy jest tam dekoracyjne. | Do czasu U7 web to tryb testowy (decyzja D6). Docelowo klucze zawinięte kluczem z WebAuthn PRF lub frazy. | D6, U7 |
 | B-08 | Ś | cały system | Brak unieważnienia zgubionego telefonu poza rozłączeniem przez partnera. Zgubiony telefon z ważnymi kluczami nadal czyta skrzynkę. | Odzyskiwanie z unieważnieniem (§6). | R1–R7 |
 | B-09 | N | `auth.ts` | Dane uwierzytelniające WebSocket w query (przeglądarka nie ustawia nagłówków). Sygnatura jest jednorazowa, a Caddy nie loguje. Ryzyko niskie. | Zostaje; test, że żaden komponent nie loguje zapytań (jest). | brak |
 | B-10 | N | `devices.ts` | Rejestracja bez dowodu posiadania klucza prywatnego. Napastnik i tak wygeneruje własne klucze, więc dowód niczego nie chroni. | Odrzucone. | brak |
@@ -66,7 +66,7 @@ Zbudowany `expo export` ma jeden zewnętrzny skrypt, jeden blok `<style>` i bibl
 Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
 ```
 
-`connect-src 'self'` obejmuje relay na tej samej domenie (HTTP i WebSocket). Dodatkowo: `Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()` (kamera potrzebna do skanu QR), `Cross-Origin-Opener-Policy: same-origin`, `X-Frame-Options: DENY`, HSTS z `includeSubDomains`.
+`connect-src 'self'` obejmuje relay na tej samej domenie (HTTP i WebSocket). Dodatkowo: `Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()` (kamera potrzebna do skanu QR), `Cross-Origin-Opener-Policy: same-origin`, `X-Frame-Options: DENY`. HSTS zostaje bez `includeSubDomains`, bo relay może stać obok innych subdomen bez TLS.
 
 ## 4. Co zostaje bez zmian
 
@@ -133,19 +133,17 @@ Zostaje jedyny awaryjny wyłącznik: partner rozłącza parę (FR-PAIR-07). Ekra
 
 Kolejność pracy zależy od zmian spec i od decyzji z §8. Limit: ok. 10 plików i ok. 600 linii na PR. Issues z fazy 1 nie zmieniają spec i startują od razu.
 
-**Faza 1: utwardzenie bez zmiany spec**
+**Faza 1: utwardzenie bez zmiany spec (start od razu)**
 
-- **U1** Relay: limity przed uwierzytelnieniem i wygasanie niesparowanych urządzeń (B-02, B-03). Dotyka `services/relay/**` (high-impact).
-- **U2** Nagłówki bezpieczeństwa i CSP w `deploy/Caddyfile`, test w `check-web-build.mjs` (B-04).
-- **U3** Blokada PIN: czas monotoniczny, eskalacja, odrzucanie słabych PIN-ów (B-05, B-06).
-- **U4** Wersja web jako tryb testowy: komunikat w UI i opis w dokumentacji (B-07, decyzja D6).
+- **U1** Relay: limit żądań na IP przed uwierzytelnieniem dla rejestracji i wyzwań, `trustProxy` za Caddy (B-02, B-03). Dotyka `services/relay/**` (high-impact, plan wymaga akceptacji).
+- **U2** Nagłówki bezpieczeństwa i CSP w `deploy/Caddyfile`, test nagłówków i sprawdzenie braku skryptów inline w `check-web-build.mjs` (B-04).
 
 **Faza 2: kod bezpieczeństwa ze zobowiązaniem (po decyzji D2)**
 
-- **U5** Spec i dokumenty: FR-PAIR-02, §7.3 (kod ze zobowiązaniem).
-- **U6** `packages/crypto` + `packages/protocol`: zobowiązanie, nonce, nowy kod (wersja 2 kodu).
-- **U7** Relay: przechowywanie zobowiązania i nonce w zaproszeniu.
-- **U8** Klient: przepływ parowania (kolejne kroki, komunikaty), testy i E2E.
+- **U3** Spec i dokumenty: FR-PAIR-02, §7.3 (kod ze zobowiązaniem).
+- **U4** `packages/crypto` + `packages/protocol`: zobowiązanie, nonce, nowy kod (wersja 2 kodu).
+- **U5** Relay: przechowywanie zobowiązania i nonce w zaproszeniu.
+- **U6** Klient: przepływ parowania (kolejne kroki, komunikaty), testy i E2E.
 
 **Faza 3: odzyskiwanie (po decyzjach D1, D3–D5)**
 
@@ -157,7 +155,12 @@ Kolejność pracy zależy od zmian spec i od decyzji z §8. Limit: ok. 10 plikó
 - **R5** UI: ustawienia „Kopia i odzyskiwanie”, pokazanie klucza i potwierdzenie.
 - **R6** Przywracanie w onboardingu, unieważnienie starego telefonu i ponowne parowanie.
 - **R7** E2E i testy prywatności (kopia bez wycieków, atak cofnięcia, unieważnienie).
-- **U10** Web: zawinięcie kluczy kluczem z WebAuthn PRF lub frazą (po decyzji D6).
+- **U7** Web: zawinięcie kluczy kluczem z WebAuthn PRF lub frazą (po decyzji D6).
+
+**Odłożone**
+
+- **U9** Wygasanie niesparowanych urządzeń na relayu: wymaga, żeby klient po 401/404 rejestrował urządzenie ponownie (dziś `identity.ts` rejestruje raz). Po U1 waga niska.
+- **M9** Zegar monotoniczny blokady PIN i pieprz PIN z Keystore/Secure Enclave (B-05, B-06); odrzucanie słabych PIN-ów razem z poprawką testów i E2E.
 
 ## 8. Decyzje do akceptacji
 
@@ -168,7 +171,8 @@ Rekomendacja pierwsza w każdym punkcie; wszystkie stany czekają na właścicie
 - **D3 Domyślnie i zgoda.** Rekomendacja: kopia wyłączona, osobna zgoda z opisem, podpowiedź po sparowaniu.
 - **D4 Wygasanie kopii.** Rekomendacja: 12 miesięcy bez zapisu; zapis co najwyżej raz na dobę przy zmianach.
 - **D5 Po utracie telefonu.** Rekomendacja: odzyskanie danych prywatnych z ponownym sparowaniem (§6.5), nie przywracanie kluczy pary.
-- **D6 Wersja web.** Rekomendacja: do czasu U10 tryb testowy bez prawdziwych danych, z komunikatem w UI.
+- **D6 Wersja web.** Rekomendacja: do czasu U7 tryb testowy bez prawdziwych danych, z komunikatem w UI (osobny issue po decyzji).
+- **D7 Blokada PIN po wielu porażkach.** Rekomendacja: po 30 porażkach z rzędu PIN przestaje działać, zostaje biometria albo reset aplikacji (FR-SEC-06). Twardy limit nie zależy od zegara, ale pozwala osobie z dostępem do telefonu zablokować PIN właścicielowi (dane nie giną).
 
 ## 9. Poza zakresem
 
