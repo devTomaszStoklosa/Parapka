@@ -13,6 +13,14 @@ const RECEIVE_KEY = "pair/receive";
 
 export type PairState = "pending-confirmation" | "confirmed";
 
+/** The state of the commitment and nonce exchange, kept until it ends. */
+export interface Handshake {
+  readonly invitationId: string;
+  readonly role: "inviter" | "acceptor";
+  /** Base64url, 32 bytes. */
+  readonly ownNonce: string;
+}
+
 /** What the database holds about the pair: no key material of the pair. */
 export interface Pair {
   readonly pairMailboxId: string;
@@ -24,6 +32,10 @@ export interface Pair {
   readonly state: PairState;
   /** When the pair was confirmed; absent in records from before it was kept. */
   readonly confirmedAtMs?: number;
+  /** Present while the exchange of the commitment and nonces goes on. */
+  readonly handshake?: Handshake;
+  /** Six digits, saved when the exchange ends. */
+  readonly safetyCode?: string;
 }
 
 export interface PairRepository {
@@ -34,6 +46,8 @@ export interface PairRepository {
   /** Saves the pair as `pending-confirmation` with its keys. */
   savePending(pair: Omit<Pair, "state">, keys: PairKeys): Promise<void>;
   confirm(): Promise<void>;
+  /** Saves the safety code and drops the handshake; does nothing without a pair. */
+  completeHandshake(safetyCode: string): Promise<void>;
   /**
    * Fills in the device id of the partner when it is still unknown; never
    * overwrites a known one. Returns the pair after the call, or null.
@@ -59,6 +73,24 @@ async function fillDeviceId(
   await write(updated);
   notify();
   return updated;
+}
+
+async function finishHandshake(
+  safetyCode: string,
+  current: () => Promise<Pair | null>,
+  write: (pair: Pair) => Promise<void>,
+  notify: () => void,
+): Promise<void> {
+  const pair = await current();
+  if (!pair) return;
+  await write({ ...withoutHandshake(pair), safetyCode });
+  notify();
+}
+
+function withoutHandshake(pair: Pair): Omit<Pair, "handshake"> {
+  const copy: { -readonly [K in keyof Pair]: Pair[K] } = { ...pair };
+  delete copy.handshake;
+  return copy;
 }
 
 export function createPairRepository(
@@ -95,6 +127,8 @@ export function createPairRepository(
       });
       changes.notify();
     },
+    completeHandshake: (safetyCode) =>
+      finishHandshake(safetyCode, current, write, changes.notify),
     setPartnerDeviceId: (deviceId) =>
       fillDeviceId(deviceId, current, write, changes.notify),
     keys: async () => {
