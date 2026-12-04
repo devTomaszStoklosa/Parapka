@@ -103,6 +103,27 @@ it("asks for the PIN before the content when a PIN is set", async () => {
   expect(screen.queryAllByRole("tab")).toHaveLength(0);
 });
 
+const testModeBanner = () => screen.queryByTestId("test-mode-banner");
+
+it("shows the test mode banner on a platform in test mode, also when locked", async () => {
+  const platform = { ...memoryPlatform(), testMode: true };
+  await createProfileRepository(platform.database).save(profile);
+  await createPinStore({
+    database: platform.database,
+    sodium,
+    clock: platform.clock,
+  }).setPin("123456");
+  render(<App createPlatform={() => Promise.resolve(platform)} />);
+  expect(await screen.findByText(pl.lock.pin.unlockTitle)).toBeTruthy();
+  expect(testModeBanner()?.textContent).toBe(pl.app.testMode);
+});
+
+it("shows no test mode banner without the flag", async () => {
+  render(<App createPlatform={() => Promise.resolve(memoryPlatform())} />);
+  await screen.findByText(pl.onboarding.name.title);
+  expect(testModeBanner()).toBeNull();
+});
+
 const withLaunch = (platform: Platform, text: string | null): Platform => ({
   ...platform,
   launchInvitation: () => text,

@@ -17,6 +17,8 @@ export const pl = {
   app: {
     loading: "Wczytywanie…",
     error: "Nie udało się uruchomić aplikacji. Spróbuj otworzyć ją ponownie.",
+    testMode:
+      "Wersja do testów. Nie wpisuj prawdziwych danych: przeglądarka nie chroni kluczy tak jak aplikacja na telefonie.",
   },
   home: {
     title: "Parapka",
