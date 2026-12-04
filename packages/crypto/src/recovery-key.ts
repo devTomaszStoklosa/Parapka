@@ -53,6 +53,7 @@ function checksum(sodium: Sodium, key: Uint8Array): string {
   return encodeBase32(digest.subarray(0, 2)).slice(0, CHECK_CHARS);
 }
 
+/** A fresh recovery key: 20 random bytes (160 bits); the person sees it once and keeps it. */
 export function generateRecoveryKey(sodium: Sodium): Uint8Array {
   return sodium.randomBytes(RECOVERY_KEY_BYTES);
 }

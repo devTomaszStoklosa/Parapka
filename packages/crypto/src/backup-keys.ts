@@ -11,6 +11,12 @@ export interface BackupKeys {
   readonly auth: KeyPair;
 }
 
+/**
+ * Derives the backup keys from a recovery key (spec FR-REC):
+ * `master = BLAKE2b-256("parapka/recovery-master/v1" ‖ key)`, then through the KDF
+ * (context `recovery`, ids 1, 2, 3) `backupId` (16 B), `encryptionKey` (32 B) and
+ * the seed of the `auth` signing pair. Throws when the key has the wrong length.
+ */
 export function deriveBackupKeys(
   sodium: Sodium,
   recoveryKey: Uint8Array,
