@@ -53,3 +53,14 @@ export {
 } from "./recovery-key.js";
 export { deriveBackupKeys } from "./backup-keys.js";
 export type { BackupKeys } from "./backup-keys.js";
+export {
+  BACKUP_BLOCK_BYTES,
+  BACKUP_MAX_BYTES,
+  BACKUP_NONCE_BYTES,
+  BACKUP_SCHEMA_VERSION,
+  BACKUP_TAG_BYTES,
+  backupAdditionalData,
+  openBackup,
+  sealBackup,
+} from "./backup-seal.js";
+export type { SealedBackup } from "./backup-seal.js";
