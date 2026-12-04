@@ -19,6 +19,8 @@ export interface Handshake {
   readonly role: "inviter" | "acceptor";
   /** Base64url, 32 bytes. */
   readonly ownNonce: string;
+  /** Only the role `inviter`: the commitment of B saved before the own nonce is revealed, base64url, 32 bytes. */
+  readonly commit?: string;
 }
 
 /** What the database holds about the pair: no key material of the pair. */

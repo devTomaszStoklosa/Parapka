@@ -22,7 +22,10 @@ import type { Handshake, PairRepository } from "./pair-repository";
 
 export interface InviterDeps {
   readonly sodium: Sodium;
-  readonly relay: Pick<RelayClient, "createInvitation"> &
+  readonly relay: Pick<
+    RelayClient,
+    "createInvitation" | "fetchInvitationKeys"
+  > &
     HandshakeDeps["relay"];
   readonly identity: Identity;
   readonly pairs: PairRepository;
@@ -129,6 +132,7 @@ async function savePair(
     invitationId: invitation.invitationId,
     role: "inviter",
     ownNonce: base64urlEncode(generatePairNonce(sodium)),
+    commit: response.commit,
   };
   await pairs.savePending(
     {
