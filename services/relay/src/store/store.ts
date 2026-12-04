@@ -34,7 +34,16 @@ export interface InvitationRecord {
   readonly acceptedByDeviceId: string | null;
   /** Opaque ciphertext of the keys of B; the relay does not read it. */
   readonly encryptedKeysB: string | null;
+  /** Opaque commitment of the accepting side; written once. */
+  readonly commitB?: string | null;
+  /** Opaque nonce of the inviting side; written once. */
+  readonly inviterNonce?: string | null;
+  /** Opaque nonce of the accepting side; written once. */
+  readonly acceptorNonce?: string | null;
 }
+
+/** The invitation fields that `RelayStore.setInvitationField` writes once. */
+export type InvitationField = "commitB" | "inviterNonce" | "acceptorNonce";
 
 export interface MailboxRecord {
   readonly pairMailboxId: string;
@@ -88,6 +97,16 @@ export interface RelayStore {
     encryptedKeysB: string,
     mailbox: MailboxRecord,
   ): Promise<AcceptResult>;
+
+  /**
+   * Sets the field only when the invitation exists and the field is still
+   * empty. Returns false when there is no invitation or the field was set.
+   */
+  setInvitationField(
+    invitationId: string,
+    field: InvitationField,
+    value: string,
+  ): Promise<boolean>;
 
   /** Deletes challenges and invitations that expired at or before `nowMs`. */
   purgeExpired(nowMs: number): Promise<void>;

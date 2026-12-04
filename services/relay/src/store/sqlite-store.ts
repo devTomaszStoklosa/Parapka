@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import type { Envelope } from "@parapka/protocol";
 import { migrate } from "./migrate.js";
+import { acceptInvitationTx } from "./sqlite-accept.js";
 import {
   text,
   toChallenge,
@@ -13,6 +14,7 @@ import type {
   AcceptResult,
   ChallengeRecord,
   DeviceRecord,
+  InvitationField,
   InvitationRecord,
   MailboxRecord,
   PushToken,
@@ -20,6 +22,13 @@ import type {
   StoredDevice,
   StoredEnvelope,
 } from "./store.js";
+
+/** Column names come only from this constant, never from the input. */
+const INVITATION_COLUMNS: Readonly<Record<InvitationField, string>> = {
+  commitB: "commit_b",
+  inviterNonce: "inviter_nonce",
+  acceptorNonce: "acceptor_nonce",
+};
 
 /** Store on `node:sqlite`; the schema comes from the numbered migrations. */
 export class SqliteStore implements RelayStore {
@@ -139,48 +148,27 @@ export class SqliteStore implements RelayStore {
     encryptedKeysB: string,
     mailbox: MailboxRecord,
   ): Promise<AcceptResult> {
-    this.db.exec("BEGIN IMMEDIATE");
-    try {
-      const open = this.one(
-        "SELECT 1 AS ok FROM invitations WHERE invitation_id = ? AND accepted_by_device_id IS NULL",
-        invitationId,
-      );
-      if (open === null) {
-        this.db.exec("ROLLBACK");
-        return Promise.resolve("used");
-      }
-      const paired = this.one(
-        "SELECT 1 AS ok FROM mailboxes WHERE closed_at_ms IS NULL AND (device_id_a IN (?, ?) OR device_id_b IN (?, ?))",
-        mailbox.deviceIdA,
-        mailbox.deviceIdB,
-        mailbox.deviceIdA,
-        mailbox.deviceIdB,
-      );
-      if (paired !== null) {
-        this.db.exec("ROLLBACK");
-        return Promise.resolve("paired");
-      }
-      const n = this.changed(
-        "UPDATE invitations SET accepted_by_device_id = ?, encrypted_keys_b = ? WHERE invitation_id = ? AND accepted_by_device_id IS NULL",
-        deviceId,
-        encryptedKeysB,
-        invitationId,
-      );
-      if (n > 0) {
-        this.changed(
-          "INSERT INTO mailboxes (pair_mailbox_id, device_id_a, device_id_b, created_at_ms) VALUES (?, ?, ?, ?)",
-          mailbox.pairMailboxId,
-          mailbox.deviceIdA,
-          mailbox.deviceIdB,
-          mailbox.createdAtMs,
-        );
-      }
-      this.db.exec("COMMIT");
-      return Promise.resolve(n > 0 ? "accepted" : "used");
-    } catch (error) {
-      this.db.exec("ROLLBACK");
-      throw error;
-    }
+    return Promise.resolve(
+      acceptInvitationTx(
+        this.db,
+        { invitationId, deviceId, encryptedKeysB },
+        mailbox,
+      ),
+    );
+  }
+
+  setInvitationField(
+    invitationId: string,
+    field: InvitationField,
+    value: string,
+  ): Promise<boolean> {
+    const column = INVITATION_COLUMNS[field];
+    const n = this.changed(
+      `UPDATE invitations SET ${column} = ? WHERE invitation_id = ? AND ${column} IS NULL`,
+      value,
+      invitationId,
+    );
+    return Promise.resolve(n > 0);
   }
 
   purgeExpired(nowMs: number): Promise<void> {

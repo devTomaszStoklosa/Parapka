@@ -36,6 +36,7 @@ describe("sqlite migrations", () => {
       { version: 1 },
       { version: 2 },
       { version: 3 },
+      { version: 4 },
     ]);
   });
 
@@ -97,6 +98,9 @@ describe("sqlite migrations", () => {
       "version",
       "accepted_by_device_id",
       "encrypted_keys_b",
+      "commit_b",
+      "inviter_nonce",
+      "acceptor_nonce",
       "closed_at_ms",
     ]);
     const tables = db
