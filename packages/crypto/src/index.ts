@@ -10,7 +10,6 @@ export type {
   DevicePublicKeys,
   DevicePublicKeysText,
 } from "./device-keys.js";
-export { computeSafetyCode } from "./safety-code.js";
 export { computeSafetyCodeV2 } from "./safety-code-v2.js";
 export type { PairParty } from "./safety-code-v2.js";
 export {
