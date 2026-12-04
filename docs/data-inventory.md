@@ -99,6 +99,20 @@ Opis zmian z `spec.md` (FR-CYC-16 do FR-CYC-22). Sekcję trzeba zamienić w fakt
 |---|---|---|---|---|---|
 | `activity-log` | lokalny dziennik aktywności na potrzeby raportu badawczego (spec §10); tylko lokalnie, bez obsługi synchronizacji (`research/activity-log.ts`) | nie | nie | usunięciu danych (`clear()`) | brak w `EXPORTED` i w `SKIPPED` z `export-data.ts`; zakres pól do opisania przed polityką prywatności |
 
+### 1.7 Kopia i odzyskiwanie
+
+#### Planowane (seria #473, jeszcze nie w kodzie)
+
+Opis zmian z `spec.md` (FR-REC, #479). Sekcję trzeba zamienić w fakty po wdrożeniu kolejnych issues.
+
+| Element | Co zawiera | Cel | Kategoria | Kto widzi | Retencja |
+|---|---|---|---|---|---|
+| klucze kopii w magazynie kluczy | klucze wyprowadzone z klucza odzyskiwania: klucz szyfrowania kopii i klucz uwierzytelniania operacji na relayu; sam klucz odzyskiwania nie jest zapisywany ani logowany | zapis i odczyt zaszyfrowanej kopii | klucze (sekret) | nikt poza osobą | do wyłączenia kopii albo „Usuń wszystkie moje dane” (`keyStore.clear()`) |
+| `consent`, klucz `BACKUP` | zgoda na kopię, data zapisu `savedAtMs`, wersja tekstu `textVersion`; osobna od zgód na dane partnera | podstawa przetwarzania kopii | zgoda | nikt poza osobą | do wyłączenia kopii, „Usuń wszystkie moje dane”, resetu |
+| stan kopii | data ostatniej kopii i licznik | wykrycie cofnięcia kopii przez relay, informacja dla osoby | stan techniczny | nikt poza osobą | do wyłączenia kopii albo „Usuń wszystkie moje dane” |
+
+Kopia nie zawiera kluczy pary ani danych od partnera. Klucze kopii nie są synchronizowane ani eksportowane.
+
 ## 2. Relay
 
 Schemat z `services/relay/migrations/0001_init.sql`, `0002_invitation_accept.sql` i `0003_mailbox_closing.sql`. Relay nie zna imion, e-maili ani numerów telefonu (komentarz w `0001_init.sql`, NFR-PRV-03). Baza to jeden plik SQLite (`/data/relay.db`, wolumen `relay-data`).
@@ -110,6 +124,17 @@ Schemat z `services/relay/migrations/0001_init.sql`, `0002_invitation_accept.sql
 | `invitations` | `invitation_id`, `device_id`, `expires_at_ms`, `accepted_by_device_id`, `encrypted_keys_b` | zaproszenie do parowania; po przyjęciu zawiera zapieczętowane klucze urządzenia B (relay ich nie czyta) | ważne 24 h (`INVITATION_TTL_MS`), po tym usuwane przez `purgeExpired` |
 | `mailboxes` | `pair_mailbox_id`, `device_id_a`, `device_id_b`, `created_at_ms`, `closed_at_ms` | skrzynka pary: powiązanie dwóch identyfikatorów urządzeń | otwarta do rozłączenia; zamknięta czeka na odbiór przez partnera najwyżej 30 dni (`CLOSING_TTL_MS`) |
 | `envelopes` | `seq`, `envelope_id`, `pair_mailbox_id`, `body`, `received_at_ms` | koperty: zaszyfrowane treści (relay ich nie odszyfrowuje), rozmiar i czas; `body` zawiera m.in. `senderDeviceId` | do potwierdzenia odbioru przez partnera, najwyżej 30 dni (`ENVELOPE_TTL_DAYS` w `packages/protocol/src/limits.ts`) |
+
+#### Planowane (seria #473, jeszcze nie w kodzie)
+
+- Tabela `backups` (FR-REC, #479):
+
+  | Tabela | Kolumny | Co to jest | Okres przechowywania |
+  |---|---|---|---|
+  | `backups` | `backup_id`, `auth_public_key`, `counter`, `updated_at_ms`, `body` | opcjonalna zaszyfrowana kopia osoby: losowy identyfikator, klucz publiczny do uwierzytelniania operacji, licznik zapisów, czas ostatniego zapisu i nieprzejrzysty szyfrogram (`body`) po dopełnieniu do 64 KiB, do 4 MiB | do usunięcia przez osobę, „Usuń wszystkie moje dane” albo 12 miesięcy bez zapisu |
+
+  Relay nie zna treści kopii ani jej właściciela. Widzi rozmiar po dopełnieniu i czas zapisu.
+- Tabela `invitations` (kod bezpieczeństwa ze zobowiązaniem, #478): dodatkowe pola `commit_b` (zobowiązanie) i dwie liczby jednorazowe, wszystkie jako nieprzejrzyste ciągi. Żyją tyle, co zaproszenie (24 h) i znikają razem z nim.
 
 Relay trzyma ponadto w pamięci liczniki żądań na urządzenie (limit zapytań) oraz liczniki żądań na adres IP dla rejestracji i wyzwań (`ip-rate-limit.ts`): tylko w pamięci, najdłużej do 1 godziny, nie trafiają do bazy, kopii zapasowych ani logów (`retention.ts`).
 
@@ -146,3 +171,4 @@ Rotacja: sterownik `json-file` Dockera trzyma do 3 plików po 10 MB na usługę 
 
 - Brak SDK reklamowych i analitycznych oraz zewnętrznego zgłaszania awarii (NFR-PRV-04).
 - Model danych i API relaya nie mają pól lokalizacji, statusu obecności ani potwierdzeń odczytu (FR-SEC-03).
+- Planowane (seria #473, jeszcze nie w kodzie): relay nie ma klucza odzyskiwania ani żadnych danych pozwalających odszyfrować kopię (FR-REC). Klucz odzyskiwania zna tylko osoba.

@@ -16,6 +16,8 @@
 | Logi relaya | metoda, wzorzec trasy, status, czas obsługi; bez IP, nagłówków i treści | inwentarz §3 |
 | Hosting | baza i logi relaya, kopie `deploy/backup.sh`, adresy IP i metadane ruchu po stronie infrastruktury dostawcy | inwentarz §4, `docs/deploy-oracle.md` (sekcje 1 i 10) |
 
+**Zaszyfrowana kopia na relayu (planowane w serii #473, jeszcze nie w kodzie).** Nowa, opcjonalna czynność (FR-REC, #479): osoba za osobną zgodą `BACKUP` zapisuje na relayu zaszyfrowaną kopię swoich danych, żeby odzyskać je na nowym telefonie. Kopia jest szyfrowana na telefonie (XChaCha20-Poly1305) kluczem wyprowadzonym z 160-bitowego klucza odzyskiwania, który zna tylko osoba. Relay trzyma nieprzejrzysty szyfrogram i nie zna ani treści, ani właściciela (inwentarz §1.7 i §2, „Planowane”). Kopia może obejmować dane o zdrowiu (art. 9). Ocena kategorii: do weryfikacji z prawnikiem. Kod bezpieczeństwa ze zobowiązaniem (#478) dodaje do zaproszenia zobowiązanie i dwie liczby jednorazowe na 24 godziny (inwentarz §2, „Planowane”).
+
 **Osoby, których dotyczy przetwarzanie:** użytkownicy w parach (osoba z cyklem i jej partner). Dane partnera na telefonie to wyłącznie to, co partner zgodził się udostępnić (inwentarz §1.1, kolumna „Wspólne”).
 
 **Przepływ.** Dane cyklu zostają na telefonie osoby z cyklem. Do partnera trafia tylko wskazówka (tekst, kategoria, dzień, status; w serii #390 także poziom wskazówki `tier`) jako zaszyfrowana koperta przez relay (inwentarz §1.4, kolumna „Sync”). Relay przekazuje koperty, nie odszyfrowuje ich (inwentarz §2).
@@ -53,6 +55,10 @@ Skala wpływu i prawdopodobieństwa: `[DO UZUPEŁNIENIA]` przez właściciela i 
 | D-10 | Presja i kontrola związana z tematem bliskości (`intimacy`): wskazówka odebrana jako nacisk albo użyta do wymuszenia | planowane w serii #390; tekst może nazwać bliskość (FR-CYC-10) | S-11 |
 | D-11 | Treści bez przeglądu specjalistów mylone z poradą medyczną | przeglądu nie będzie (decyzja właściciela z 2026-11-25; spec §8, R-8, R-10) | S-11 |
 | D-12 | Większe ryzyko odgadnięcia fazy (D-3) przy tekstach szczegółowych, bez limitu częstości, i przy widocznym dla partnera poziomie wskazówki (`tier`) | decyzje właściciela z 2026-11-26 (spec §11, R-1); ryzyko zaakceptowane | S-11 |
+| D-13 | Planowane (seria #473): wyciek klucza odzyskiwania pozwala odczytać kopię, także dane o zdrowiu | klucz zna tylko osoba i sama go przechowuje poza aplikacją (FR-REC) | S-12, S-14 |
+| D-14 | Planowane (seria #473): anonimowe zapełnianie dysku relaya kopiami | tabela `backups` przyjmuje zapisy bez konta i bez imienia (inwentarz §2, „Planowane”) | S-13 |
+| D-15 | Planowane (seria #473): relay cofa kopię do starszej wersji | relay przechowuje szyfrogram i może podać starszy | S-13 |
+| D-16 | Planowane (seria #473): metadane kopii: rozmiar po dopełnieniu i czas zapisu | relay widzi `body` po dopełnieniu do 64 KiB i `updated_at_ms` (inwentarz §2, „Planowane”) | S-12, S-13 |
 
 ## 4. Istniejące środki
 
@@ -71,6 +77,9 @@ Wszystkie ścieżki są względem korzenia repozytorium i istnieją na `main`.
 | S-9 | Brak analityki i zewnętrznego zgłaszania awarii; zależności nie zawierają takich pakietów (`apps/mobile/package.json`, `services/relay/package.json`) | NFR-PRV-04 | `apps/mobile/package.json`, `services/relay/package.json` | brak testu; kontrola przeglądem zależności | §5 |
 | S-10 | Brak pól lokalizacji, statusu obecności i potwierdzeń odczytu w modelu danych i API relaya | FR-SEC-03 | `services/relay/migrations/*.sql` | brak testu; kontrola przeglądem schematu | §5 |
 | S-11 | **Planowane w serii #390, jeszcze nie w kodzie:** osobna zgoda `CYCLE_DETAIL` i temat po temacie, podgląd z informacją o poziomie widocznym dla partnera, `intimacy` wyłączone domyślnie i tłumione przy ochocie ≤ 2, nota bez presji, etykieta „Treści orientacyjne, nie porada medyczna”, wycofanie po temacie i po poziomie, pauza; bez limitu częstości dla poziomu szczegółowego | FR-CYC-10, FR-CYC-16 do FR-CYC-19, FR-CYC-22 | do powstania w kolejnych issues serii | do powstania | §1.4 (podsekcja „Planowane”) |
+| S-12 | **Planowane w serii #473, jeszcze nie w kodzie:** szyfrowanie kopii na telefonie (XChaCha20-Poly1305) kluczem wyprowadzonym z 160-bitowego klucza odzyskiwania znanego tylko osobie; brak haseł wybieranych przez użytkownika; kopia nie zawiera kluczy pary ani danych od partnera; dopełnienie rozmiaru do 64 KiB | FR-REC | do powstania w kolejnych issues serii | do powstania | §1.7, §2 (podsekcje „Planowane”) |
+| S-13 | **Planowane w serii #473, jeszcze nie w kodzie:** uwierzytelnianie operacji na kopii kluczem kopii, licznik zapisów, limity rozmiaru (do 4 MiB) i żądań, wygasanie po 12 miesiącach bez zapisu, usunięcie kopii przez osobę i przy „Usuń wszystkie moje dane” | FR-REC | do powstania w kolejnych issues serii | do powstania | §2 (podsekcja „Planowane”) |
+| S-14 | **Planowane w serii #473, jeszcze nie w kodzie:** unieważnienie starego telefonu po przywróceniu kopii (nowa tożsamość, ponowne parowanie); kod bezpieczeństwa ze zobowiązaniem, którego kody różnią się przy podmianie kluczy przez relay | FR-REC, #478 | do powstania w kolejnych issues serii | do powstania | §1.7, §2 (podsekcje „Planowane”) |
 
 Wersja web (tylko do testów): klucze w IndexedDB bez sprzętowej ochrony (`apps/mobile/src/platform/indexeddb-key-store.ts`, test `indexeddb-key-store.test.ts`). Szyfrowana baza SQLCipher, Keychain/Keystore i wyłączone kopie systemowe są w M9 (NFR-PRV-01, NFR-PRV-02) i przed udostępnieniem poza pierwszą parę testową wymagają potwierdzenia (`docs/release-checklist.md`, uwagi).
 
@@ -99,6 +108,8 @@ Wersja web (tylko do testów): klucze w IndexedDB bez sprzętowej ochrony (`apps
 | RS-10 | Partner widzi poziom wskazówki (`tier`), więc może wnioskować, że osoba włączyła szczegółowe wskazówki; bez limitu częstości wzór wskazówek szczegółowych może coś zdradzać | świadoma decyzja właściciela z 2026-11-26; opisana na ekranie zgody | spec §11, R-1 |
 | RS-11 | Wskazówka o bliskości może zostać odebrana jako presja mimo noty i tłumienia | treść jest odbierana subiektywnie | spec §11, R-9 |
 | RS-12 | Treści orientacyjne mogą być potraktowane jak porada medyczna mimo etykiety | brak przeglądu specjalistów | spec §11, R-8, R-10 |
+| RS-13 | Planowane (seria #473): osoba, która zgubi klucz odzyskiwania, nie odzyska kopii; ktoś, kto go pozna, odczyta kopię | klucz zna tylko osoba, relay nie może go odtworzyć ani zresetować; brak haseł wybieranych przez użytkownika | FR-REC; inwentarz §5 |
+| RS-14 | Planowane (seria #473): relay widzi metadane kopii (rozmiar po dopełnieniu, czas zapisu) i może ją cofnąć albo usunąć przed upływem 12 miesięcy | architektura wymaga pośrednika; licznik wykrywa cofnięcie, ale go nie zapobiega | FR-REC; inwentarz §2 |
 
 ## 7. Otwarte punkty dla prawnika i właściciela
 
@@ -114,3 +125,6 @@ Wersja web (tylko do testów): klucze w IndexedDB bez sprzętowej ochrony (`apps
 | O-8 | Administrator, kontakt, inspektor ochrony danych (jeśli wymagany) | właściciel | `docs/privacy-policy.md`, §1 i §8 |
 | O-9 | Spójność z polityką prywatności i rejestrem czynności po ich uzupełnieniu | właściciel | `docs/privacy-policy.md`, `docs/records-of-processing.md` |
 | O-10 | Ocena zgody art. 9 na szczegółowe wskazówki (w tym `intimacy` i widoczny poziom wskazówki), ryzyk D-10 do D-12 oraz sformułowania etykiety i zapisu o braku przeglądu specjalistów; akceptacja ryzyka szczątkowego RS-10 do RS-12 | prawnik, właściciel | spec §9, §11; `docs/release-checklist.md`, poz. 1 i 9 |
+| O-11 | Planowane (seria #473): czy zaszyfrowane dane specjalnej kategorii, do których relay nie ma klucza, są dla relaya danymi osobowymi | prawnik | §1; S-12; inwentarz §5 |
+| O-12 | Planowane (seria #473): okres 12 miesięcy bez zapisu dla zaszyfrowanej kopii | prawnik, właściciel | S-13; inwentarz §2 |
+| O-13 | Planowane (seria #473): zgoda `BACKUP` osobna od zgód na dane partnera; forma i tekst zgody; akceptacja ryzyka szczątkowego RS-13 i RS-14 | prawnik, właściciel | S-12; `docs/privacy-policy.md`, §3 |
