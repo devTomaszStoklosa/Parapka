@@ -91,7 +91,6 @@ async function setup(realSleep = false) {
       state.acceptorNonce = nonce;
       return Promise.resolve();
     },
-    fetchInvitationKeys: () => Promise.reject(new Error("not used")),
     putInviterNonce: () => Promise.reject(new Error("not used")),
     getAcceptorNonce: () => Promise.reject(new Error("not used")),
   };

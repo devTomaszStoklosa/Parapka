@@ -67,9 +67,11 @@ async function setup() {
       return Promise.resolve();
     },
     getAcceptorNonce: () =>
-      state.acceptorNonce === null
-        ? Promise.reject(new RelayError("notFound"))
-        : Promise.resolve({ nonce: state.acceptorNonce }),
+      state.failure
+        ? Promise.reject(new RelayError(state.failure))
+        : state.acceptorNonce === null
+          ? Promise.reject(new RelayError("notFound"))
+          : Promise.resolve({ nonce: state.acceptorNonce }),
     getInviterNonce: () => Promise.reject(new Error("not used")),
     putAcceptorNonce: () => Promise.reject(new Error("not used")),
     fetchInvitationKeys: () => {
@@ -187,12 +189,15 @@ describe("Inviter", () => {
     const b = acceptAsB(context, link);
     context.state.acceptorNonce = null;
     expect(await context.inviter.poll()).toEqual({ status: "waiting" });
-    expect((await context.pairs.current())?.handshake?.role).toBe("inviter");
-    // The first poll fetched the keys twice: once for the pair, once in the exchange.
-    expect(context.state.keyFetches).toBe(2);
+    const handshake = (await context.pairs.current())?.handshake;
+    expect(handshake).toMatchObject({
+      role: "inviter",
+      commit: context.state.commit,
+    });
+    expect(context.state.keyFetches).toBe(1);
     context.state.acceptorNonce = base64urlEncode(b.nonce);
     expect((await context.inviter.poll()).status).toBe("accepted");
-    expect(context.state.keyFetches).toBe(3);
+    expect(context.state.keyFetches).toBe(1);
   });
 
   it("removes the pair when the commitment does not match", async () => {

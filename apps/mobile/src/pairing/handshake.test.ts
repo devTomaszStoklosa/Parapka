@@ -46,8 +46,8 @@ function fail(kind: RelayErrorKind): () => Promise<never> {
   return () => Promise.reject(new RelayError(kind));
 }
 
-/** A relay in memory that keeps the commitment of B and both nonces. */
-function memoryRelay(commit: string | undefined) {
+/** A relay in memory that keeps both nonces. */
+function memoryRelay() {
   const nonces = new Map<string, string>();
   const put = (role: string) => (_id: string, nonce: string) => {
     if (nonces.has(role)) return Promise.reject(new RelayError("conflict"));
@@ -63,14 +63,6 @@ function memoryRelay(commit: string | undefined) {
   return {
     nonces,
     relay: {
-      fetchInvitationKeys: vi.fn(() =>
-        Promise.resolve({
-          encryptedKeys: "x",
-          acceptedByDeviceId: "b",
-          pairMailboxId: "m",
-          ...(commit === undefined ? {} : { commit }),
-        }),
-      ),
       putInviterNonce: vi.fn(put("inviter")),
       getInviterNonce: vi.fn(get("inviter")),
       putAcceptorNonce: vi.fn(put("acceptor")),
@@ -95,22 +87,23 @@ function deps(relay: Relay, own: DevicePublicKeys | null): HandshakeDeps {
 
 const validCommit = () => text(commitAcceptor(sodium, keysB, nonceB));
 
-function handshake(role: Handshake["role"]): Handshake {
+function handshake(role: Handshake["role"], commit?: string): Handshake {
   return {
     invitationId: "inv",
     role,
     ownNonce: text(role === "inviter" ? nonceA : nonceB),
+    ...(commit === undefined ? {} : { commit }),
   };
 }
 
-const inviterRun = (relay: Relay, peer = keysB) =>
-  advanceHandshake(deps(relay, keysA), handshake("inviter"), peer);
+const inviterRun = (relay: Relay, peer = keysB, commit = validCommit()) =>
+  advanceHandshake(deps(relay, keysA), handshake("inviter", commit), peer);
 const acceptorRun = (relay: Relay, peer = keysA) =>
   advanceHandshake(deps(relay, keysB), handshake("acceptor"), peer);
 
 describe("advanceHandshake", () => {
   it("gives both phones the same code", async () => {
-    const { relay } = memoryRelay(validCommit());
+    const { relay } = memoryRelay();
     expect(await inviterRun(relay)).toEqual({ status: "waiting" });
     const acceptor = await acceptorRun(relay);
     const inviter = await inviterRun(relay);
@@ -124,7 +117,7 @@ describe("advanceHandshake", () => {
   });
 
   it("is idempotent: a second pass ignores the conflict", async () => {
-    const { relay } = memoryRelay(validCommit());
+    const { relay } = memoryRelay();
     await inviterRun(relay);
     await acceptorRun(relay);
     const first = await inviterRun(relay);
@@ -133,51 +126,59 @@ describe("advanceHandshake", () => {
   });
 
   it("waits for the other nonce on both sides", async () => {
-    const acceptorSide = memoryRelay(validCommit()).relay;
+    const acceptorSide = memoryRelay().relay;
     expect(await acceptorRun(acceptorSide)).toEqual({ status: "waiting" });
     expect(acceptorSide.putAcceptorNonce).not.toHaveBeenCalled();
-    const inviterSide = memoryRelay(validCommit()).relay;
+    const inviterSide = memoryRelay().relay;
     expect(await inviterRun(inviterSide)).toEqual({ status: "waiting" });
-  });
-
-  it("waits while the commitment is not on the relay", async () => {
-    const { relay } = memoryRelay(validCommit());
-    relay.fetchInvitationKeys = vi.fn(fail("notFound"));
-    expect(await inviterRun(relay)).toEqual({ status: "waiting" });
-    expect(relay.putInviterNonce).not.toHaveBeenCalled();
   });
 
   it.each<[RelayErrorKind, HandshakeResult]>([
     ["expired", { status: "expired" }],
     ["network", { status: "offline" }],
   ])("maps %s at every step", async (kind, result) => {
-    const inviterSteps = [
-      "fetchInvitationKeys",
-      "putInviterNonce",
-      "getAcceptorNonce",
-    ] as const;
+    const inviterSteps = ["putInviterNonce", "getAcceptorNonce"] as const;
     for (const step of inviterSteps) {
-      const { relay } = memoryRelay(validCommit());
+      const { relay } = memoryRelay();
       expect(await inviterRun(broken(relay, step, kind))).toEqual(result);
     }
     for (const step of ["getInviterNonce", "putAcceptorNonce"] as const) {
-      const { relay } = memoryRelay(validCommit());
+      const { relay } = memoryRelay();
       await inviterRun(relay);
       expect(await acceptorRun(broken(relay, step, kind))).toEqual(result);
     }
   });
 
   it("does not reveal the nonce without a valid commitment", async () => {
-    for (const commit of [undefined, "", text(new Uint8Array(31)), "!!"]) {
-      const { relay } = memoryRelay(commit);
-      expect(await inviterRun(relay)).toEqual({ status: "invalid" });
+    for (const commit of ["", text(new Uint8Array(31)), "!!"]) {
+      const { relay } = memoryRelay();
+      expect(await inviterRun(relay, keysB, commit)).toEqual({
+        status: "invalid",
+      });
       expect(relay.putInviterNonce).not.toHaveBeenCalled();
     }
+    const { relay } = memoryRelay();
+    const missing = handshake("inviter");
+    expect(await advanceHandshake(deps(relay, keysA), missing, keysB)).toEqual({
+      status: "invalid",
+    });
+    expect(relay.putInviterNonce).not.toHaveBeenCalled();
+  });
+
+  it("uses only the saved commitment", async () => {
+    const other = text(
+      commitAcceptor(sodium, keysB, generatePairNonce(sodium)),
+    );
+    const { relay, nonces } = memoryRelay();
+    nonces.set("acceptor", text(nonceB));
+    expect(await inviterRun(relay, keysB, other)).toEqual({
+      status: "invalid",
+    });
   });
 
   it("rejects a nonce of the wrong length or form", async () => {
     for (const nonce of [text(new Uint8Array(31)), "a+b", ""]) {
-      const { relay, nonces } = memoryRelay(validCommit());
+      const { relay, nonces } = memoryRelay();
       nonces.set("acceptor", nonce);
       expect(await inviterRun(relay)).toEqual({ status: "invalid" });
       nonces.set("inviter", nonce);
@@ -188,10 +189,10 @@ describe("advanceHandshake", () => {
   it("rejects a commitment that does not match the revealed values", async () => {
     const changed = Uint8Array.from(nonceB);
     changed[0] = (changed[0] as number) ^ 1;
-    const wrongNonce = memoryRelay(validCommit());
+    const wrongNonce = memoryRelay();
     wrongNonce.nonces.set("acceptor", text(changed));
     expect(await inviterRun(wrongNonce.relay)).toEqual({ status: "invalid" });
-    const wrongKeys = memoryRelay(validCommit());
+    const wrongKeys = memoryRelay();
     wrongKeys.nonces.set("acceptor", text(nonceB));
     expect(await inviterRun(wrongKeys.relay, publicKeys())).toEqual({
       status: "invalid",
@@ -199,18 +200,18 @@ describe("advanceHandshake", () => {
   });
 
   it("passes other relay errors on", async () => {
-    const { relay } = memoryRelay(validCommit());
-    relay.fetchInvitationKeys = vi.fn(fail("forbidden"));
+    const { relay } = memoryRelay();
+    relay.putInviterNonce = vi.fn(fail("forbidden"));
     await expect(inviterRun(relay)).rejects.toMatchObject({
       kind: "forbidden",
     });
-    const second = memoryRelay(validCommit()).relay;
+    const second = memoryRelay().relay;
     second.getInviterNonce = vi.fn(() => Promise.reject(new Error("boom")));
     await expect(acceptorRun(second)).rejects.toThrow("boom");
   });
 
   it("throws without own keys or with a broken own nonce", async () => {
-    const { relay } = memoryRelay(validCommit());
+    const { relay } = memoryRelay();
     await expect(
       advanceHandshake(deps(relay, null), handshake("inviter"), keysB),
     ).rejects.toThrow("The device has no keys");

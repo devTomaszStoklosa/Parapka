@@ -25,7 +25,6 @@ export interface HandshakeDeps {
   readonly sodium: Sodium;
   readonly relay: Pick<
     RelayClient,
-    | "fetchInvitationKeys"
     | "putInviterNonce"
     | "getInviterNonce"
     | "putAcceptorNonce"
@@ -91,10 +90,8 @@ async function advanceInviter(
 ): Promise<HandshakeResult> {
   const { sodium, relay } = deps;
   const { invitationId } = handshake;
-  // The commitment must be on the relay before the own nonce is revealed.
-  const keys = await attempt(() => relay.fetchInvitationKeys(invitationId));
-  if ("result" in keys) return keys.result;
-  const commit = decodeExact(keys.value.commit ?? "", PAIR_COMMIT_LENGTH);
+  // The commitment saved before the own nonce is revealed is the only one used.
+  const commit = decodeExact(handshake.commit ?? "", PAIR_COMMIT_LENGTH);
   if (!commit) return INVALID;
   const put = await attempt(() =>
     putNonce(() => relay.putInviterNonce(invitationId, handshake.ownNonce)),
