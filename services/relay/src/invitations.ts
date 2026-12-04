@@ -5,7 +5,8 @@ import type {
   FetchInvitationKeysResponse,
 } from "@parapka/protocol";
 import type { FastifyInstance } from "fastify";
-import { authenticate } from "./auth.js";
+import { authenticate, decodeBase64Url } from "./auth.js";
+import { registerNonceRoutes } from "./invitation-nonces.js";
 import type { InvitationRecord } from "./store/store.js";
 
 /** An invitation is valid for 24 hours (spec 7.3). */
@@ -75,6 +76,27 @@ function encryptedKeysOf(body: unknown): string | null {
   return typeof keys === "string" && keys.length > 0 ? keys : null;
 }
 
+/** The optional commit of the body: undefined when absent, null when invalid. */
+function commitOf(body: unknown): string | null | undefined {
+  const commit =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>)["commit"]
+      : undefined;
+  if (commit === undefined) return undefined;
+  return typeof commit === "string" && decodeBase64Url(commit, 32) !== null
+    ? commit
+    : null;
+}
+
+async function storeCommit(
+  app: FastifyInstance,
+  invitationId: string,
+  commit: string | undefined,
+): Promise<void> {
+  if (commit === undefined) return;
+  await app.relay.store.setInvitationField(invitationId, "commitB", commit);
+}
+
 function acceptInvitation(app: FastifyInstance): void {
   app.post<{ Params: { id: string } }>(
     "/v1/invitations/:id/accept",
@@ -83,8 +105,10 @@ function acceptInvitation(app: FastifyInstance): void {
       const { store, clock } = app.relay;
       const deviceId = request.deviceId as string;
       const keys = encryptedKeysOf(request.body);
-      if (keys === null) {
-        return reply.code(400).send({ error: "invalid encryptedKeys" });
+      const commit = commitOf(request.body);
+      if (keys === null || commit === null) {
+        const error = keys === null ? "encryptedKeys" : "commit";
+        return reply.code(400).send({ error: `invalid ${error}` });
       }
       const invitation = await store.getInvitation(request.params.id);
       if (invitation === null) {
@@ -112,6 +136,7 @@ function acceptInvitation(app: FastifyInstance): void {
       if (accepted === "paired") {
         return reply.code(409).send({ error: "device is already paired" });
       }
+      await storeCommit(app, invitation.invitationId, commit);
       // The relay keeps no separate pair record: the pair is its mailbox.
       return reply.code(200).send({
         pairId: pairMailboxId,
@@ -154,6 +179,7 @@ function fetchKeys(app: FastifyInstance): void {
         encryptedKeys: invitation.encryptedKeysB,
         acceptedByDeviceId: invitation.acceptedByDeviceId,
         pairMailboxId: mailbox.pairMailboxId,
+        ...(invitation.commitB ? { commit: invitation.commitB } : {}),
       } satisfies FetchInvitationKeysResponse);
     },
   );
@@ -164,4 +190,5 @@ export function registerInvitationRoutes(app: FastifyInstance): void {
   createInvitation(app);
   acceptInvitation(app);
   fetchKeys(app);
+  registerNonceRoutes(app);
 }

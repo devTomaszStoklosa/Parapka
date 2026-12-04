@@ -41,7 +41,7 @@ export function buildSignedText(parts: SignedRequestParts): string {
 const ED25519_SIGNATURE_LENGTH = 64;
 
 /** Decodes canonical unpadded base64url of the given length; null otherwise. */
-function decodeBase64Url(text: string, length: number): Buffer | null {
+export function decodeBase64Url(text: string, length: number): Buffer | null {
   const raw = Buffer.from(text, "base64url");
   if (raw.length !== length || raw.toString("base64url") !== text) return null;
   return raw;

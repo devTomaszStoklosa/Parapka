@@ -1,91 +1,9 @@
-import { generateKeyPairSync, sign } from "node:crypto";
-import type { FastifyInstance } from "fastify";
-import { beforeEach, describe, expect, it } from "vitest";
-import { buildApp } from "./app.js";
-import { buildSignedText } from "./auth.js";
+import { describe, expect, it } from "vitest";
 import { INVITATION_TTL_MS } from "./invitations.js";
-import { MemoryStore } from "./store/memory-store.js";
+import { START, createInvitationHarness } from "./invitation-test-support.js";
 
-const START = 1_700_000_000_000;
-let now = START;
-let store: MemoryStore;
-let app: FastifyInstance;
-
-beforeEach(() => {
-  now = START;
-  store = new MemoryStore();
-  app = buildApp({ store, clock: { nowMs: () => now } });
-});
-
-interface TestDevice {
-  deviceId: string;
-  sign(text: string): string;
-}
-
-async function register(): Promise<TestDevice> {
-  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
-  const publicB64 = publicKey
-    .export({ format: "der", type: "spki" })
-    .subarray(-32)
-    .toString("base64url");
-  const response = await app.inject({
-    method: "POST",
-    url: "/v1/devices",
-    headers: { "content-type": "application/json" },
-    payload: JSON.stringify({ signingPublicKey: publicB64 }),
-  });
-  return {
-    deviceId: response.json<{ deviceId: string }>().deviceId,
-    sign: (text) =>
-      sign(null, Buffer.from(text), privateKey).toString("base64url"),
-  };
-}
-
-/** Sends a request signed by `device`; `signed` false omits the signature. */
-async function call(
-  device: TestDevice,
-  method: "GET" | "POST",
-  url: string,
-  options: { body?: unknown; signed?: boolean } = {},
-) {
-  const { body, signed = true } = options;
-  const sent = (
-    await app.inject({
-      method: "POST",
-      url: `/v1/devices/${device.deviceId}/challenges`,
-    })
-  ).json<{ challengeId: string; nonce: string }>();
-  const payload = body === undefined ? undefined : JSON.stringify(body);
-  const text = buildSignedText({
-    method,
-    url,
-    challengeId: sent.challengeId,
-    nonce: sent.nonce,
-    body: Buffer.from(payload ?? ""),
-  });
-  return app.inject({
-    method,
-    url,
-    headers: {
-      ...(payload === undefined ? {} : { "content-type": "application/json" }),
-      "x-device-id": device.deviceId,
-      "x-challenge-id": sent.challengeId,
-      ...(signed ? { "x-signature": device.sign(text) } : {}),
-    },
-    payload,
-  });
-}
-
-async function invite(device: TestDevice): Promise<string> {
-  const response = await call(device, "POST", "/v1/invitations");
-  expect(response.statusCode).toBe(201);
-  return response.json<{ invitationId: string }>().invitationId;
-}
-
-const accept = (device: TestDevice, id: string, encryptedKeys = "SEALED") =>
-  call(device, "POST", `/v1/invitations/${id}/accept`, {
-    body: { encryptedKeys },
-  });
+const harness = createInvitationHarness();
+const { register, call, invite, accept } = harness;
 
 describe("POST /v1/invitations", () => {
   it("creates an invitation valid for 24 hours", async () => {
@@ -98,7 +16,7 @@ describe("POST /v1/invitations", () => {
     }>();
     expect(invitationId).toMatch(/^[A-Za-z0-9_-]{22,}$/);
     expect(Date.parse(expiresAt)).toBe(START + INVITATION_TTL_MS);
-    expect((await store.getInvitation(invitationId))?.deviceId).toBe(
+    expect((await harness.store.getInvitation(invitationId))?.deviceId).toBe(
       a.deviceId,
     );
   });
@@ -129,13 +47,15 @@ describe("POST /v1/invitations/{id}/accept", () => {
     expect(response.statusCode).toBe(200);
     const { pairMailboxId } = response.json<{ pairMailboxId: string }>();
     expect(pairMailboxId).toMatch(/^[A-Za-z0-9_-]{22,}$/);
-    expect(await store.getMailbox(pairMailboxId)).toEqual({
+    expect(await harness.store.getMailbox(pairMailboxId)).toEqual({
       pairMailboxId,
       deviceIdA: a.deviceId,
       deviceIdB: b.deviceId,
-      createdAtMs: now,
+      createdAtMs: harness.now(),
     });
-    expect((await store.getInvitation(id))?.encryptedKeysB).toBe("OPAQUE");
+    expect((await harness.store.getInvitation(id))?.encryptedKeysB).toBe(
+      "OPAQUE",
+    );
   });
 
   it("answers 400 without ciphertext and 404 for an unknown invitation", async () => {
@@ -156,7 +76,7 @@ describe("POST /v1/invitations/{id}/accept", () => {
     const id = await invite(a);
     await accept(b, id);
     expect((await accept(c, id)).statusCode).toBe(410);
-    expect(await store.findMailboxByDevice(c.deviceId)).toBeNull();
+    expect(await harness.store.findMailboxByDevice(c.deviceId)).toBeNull();
   });
 
   it("is valid just before 24 hours and answers 410 from 24 hours on", async () => {
@@ -164,16 +84,16 @@ describe("POST /v1/invitations/{id}/accept", () => {
     const b = await register();
     const c = await register();
     const early = await invite(a);
-    now = START + INVITATION_TTL_MS - 1;
+    harness.setNow(START + INVITATION_TTL_MS - 1);
     expect((await accept(b, early)).statusCode).toBe(200);
 
     const d = await register();
     const e = await register();
     const late = await invite(d);
-    now += INVITATION_TTL_MS;
+    harness.setNow(harness.now() + INVITATION_TTL_MS);
     expect((await accept(e, late)).statusCode).toBe(410);
-    expect(await store.findMailboxByDevice(d.deviceId)).toBeNull();
-    expect(await store.findMailboxByDevice(e.deviceId)).toBeNull();
+    expect(await harness.store.findMailboxByDevice(d.deviceId)).toBeNull();
+    expect(await harness.store.findMailboxByDevice(e.deviceId)).toBeNull();
     expect(c.deviceId).not.toBe(e.deviceId);
   });
 
@@ -181,8 +101,10 @@ describe("POST /v1/invitations/{id}/accept", () => {
     const a = await register();
     const id = await invite(a);
     expect((await accept(a, id)).statusCode).toBe(403);
-    expect(await store.findMailboxByDevice(a.deviceId)).toBeNull();
-    expect((await store.getInvitation(id))?.acceptedByDeviceId).toBeNull();
+    expect(await harness.store.findMailboxByDevice(a.deviceId)).toBeNull();
+    expect(
+      (await harness.store.getInvitation(id))?.acceptedByDeviceId,
+    ).toBeNull();
   });
 
   it("answers 409 when the accepting device is already paired", async () => {
@@ -192,7 +114,9 @@ describe("POST /v1/invitations/{id}/accept", () => {
     await accept(b, await invite(a));
     const id = await invite(c);
     expect((await accept(b, id)).statusCode).toBe(409);
-    expect((await store.getInvitation(id))?.acceptedByDeviceId).toBeNull();
+    expect(
+      (await harness.store.getInvitation(id))?.acceptedByDeviceId,
+    ).toBeNull();
   });
 
   it("answers 409 when the inviting device got paired meanwhile", async () => {
@@ -203,7 +127,7 @@ describe("POST /v1/invitations/{id}/accept", () => {
     const second = await invite(a);
     await accept(b, first);
     expect((await accept(c, second)).statusCode).toBe(409);
-    expect(await store.findMailboxByDevice(c.deviceId)).toBeNull();
+    expect(await harness.store.findMailboxByDevice(c.deviceId)).toBeNull();
   });
 });
 
@@ -212,7 +136,7 @@ describe("accept race", () => {
     const a = await register();
     const b = await register();
     const id = await invite(a);
-    store.acceptInvitation = () => Promise.resolve("used");
+    harness.store.acceptInvitation = () => Promise.resolve("used");
     expect((await accept(b, id)).statusCode).toBe(410);
   });
 
@@ -220,7 +144,7 @@ describe("accept race", () => {
     const a = await register();
     const b = await register();
     const id = await invite(a);
-    store.acceptInvitation = () => Promise.resolve("paired");
+    harness.store.acceptInvitation = () => Promise.resolve("paired");
     expect((await accept(b, id)).statusCode).toBe(409);
   });
 });
@@ -257,7 +181,7 @@ describe("GET /v1/invitations/{id}/keys", () => {
     const { pairMailboxId } = (await accept(b, id)).json<{
       pairMailboxId: string;
     }>();
-    await store.closeMailbox(pairMailboxId, now, b.deviceId);
+    await harness.store.closeMailbox(pairMailboxId, harness.now(), b.deviceId);
     const response = await call(a, "GET", `/v1/invitations/${id}/keys`);
     expect(response.statusCode).toBe(410);
   });
@@ -269,7 +193,7 @@ describe("GET /v1/invitations/{id}/keys", () => {
     const { pairMailboxId } = (await accept(b, id)).json<{
       pairMailboxId: string;
     }>();
-    await store.deleteMailbox(pairMailboxId);
+    await harness.store.deleteMailbox(pairMailboxId);
     const response = await call(a, "GET", `/v1/invitations/${id}/keys`);
     expect(response.statusCode).toBe(410);
   });
