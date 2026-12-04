@@ -1,5 +1,6 @@
 import type { Envelope } from "@parapka/protocol";
 import { beforeEach, describe, expect, it } from "vitest";
+import { backupTests } from "./store-contract-backups.js";
 import { deviceCascadeTests } from "./store-contract-delete.js";
 import { invitationFieldTests } from "./store-contract-fields.js";
 import type { RelayStore } from "./store.js";
@@ -298,5 +299,6 @@ export function runStoreContract(name: string, create: GetStore): void {
     closingTests(store);
     deviceCascadeTests(store);
     invitationFieldTests(store);
+    backupTests(store);
   });
 }

@@ -1,16 +1,19 @@
 import type { Envelope } from "@parapka/protocol";
 import type {
   AcceptResult,
+  BackupRecord,
   ChallengeRecord,
   DeviceRecord,
   InvitationField,
   InvitationRecord,
   MailboxRecord,
   PushToken,
+  PutBackupResult,
   RelayStore,
   StoredDevice,
   StoredEnvelope,
 } from "./store.js";
+import { createMemoryBackups } from "./memory-backups.js";
 
 interface Row {
   readonly seq: number;
@@ -25,7 +28,24 @@ export class MemoryStore implements RelayStore {
   private readonly invitations = new Map<string, InvitationRecord>();
   private readonly mailboxes = new Map<string, MailboxRecord>();
   private readonly envelopes = new Map<string, Row>();
+  private readonly backups = createMemoryBackups();
   private lastSeq = 0;
+
+  getBackup(backupId: string): Promise<BackupRecord | null> {
+    return this.backups.getBackup(backupId);
+  }
+
+  putBackup(backup: BackupRecord, max: number): Promise<PutBackupResult> {
+    return this.backups.putBackup(backup, max);
+  }
+
+  deleteBackup(backupId: string): Promise<boolean> {
+    return this.backups.deleteBackup(backupId);
+  }
+
+  deleteBackupsUpdatedBefore(cutoffMs: number): Promise<number> {
+    return this.backups.deleteBackupsUpdatedBefore(cutoffMs);
+  }
 
   putDevice(device: DeviceRecord): Promise<void> {
     this.devices.set(device.deviceId, { ...device, push: null });

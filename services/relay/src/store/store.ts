@@ -21,6 +21,11 @@ export interface StoredDevice extends DeviceRecord {
 
 export interface ChallengeRecord {
   readonly challengeId: string;
+  /**
+   * The device of the challenge. For backup challenges it holds
+   * `backup:<backupId>`, so a device challenge and a backup challenge never
+   * match each other (a device id is base64url and has no colon).
+   */
   readonly deviceId: string;
   readonly nonce: string;
   readonly expiresAtMs: number;
@@ -59,6 +64,25 @@ export interface StoredEnvelope {
   readonly cursor: string;
   readonly envelope: Envelope;
 }
+
+export interface BackupRecord {
+  /** Random identifier, base64url without padding (16 bytes). */
+  readonly backupId: string;
+  /** Ed25519 key that authenticates the backup, base64url (32 bytes). */
+  readonly publicKey: string;
+  readonly schemaVersion: number;
+  /** Increases with every write. */
+  readonly counter: number;
+  /** Opaque ciphertext; the relay does not read it. */
+  readonly ciphertext: Uint8Array;
+  /** First write. */
+  readonly createdAtMs: number;
+  /** Last write. */
+  readonly updatedAtMs: number;
+}
+
+/** The outcome of `RelayStore.putBackup`. */
+export type PutBackupResult = "stored" | "stale" | "full";
 
 /** Storage of the relay, replaceable behind this interface. */
 /** The outcome of `RelayStore.acceptInvitation`. */
@@ -158,4 +182,17 @@ export interface RelayStore {
   ): Promise<number>;
   /** Deletes the envelopes received at or before `cutoffMs`; returns how many. */
   deleteEnvelopesReceivedBefore(cutoffMs: number): Promise<number>;
+
+  getBackup(backupId: string): Promise<BackupRecord | null>;
+  /**
+   * In one transaction: when the backup exists, stores it only with a counter
+   * greater than the stored one (else "stale", nothing changes) and keeps its
+   * `publicKey` and `createdAtMs`. When it does not exist and `maxBackups` or
+   * more backups exist, returns "full" and stores nothing.
+   */
+  putBackup(backup: BackupRecord, maxBackups: number): Promise<PutBackupResult>;
+  /** Returns false when the backup does not exist. */
+  deleteBackup(backupId: string): Promise<boolean>;
+  /** Deletes the backups updated at or before `cutoffMs`; returns how many. */
+  deleteBackupsUpdatedBefore(cutoffMs: number): Promise<number>;
 }

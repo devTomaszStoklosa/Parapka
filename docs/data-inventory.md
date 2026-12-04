@@ -131,7 +131,7 @@ Schemat z `services/relay/migrations/0001_init.sql`, `0002_invitation_accept.sql
 
   | Tabela | Kolumny | Co to jest | Okres przechowywania |
   |---|---|---|---|
-  | `backups` | `backup_id`, `auth_public_key`, `counter`, `updated_at_ms`, `body` | opcjonalna zaszyfrowana kopia osoby: losowy identyfikator, klucz publiczny do uwierzytelniania operacji, licznik zapisów, czas ostatniego zapisu i nieprzejrzysty szyfrogram (`body`) po dopełnieniu do 64 KiB, do 4 MiB | do usunięcia przez osobę, „Usuń wszystkie moje dane” albo 12 miesięcy bez zapisu |
+  | `backups` | `backup_id`, `public_key`, `schema_version`, `counter`, `ciphertext`, `created_at_ms`, `updated_at_ms` | opcjonalna zaszyfrowana kopia osoby: losowy identyfikator, klucz publiczny do uwierzytelniania operacji, wersja schematu, licznik zapisów, czas pierwszego i ostatniego zapisu oraz nieprzejrzysty szyfrogram (`ciphertext`) po dopełnieniu do 64 KiB, do 4 MiB | do usunięcia przez osobę, „Usuń wszystkie moje dane” albo 12 miesięcy bez zapisu |
 
   Relay nie zna treści kopii ani jej właściciela. Widzi rozmiar po dopełnieniu i czas zapisu.
 - Tabela `invitations` (kod bezpieczeństwa ze zobowiązaniem, #478): dodatkowe pola `commit_b` (zobowiązanie) i dwie liczby jednorazowe, wszystkie jako nieprzejrzyste ciągi. Żyją tyle, co zaproszenie (24 h) i znikają razem z nim.
