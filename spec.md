@@ -532,13 +532,13 @@ Endpointy relaya (szkic):
 | GET | `/v1/invitations/{id}/inviter-nonce` | Odczyt `liczbaA` przez B. |
 | PUT | `/v1/invitations/{id}/acceptor-nonce` | Zapis `liczbaB` przez B, dopiero gdy `liczbaA` jest na relayu (jednorazowy). |
 | GET | `/v1/invitations/{id}/acceptor-nonce` | Odczyt `liczbaB` przez A. |
-
-Endpointy `inviter-nonce` i `acceptor-nonce` są uwierzytelnione podpisem urządzenia, a zapis jest jednorazowy. Ciało zapisu i odpowiedź odczytu to `{ "nonce": "<base64url, 32 B>" }`. Odczyt przed zapisem to 404, ponowny zapis to 409, a żądanie obcego urządzenia to 403.
 | POST | `/v1/pairs/{id}/envelopes` | Wysłanie koperty. |
 | GET | `/v1/pairs/{id}/envelopes?after={cursor}` | Pobranie kopert; przy otwartej aplikacji także przez WebSocket. |
 | GET | `/v1/pairs/{id}/ws` | WebSocket: powiadomienie o nowych kopertach przy otwartej aplikacji. |
 | POST | `/v1/pairs/{id}/acks` | Potwierdzenie odbioru; relay usuwa potwierdzone koperty. |
 | DELETE | `/v1/pairs/{id}` | Zamknięcie skrzynki pary (rozłączenie). |
+
+Endpointy `inviter-nonce` i `acceptor-nonce` są uwierzytelnione podpisem urządzenia, a zapis jest jednorazowy. Ciało zapisu i odpowiedź odczytu to `{ "nonce": "<base64url, 32 B>" }`. Odczyt przed zapisem to 404, ponowny zapis to 409, a żądanie obcego urządzenia to 403.
 
 **Uwierzytelnienie:** urządzenie pobiera wyzwanie (`challengeId`, `nonce`), jednorazowe i ważne 5 minut, i podpisuje kluczem Ed25519 tekst złożony z linii oddzielonych znakiem `\n`: prefiks `parapka-relay-auth-v1`, metoda HTTP, URL żądania, `challengeId`, `nonce` i SHA-256 surowego ciała żądania (szesnastkowo). Żądanie niesie nagłówki `X-Device-Id`, `X-Challenge-Id` i `X-Signature` (podpis w base64url bez dopełnienia). Relay zużywa wyzwanie nawet przy błędnym podpisie; każdy błąd to jednolite 401. Wszystkie endpointy poza rejestracją i wydaniem wyzwania wymagają tego uwierzytelnienia. API `WebSocket` w przeglądarce nie pozwala ustawić nagłówków, więc trasa `/v1/pairs/{id}/ws` przyjmuje też parametry zapytania `deviceId`, `challengeId` i `signature`; podpisywany tekst jest ten sam, a jako URL bierze ścieżkę z zapytaniem bez tych trzech parametrów. Zły albo brakujący podpis kończy się 401 przed upgrade'em, a logi nie zawierają zapytania. Dla przeglądarki relay obsługuje CORS: dozwolone źródła podaje zmienna `RELAY_ALLOWED_ORIGINS` (lista po przecinku; pusta oznacza brak CORS), a odpowiedź na zapytanie wstępne zezwala na metody GET, POST, PUT, DELETE i nagłówki `Content-Type`, `X-Device-Id`, `X-Challenge-Id`, `X-Signature`. Źródło spoza listy nie dostaje nagłówków CORS.
 
