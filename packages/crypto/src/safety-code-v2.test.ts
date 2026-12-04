@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { generateDeviceKeys } from "./device-keys.js";
 import type { DevicePublicKeys } from "./device-keys.js";
 import { generatePairNonce } from "./pair-commit.js";
-import { computeSafetyCode } from "./safety-code.js";
 import { computeSafetyCodeV2 } from "./safety-code-v2.js";
 import type { PairParty } from "./safety-code-v2.js";
 import { createTestSodium } from "./sodium-test.js";
@@ -94,11 +93,26 @@ describe("computeSafetyCodeV2", () => {
     }
   });
 
-  it("differs from version 1", () => {
-    const a = fixedParty(1);
-    const b = fixedParty(2);
-    expect(computeSafetyCodeV2(sodium, a, b)).not.toBe(
-      computeSafetyCode(sodium, a.keys, b.keys),
+  it("pads the code with leading zeros", () => {
+    const hash = Uint8Array.of(0, 0, 0, 0, 0, 0, 0, 42);
+    const fake = { hash: () => hash } as unknown as Sodium;
+    expect(computeSafetyCodeV2(fake, fixedParty(1), fixedParty(2))).toBe(
+      "000042",
+    );
+    const zeros = { hash: () => new Uint8Array(16) } as unknown as Sodium;
+    expect(computeSafetyCodeV2(zeros, fixedParty(1), fixedParty(2))).toBe(
+      "000000",
+    );
+  });
+
+  it("reduces the first 8 hash bytes modulo 10^6", () => {
+    const hash = Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8, 255, 255);
+    const fake = { hash: () => hash } as unknown as Sodium;
+    const expected = (0x0102030405060708n % 1_000_000n)
+      .toString()
+      .padStart(6, "0");
+    expect(computeSafetyCodeV2(fake, fixedParty(1), fixedParty(2))).toBe(
+      expected,
     );
   });
 

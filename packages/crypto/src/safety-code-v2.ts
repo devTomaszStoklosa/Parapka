@@ -1,11 +1,21 @@
 import type { DevicePublicKeys } from "./device-keys.js";
 import { PAIR_NONCE_LENGTH } from "./pair-commit.js";
-import { reduceToSixDigits } from "./safety-code.js";
 import type { Sodium } from "./sodium.js";
 
 const DOMAIN_V2 = "parapka/pair-safety-code/v2\0";
 const KEY_LENGTH = 32;
 const HASH_LENGTH = 16;
+const REDUCED_BYTES = 8;
+const MODULUS = 1_000_000;
+
+/** Reduces the first 8 bytes (big endian) modulo 10^6 without BigInt; the bias is about 2^-44. */
+function reduceToSixDigits(hash: Uint8Array): string {
+  let r = 0;
+  for (let i = 0; i < REDUCED_BYTES; i++) {
+    r = (r * 256 + (hash[i] as number)) % MODULUS;
+  }
+  return r.toString().padStart(6, "0");
+}
 
 /**
  * One side of the pairing: its public keys and its nonce. A pair keeps the
