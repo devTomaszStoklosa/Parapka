@@ -5,6 +5,8 @@ import {
   DELAY_STEPS_MS,
   FREE_ATTEMPTS,
   initialLockState,
+  isPinDisabled,
+  MAX_ATTEMPTS,
   onBackground,
   onForeground,
   recordFailure,
@@ -114,5 +116,14 @@ describe("wrong attempts", () => {
       failedAttempts: 0,
       blockedUntilMs: 0,
     });
+  });
+});
+
+describe("hard attempt limit", () => {
+  it("disables the PIN from the 30th wrong attempt on", () => {
+    expect(MAX_ATTEMPTS).toBe(30);
+    expect(isPinDisabled({ failedAttempts: 29 })).toBe(false);
+    expect(isPinDisabled({ failedAttempts: 30 })).toBe(true);
+    expect(isPinDisabled({ failedAttempts: 31 })).toBe(true);
   });
 });

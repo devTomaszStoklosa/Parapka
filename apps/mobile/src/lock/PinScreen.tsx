@@ -126,6 +126,7 @@ function usePinFlow(props: PinScreenProps) {
   const [round, setRound] = useState(0);
   const [message, setMessage] = useState<TranslationKey | null>(null);
   const [blockedUntilMs, setBlockedUntilMs] = useState(0);
+  const [exhausted, setExhausted] = useState(false);
 
   const retry = (key: TranslationKey | null) => {
     setMessage(key);
@@ -138,6 +139,11 @@ function usePinFlow(props: PinScreenProps) {
       if (mode === "unlock") onDone();
       else setStep("new");
       retry(null);
+      return;
+    }
+    if (result.status === "disabled") {
+      setExhausted(true);
+      retry("lock.pin.disabled");
       return;
     }
     setBlockedUntilMs(result.delayMs > 0 ? clock.nowMs() + result.delayMs : 0);
@@ -160,13 +166,14 @@ function usePinFlow(props: PinScreenProps) {
     }
   };
 
-  return { step, round, message, blockedUntilMs, submit };
+  return { step, round, message, blockedUntilMs, exhausted, submit };
 }
 
 /** PIN entry; setting and changing a PIN ask for it twice. */
 export function PinScreen(props: PinScreenProps) {
   const { mode, clock, onForgot } = props;
-  const { step, round, message, blockedUntilMs, submit } = usePinFlow(props);
+  const { step, round, message, blockedUntilMs, exhausted, submit } =
+    usePinFlow(props);
   const seconds = useSecondsLeft(clock, blockedUntilMs);
 
   return (
@@ -178,7 +185,7 @@ export function PinScreen(props: PinScreenProps) {
       </AppText>
       <PinFields
         key={round}
-        disabled={seconds > 0}
+        disabled={seconds > 0 || exhausted}
         onComplete={(pin) => void submit(pin)}
       />
       {message ? (

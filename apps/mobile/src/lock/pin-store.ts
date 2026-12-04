@@ -5,6 +5,7 @@ import { changeChannel } from "../data/change-listeners";
 import type { LocalDatabase } from "../data/local-database";
 import {
   initialLockState,
+  isPinDisabled,
   recordFailure,
   remainingDelayMs,
   unlock,
@@ -28,7 +29,8 @@ export interface LockSettings {
 export type AttemptResult =
   | { readonly status: "ok" }
   | { readonly status: "wrong"; readonly delayMs: number }
-  | { readonly status: "blocked"; readonly delayMs: number };
+  | { readonly status: "blocked"; readonly delayMs: number }
+  | { readonly status: "disabled" };
 
 export interface PinStore {
   hasPin(): Promise<boolean>;
@@ -107,6 +109,7 @@ async function attempt(
     failedAttempts: settings.failedAttempts,
     blockedUntilMs: settings.blockedUntilMs,
   };
+  if (isPinDisabled(state)) return { status: "disabled" };
   const blocked = remainingDelayMs(state, clock);
   if (blocked > 0) return { status: "blocked", delayMs: blocked };
   if (await verifyPin(database, sodium, pin)) {
@@ -115,6 +118,7 @@ async function attempt(
   }
   state = recordFailure(state, clock);
   await saveSettings(database, state);
+  if (isPinDisabled(state)) return { status: "disabled" };
   return { status: "wrong", delayMs: remainingDelayMs(state, clock) };
 }
 

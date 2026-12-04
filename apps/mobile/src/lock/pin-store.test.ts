@@ -107,6 +107,28 @@ describe("attempts", () => {
     expect((await store.loadSettings()).failedAttempts).toBe(0);
   });
 
+  it("disables the PIN after 30 wrong attempts, whatever the clock says", async () => {
+    const { database, store, advance } = setup();
+    await database.put("lock", "settings", {
+      timeout: "immediately",
+      failedAttempts: 29,
+      blockedUntilMs: 0,
+    });
+    await store.setPin("123456");
+    expect(await store.attempt("000000")).toEqual({ status: "disabled" });
+    expect((await store.loadSettings()).failedAttempts).toBe(30);
+    advance(10 * 365 * 24 * 3_600_000);
+    expect(await store.attempt("123456")).toEqual({ status: "disabled" });
+    expect((await store.loadSettings()).failedAttempts).toBe(30);
+    const restarted = createPinStore({
+      database,
+      sodium,
+      clock: { nowMs: () => 0 },
+    });
+    expect(await restarted.attempt("123456")).toEqual({ status: "disabled" });
+    expect((await restarted.loadSettings()).failedAttempts).toBe(30);
+  });
+
   it("keeps the timeout", async () => {
     const { store } = setup();
     expect((await store.loadSettings()).timeout).toBe("immediately");

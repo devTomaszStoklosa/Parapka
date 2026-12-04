@@ -5,7 +5,7 @@ import { plConsentExtra } from "./pl-consent";
 import { plData } from "./pl-data";
 import { plExpectations } from "./pl-expectations";
 import { plHead } from "./pl-head";
-import { plLockReset, plLockSettings } from "./pl-lock";
+import { plLockPin, plLockReset, plLockSettings } from "./pl-lock";
 import { plResearch } from "./pl-research";
 import { plNotifications } from "./pl-notifications";
 import { plPatterns } from "./pl-patterns";
@@ -182,18 +182,7 @@ export const pl = {
   lock: {
     settings: plLockSettings,
     veil: "Parapka jest zablokowana, gdy nie jest na pierwszym planie.",
-    pin: {
-      unlockTitle: "Podaj PIN",
-      currentTitle: "Podaj obecny PIN",
-      newTitle: "Ustaw nowy PIN",
-      setTitle: "Ustaw PIN",
-      confirmTitle: "Powtórz PIN",
-      digit: "Cyfra {position} z 6",
-      mismatch: "Wpisane PIN-y różnią się. Wpisz nowy PIN jeszcze raz.",
-      wrong: "To nie jest zapisany PIN. Spróbuj jeszcze raz.",
-      delay: "Kolejna próba będzie możliwa za {seconds} s.",
-      forgot: "Nie pamiętam PIN-u",
-    },
+    pin: plLockPin,
     reset: plLockReset,
   },
   onboarding: {
