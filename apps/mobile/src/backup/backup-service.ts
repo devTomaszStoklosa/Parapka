@@ -137,13 +137,14 @@ async function adopt(
   recoveryKey: Uint8Array,
   remote: Remote,
 ): Promise<void> {
-  await store.saveKeys(deriveBackupKeys(deps.sodium, recoveryKey));
+  const keys = deriveBackupKeys(deps.sodium, recoveryKey);
   await store.saveState({
     counter: remote.counter,
     lastSuccessAtMs: remote.updatedAt,
     lastAttemptAtMs: remote.updatedAt,
     lastFailure: null,
   });
+  await store.saveKeys(keys);
 }
 
 export function createBackupService(deps: BackupServiceDeps) {

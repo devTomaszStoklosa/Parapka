@@ -77,6 +77,25 @@ describe("other failures", () => {
     expect(await service.enable(RECOVERY_KEY)).toBe("done");
     expect((await service.status()).enabled).toBe(true);
   });
+
+  it("stays disabled when the state cannot be saved in adopt and adopts on retry", async () => {
+    const { service, database, keyStore } = await setup();
+    const remote = { counter: 7, updatedAt: 123 };
+    const put = database.put.bind(database);
+    database.put = () => Promise.reject(new Error("disk full"));
+    await expect(service.adopt(RECOVERY_KEY, remote)).rejects.toThrow(
+      "disk full",
+    );
+    expect((await service.status()).enabled).toBe(false);
+    expect(await keyStore.get("backup/keys")).toBeNull();
+    database.put = put;
+    await service.adopt(RECOVERY_KEY, remote);
+    expect(await service.status()).toMatchObject({
+      enabled: true,
+      counter: 7,
+      lastSuccessAtMs: 123,
+    });
+  });
 });
 
 describe("wireBackup", () => {
