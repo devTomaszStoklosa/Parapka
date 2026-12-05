@@ -52,6 +52,11 @@ const EXPORTED: Record<string, Exported> = {
     why: "the own profile of the onboarding",
     build: (source) => one(source, "profile", "me"),
   },
+  "backup-consent": {
+    section: "backupConsent",
+    why: "the date and the version of the consent to the backup",
+    build: (source) => one(source, "backup-consent", "current"),
+  },
   chores: {
     section: "chores",
     why: "all chores, private and shared, also those made by the partner",
@@ -236,6 +241,7 @@ const SKIPPED: Record<string, string> = {
   meta: TECHNICAL,
   "schema-version": TECHNICAL,
   recovery: TECHNICAL,
+  "backup-state": TECHNICAL,
 };
 
 export const EXPORTED_COLLECTIONS = Object.keys(EXPORTED);

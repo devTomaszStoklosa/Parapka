@@ -17,6 +17,7 @@ export const BACKED_UP: Record<string, string> = {
   "hint-reactions": "the own reactions to the hints",
   "notification-settings": "the own settings of the notifications",
   [ACTIVITY_LOG]: "the days on which the app was opened",
+  "backup-consent": "the consent comes back with the data (FR-REC-03)",
   chores: SYNCED,
   "chore-completions": SYNCED,
   "mental-load-items": SYNCED,
@@ -70,6 +71,7 @@ export const NOT_BACKED_UP: Record<string, string> = {
   meta: TECHNICAL,
   "schema-version": TECHNICAL,
   recovery: TECHNICAL,
+  "backup-state": TECHNICAL,
 };
 
 export const BACKED_UP_COLLECTIONS = Object.keys(BACKED_UP);
