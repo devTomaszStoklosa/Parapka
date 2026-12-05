@@ -13,6 +13,12 @@ export const CHALLENGE_LIMIT = 600;
 /** Window of the challenge limit: one minute. */
 export const CHALLENGE_WINDOW_MS = 60 * 1000;
 
+/** New backups one IP address may create per window; writes to an existing backup do not count. */
+export const BACKUP_CREATE_LIMIT = 10;
+
+/** Window of the backup creation limit: one day. */
+export const BACKUP_CREATE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 /**
  * Pre-handler that limits the requests per IP address before authentication,
  * in fixed windows counted by the clock; the excess gets 429. The counters

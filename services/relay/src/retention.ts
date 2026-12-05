@@ -15,3 +15,14 @@ export function purgeTechnicalData(
 ): Promise<void> {
   return store.purgeExpired(clock.nowMs());
 }
+
+/** A backup is personal data, kept 12 months after its last write (A24). */
+export const BACKUP_RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
+
+/** Deletes the backups not written for `BACKUP_RETENTION_MS`; returns how many. */
+export function purgeExpiredBackups(
+  store: RelayStore,
+  clock: Clock,
+): Promise<number> {
+  return store.deleteBackupsUpdatedBefore(clock.nowMs() - BACKUP_RETENTION_MS);
+}
