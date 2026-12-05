@@ -1,3 +1,4 @@
+import { formatRecoveryKey } from "@parapka/crypto";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { createMemoryDatabase } from "../data/memory-database";
@@ -32,6 +33,21 @@ it("rejects a bad key without calling the network", async () => {
     error: "invalid-key",
   });
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it("builds the relay client for a valid key", async () => {
+  const fetch = vi.fn(() =>
+    Promise.resolve(new Response("{}", { status: 404 })),
+  );
+  vi.stubGlobal("fetch", fetch);
+  const { platform } = await setup();
+  const key = Uint8Array.from({ length: 20 }, (_, i) => i + 1);
+  const text = formatRecoveryKey(platform.sodium, key);
+  expect(await wireRestore(platform).lookup(text)).toEqual({
+    ok: false,
+    error: "not-found",
+  });
+  expect(fetch).toHaveBeenCalledOnce();
 });
 
 it("restores the profile and turns the backup on", async () => {
