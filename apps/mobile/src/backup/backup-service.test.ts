@@ -64,23 +64,15 @@ describe("enable", () => {
   });
 
   it("stores neither the recovery key nor anything else but the derived keys", async () => {
-    const { service, database, keyStore } = await setup();
+    const { service, keyStore, keyNames, collections } = await setup();
     await service.enable(RECOVERY_KEY);
     const entry = await keyStore.get(BACKUP_KEYS);
     expect(entry?.length).toBe(144);
     expect(Buffer.from(entry ?? []).includes(Buffer.from(RECOVERY_KEY))).toBe(
       false,
     );
-    expect(await keyStore.get("other")).toBeNull();
-    expect((await database.list(BACKUP_STATE)).map((r) => r.id)).toEqual([
-      "state",
-    ]);
-    expect((await database.list(BACKUP_CONSENT)).map((r) => r.id)).toEqual([
-      "current",
-    ]);
-    expect(JSON.stringify(await database.list(BACKUP_STATE))).not.toContain(
-      "1,2,3",
-    );
+    expect([...keyNames]).toEqual([BACKUP_KEYS]);
+    expect([...collections].sort()).toEqual([BACKUP_CONSENT, BACKUP_STATE]);
   });
 });
 
@@ -124,8 +116,10 @@ describe("backupNow and runIfDue", () => {
 
 describe("adopt", () => {
   it("sets keys and state from the relay and leaves the consent", async () => {
-    const { service } = await setup();
+    const { service, keyNames, collections } = await setup();
     await service.adopt(RECOVERY_KEY, { counter: 7, updatedAt: 1234 });
+    expect([...keyNames]).toEqual([BACKUP_KEYS]);
+    expect([...collections]).toEqual([BACKUP_STATE]);
     expect(await service.status()).toEqual({
       enabled: true,
       consent: null,

@@ -26,11 +26,29 @@ export async function keysOf(): Promise<BackupKeys> {
   return deriveBackupKeys(await sodiumOf(), RECOVERY_KEY);
 }
 
+/** Memory storage that records the key names and the collections written. */
+function spiedStorage() {
+  const database = createMemoryDatabase();
+  const keyStore = createMemoryKeyStore();
+  const keyNames = new Set<string>();
+  const collections = new Set<string>();
+  const putRecord = database.put.bind(database);
+  const setKey = keyStore.set.bind(keyStore);
+  database.put = (collection, id, value) => {
+    collections.add(collection);
+    return putRecord(collection, id, value);
+  };
+  keyStore.set = (name, bytes) => {
+    keyNames.add(name);
+    return setKey(name, bytes);
+  };
+  return { database, keyStore, keyNames, collections };
+}
+
 /** A service over memory storage and a fake client; `puts` records the requests. */
 export async function setup(snapshot: () => Uint8Array = () => SNAPSHOT) {
   const clock = { time: NOW, nowMs: () => clock.time };
-  const database = createMemoryDatabase();
-  const keyStore = createMemoryKeyStore();
+  const { database, keyStore, keyNames, collections } = spiedStorage();
   const puts: PutBackupRequest[] = [];
   const script: { errors: (RelayErrorKind | null)[]; remote: number } = {
     errors: [],
@@ -62,5 +80,14 @@ export async function setup(snapshot: () => Uint8Array = () => SNAPSHOT) {
     snapshot: () => Promise.resolve(snapshot()),
     client: () => client,
   });
-  return { service, clock, database, keyStore, puts, script };
+  return {
+    service,
+    clock,
+    database,
+    keyStore,
+    keyNames,
+    collections,
+    puts,
+    script,
+  };
 }
