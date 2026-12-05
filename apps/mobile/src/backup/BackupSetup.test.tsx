@@ -17,18 +17,20 @@ import { BackupSetup } from "./BackupSetup";
 import { keyGroups } from "./key-check";
 
 const enable = vi.fn();
-vi.mock("./wiring", () => ({ wireBackup: () => ({ enable }) }));
+const rotate = vi.fn();
+vi.mock("./wiring", () => ({ wireBackup: () => ({ enable, rotate }) }));
 
 useSodium();
 afterEach(() => {
   cleanup();
   enable.mockReset();
+  rotate.mockReset();
 });
 
 const texts = pl.backup;
 
 async function open(
-  options: { fileShareError?: Error; noShare?: boolean } = {},
+  options: { fileShareError?: Error; noShare?: boolean; rotate?: boolean } = {},
 ) {
   const { platform } = await setup(false);
   const fileShare = createMemoryFileShare(options.fileShareError);
@@ -37,7 +39,7 @@ async function open(
     <PlatformProvider
       platform={options.noShare ? platform : { ...platform, fileShare }}
     >
-      <BackupSetup onClose={onClose} />
+      <BackupSetup onClose={onClose} rotate={options.rotate} />
     </PlatformProvider>,
   );
   return { onClose, fileShare };
@@ -175,5 +177,39 @@ it("removes the key from the tree after closing", async () => {
   await open();
   const text = toKey();
   click(texts.cancel);
+  expect(screen.queryByText(text)).toBeNull();
+});
+
+it("in rotate mode starts at the key and rotates with the key that was shown", async () => {
+  let given = new Uint8Array();
+  rotate.mockImplementation((bytes: Uint8Array) => {
+    given = bytes.slice();
+    return Promise.resolve("done");
+  });
+  await open({ rotate: true });
+  expect(has(texts.consent.agree)).toBe(false);
+  const text = keyText();
+  click(texts.key.saved);
+  answer(text);
+  click(texts.rotate.submit);
+  await screen.findByText(texts.rotate.doneText);
+  expect(screen.getByText(texts.rotate.doneTitle)).toBeTruthy();
+  expect(enable).not.toHaveBeenCalled();
+  expect(given).toEqual(parseRecoveryKey(await sodiumOf(), text));
+  expect(screen.queryByText(text)).toBeNull();
+});
+
+it.each([
+  ["a refusal", () => Promise.resolve("offline")],
+  ["a failure", () => Promise.reject(new Error("boom"))],
+])("in rotate mode says the key is unchanged after %s", async (_, outcome) => {
+  rotate.mockImplementation(outcome);
+  await open({ rotate: true });
+  const text = keyText();
+  click(texts.key.saved);
+  answer(text);
+  click(texts.rotate.submit);
+  await screen.findByText(texts.rotate.failed);
+  expect(screen.getByText(texts.rotate.failedTitle)).toBeTruthy();
   expect(screen.queryByText(text)).toBeNull();
 });

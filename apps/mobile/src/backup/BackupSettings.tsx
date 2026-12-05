@@ -8,6 +8,7 @@ import { AlertText } from "../ui/AlertText";
 import { AppText } from "../ui/AppText";
 import { spacing } from "../ui/theme";
 import { BackupRemove } from "./BackupRemove";
+import { BackupRotate } from "./BackupRotate";
 import { BackupSetup } from "./BackupSetup";
 import { BackupStatus } from "./BackupStatus";
 import type { BackupStatusData } from "./BackupStatus";
@@ -86,6 +87,7 @@ export function BackupSettings() {
             nowMs={platform.clock.nowMs()}
             onChanged={reload}
           />
+          <BackupRotate onChanged={reload} />
           <BackupRemove onChanged={reload} />
         </>
       ) : null}

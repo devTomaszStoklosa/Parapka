@@ -101,6 +101,19 @@ export const plBackup = {
       "Nie udało się połączyć z serwerem, więc kopia nie została usunięta. Spróbuj jeszcze raz, gdy będziesz online.",
     failed: "Nie udało się usunąć kopii. Spróbuj jeszcze raz.",
   },
+  rotate: {
+    action: "Zmień klucz odzyskiwania",
+    lead: "Utworzymy nowy klucz i nową kopię, a starą usuniemy. Dotychczasowy klucz przestanie działać.",
+    start: "Utwórz nowy klucz",
+    submit: "Zmień klucz",
+    working: "Zmienianie klucza…",
+    doneTitle: "Klucz został zmieniony",
+    doneText:
+      "Nowa kopia jest już na serwerze, a dotychczasowy klucz przestał działać. Zapisz nowy klucz w bezpiecznym miejscu.",
+    failedTitle: "Klucz nie został zmieniony",
+    failed:
+      "Nie udało się zmienić klucza. Dotychczasowy klucz nadal działa, a nowo pokazany klucz nie jest ważny. Spróbuj jeszcze raz.",
+  },
   lost: {
     action: "Utraciłem telefon",
     title: "Utraciłem telefon",

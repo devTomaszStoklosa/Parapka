@@ -103,6 +103,7 @@ function KeyStep(props: {
 
 function ConfirmStep(props: {
   text: string;
+  submit: "backup.rotate.submit" | "backup.confirm.submit";
   onMatch: () => void;
   onBack: () => void;
 }) {
@@ -128,7 +129,7 @@ function ConfirmStep(props: {
       {wrong ? <AlertText>{t("backup.confirm.wrong")}</AlertText> : null}
       <Button
         primary
-        label={t("backup.confirm.submit")}
+        label={t(props.submit)}
         disabled={answers.some((answer) => answer.trim() === "")}
         onPress={() => {
           if (groupsMatch(props.text, picks, answers)) props.onMatch();
@@ -140,9 +141,47 @@ function ConfirmStep(props: {
   );
 }
 
-function useSetup(onClose: () => void) {
+/** Labels that differ between turning the backup on and changing its key. */
+const SETUP = {
+  submit: "backup.confirm.submit",
+  working: "backup.confirm.working",
+  alert: false,
+  title: (step: Step) => TITLES[step],
+  doneText: (ok: boolean) => (ok ? "backup.done.text" : "backup.done.pending"),
+} as const;
+
+const ROTATE = {
+  submit: "backup.rotate.submit",
+  working: "backup.rotate.working",
+  alert: true,
+  title: (step: Step, ok: boolean) => {
+    if (step !== "done") return TITLES[step];
+    return ok ? "backup.rotate.doneTitle" : "backup.rotate.failedTitle";
+  },
+  doneText: (ok: boolean) =>
+    ok ? "backup.rotate.doneText" : "backup.rotate.failed",
+} as const;
+
+function Done(props: {
+  text: Parameters<typeof t>[0];
+  alert: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <>
+      {props.alert ? (
+        <AlertText>{t(props.text)}</AlertText>
+      ) : (
+        <AppText>{t(props.text)}</AppText>
+      )}
+      <Button label={t("backup.done.close")} onPress={props.onClose} />
+    </>
+  );
+}
+
+function useSetup(onClose: () => void, rotate = false) {
   const platform = usePlatform();
-  const [step, setStep] = useState<Step>("consent");
+  const [step, setStep] = useState<Step>(rotate ? "key" : "consent");
   const [secret, setSecret] = useState<Secret | null>(() =>
     newSecret(platform.sodium),
   );
@@ -158,11 +197,13 @@ function useSetup(onClose: () => void) {
   };
   const enable = (current: Secret) => {
     setStep("working");
-    wireBackup(platform)
-      .enable(current.bytes)
-      .then(finish, () => {
+    const backup = wireBackup(platform);
+    (rotate ? backup.rotate(current.bytes) : backup.enable(current.bytes)).then(
+      finish,
+      () => {
         finish("failed");
-      });
+      },
+    );
   };
   const close = () => {
     wipe();
@@ -172,17 +213,20 @@ function useSetup(onClose: () => void) {
 }
 
 /** Turning the backup on: consent, the key shown once, proof, enabling. */
-export function BackupSetup(props: { onClose: () => void }) {
+export function BackupSetup(props: { onClose: () => void; rotate?: boolean }) {
   const { step, setStep, secret, result, enable, close } = useSetup(
     props.onClose,
+    props.rotate,
   );
   const go = (next: Step) => () => {
     setStep(next);
   };
+  const ok = result === "done";
+  const mode = props.rotate ? ROTATE : SETUP;
   return (
     <View style={{ gap: spacing.md, marginTop: spacing.md }}>
       <AppText style={{ fontWeight: "bold" }} accessibilityRole="header">
-        {t(TITLES[step])}
+        {t(mode.title(step, ok))}
       </AppText>
       {step === "consent" ? (
         <Consent onAgree={go("key")} onCancel={close} />
@@ -193,6 +237,7 @@ export function BackupSetup(props: { onClose: () => void }) {
       {step === "confirm" && secret ? (
         <ConfirmStep
           text={secret.text}
+          submit={mode.submit}
           onMatch={() => {
             enable(secret);
           }}
@@ -200,17 +245,14 @@ export function BackupSetup(props: { onClose: () => void }) {
         />
       ) : null}
       {step === "working" ? (
-        <AppText accessibilityRole="alert">
-          {t("backup.confirm.working")}
-        </AppText>
+        <AppText accessibilityRole="alert">{t(mode.working)}</AppText>
       ) : null}
       {step === "done" ? (
-        <>
-          <AppText>
-            {t(result === "done" ? "backup.done.text" : "backup.done.pending")}
-          </AppText>
-          <Button label={t("backup.done.close")} onPress={props.onClose} />
-        </>
+        <Done
+          text={mode.doneText(ok)}
+          alert={mode.alert && !ok}
+          onClose={props.onClose}
+        />
       ) : null}
     </View>
   );
