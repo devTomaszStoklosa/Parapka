@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { ConsentScreen } from "../consent/ConsentScreen";
@@ -129,12 +129,14 @@ function EndedView({ onAcknowledge }: { onAcknowledge: () => void }) {
 function PairedView(props: {
   partner: PairingScreenProps["partner"];
   pause: PairingScreenProps["pause"];
+  pairedExtra?: ReactNode;
   onDisconnect: () => Promise<void>;
   onDone: () => void;
 }) {
   return (
     <View>
       <PairedStatus partner={props.partner} />
+      {props.pairedExtra}
       <PauseToggle pause={props.pause} />
       <DisconnectControl
         onDisconnect={props.onDisconnect}
@@ -227,6 +229,8 @@ interface PairingScreenProps {
   /** Ends the pair on this device and tells the relay. */
   onDisconnect: () => Promise<void>;
   pause: Pick<PauseRepository, "isPaused" | "setPaused" | "subscribe">;
+  /** Shown in the paired view, under the status; the screen does not know what it is. */
+  pairedExtra?: ReactNode;
 }
 
 /** Shows the message once the partner ends the pair while the screen is open. */
