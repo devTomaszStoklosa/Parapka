@@ -1,0 +1,43 @@
+export const plBackup = {
+  title: "Kopia i odzyskiwanie",
+  intro:
+    "Kopia zapasowa jest opcjonalna i domyślnie wyłączona. Bez niej dane prywatne przepadają, jeśli stracisz telefon.",
+  enable: "Włącz kopię",
+  enabled: "Kopia jest włączona.",
+  cancel: "Anuluj",
+  back: "Wstecz",
+  failed: "Nie udało się. Spróbuj jeszcze raz.",
+  consent: {
+    title: "Zanim włączysz kopię",
+    encrypted:
+      "Kopia jest zaszyfrowana kluczem, który znasz tylko Ty. Aplikacja nie zapisuje tego klucza.",
+    blind:
+      "Serwer trzyma kopię „na ślepo”: nie może jej odczytać ani nikomu pokazać.",
+    lost: "Jeśli zgubisz klucz, nikt nie odzyska Twoich danych: ani my, ani serwer.",
+    off: "Gdy wyłączysz kopię, usuniemy ją z serwera.",
+    agree: "Rozumiem, dalej",
+  },
+  key: {
+    title: "Twój klucz odzyskiwania",
+    once: "Pokazujemy go tylko teraz i tylko raz. Zapisz go w bezpiecznym miejscu poza telefonem, najlepiej na papierze. Nie wysyłaj go nikomu.",
+    saveFile: "Zapisz do pliku",
+    share: "Skopiuj lub udostępnij",
+    saved: "Zapisałem klucz",
+    fileName: "parapka-klucz-odzyskiwania.txt",
+  },
+  confirm: {
+    title: "Sprawdźmy, czy masz klucz",
+    lead: "Przepisz trzy wskazane grupy znaków z klucza.",
+    group: "Grupa {number}",
+    wrong: "To nie zgadza się z kluczem. Sprawdź i spróbuj jeszcze raz.",
+    submit: "Włącz kopię",
+    working: "Włączanie…",
+  },
+  done: {
+    title: "Kopia jest włączona",
+    text: "Pierwsza kopia jest już na serwerze. Kolejne powstają same, najwyżej raz na dobę.",
+    pending:
+      "Kopia jest włączona, ale pierwszej kopii nie udało się teraz zapisać. Spróbujemy ponownie automatycznie.",
+    close: "Zamknij",
+  },
+};

@@ -1,3 +1,4 @@
+import { plBackup } from "./pl-backup";
 import { plCheckin } from "./pl-checkin";
 import { plCycle } from "./pl-cycle";
 import { plCycleDetail } from "./pl-cycle-detail";
@@ -76,6 +77,7 @@ export const pl = {
   checkin: plCheckin,
   notifications: plNotifications,
   data: plData,
+  backup: plBackup,
   research: plResearch,
   todayHint: plToday.hint,
   todayChores: plToday.chores,
