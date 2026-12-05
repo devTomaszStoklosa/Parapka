@@ -27,6 +27,8 @@ export interface AppDependencies {
   readonly allowedOrigins?: readonly string[];
   /** Trusts X-Forwarded-For from a reverse proxy; off by default (the socket address counts). */
   readonly trustProxy?: boolean;
+  /** Most backups the relay stores; defaults to `DEFAULT_MAX_BACKUPS`. */
+  readonly maxBackups?: number;
 }
 
 /** Builds the relay application; it does not listen on a port. */

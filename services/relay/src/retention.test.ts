@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { RETENTION_MS, purgeTechnicalData } from "./retention.js";
+import {
+  BACKUP_RETENTION_MS,
+  RETENTION_MS,
+  purgeExpiredBackups,
+  purgeTechnicalData,
+} from "./retention.js";
 import { MemoryStore } from "./store/memory-store.js";
 
 describe("purgeTechnicalData", () => {
@@ -31,5 +36,29 @@ describe("purgeTechnicalData", () => {
     expect(await store.takeChallenge("c1")).toBeNull();
     expect(await store.getInvitation("i1")).toBeNull();
     expect(await store.takeChallenge("fresh")).not.toBeNull();
+  });
+});
+
+describe("purgeExpiredBackups", () => {
+  it("deletes backups not written for 365 days and counts them", async () => {
+    const store = new MemoryStore();
+    const now = 1_800_000_000_000;
+    const backup = (backupId: string, updatedAtMs: number) => ({
+      backupId,
+      publicKey: "k",
+      schemaVersion: 1,
+      counter: 1,
+      ciphertext: new Uint8Array(1),
+      createdAtMs: updatedAtMs,
+      updatedAtMs,
+    });
+    await store.putBackup(backup("old", now - BACKUP_RETENTION_MS), 10);
+    await store.putBackup(backup("young", now - BACKUP_RETENTION_MS + 1), 10);
+
+    const deleted = await purgeExpiredBackups(store, { nowMs: () => now });
+
+    expect(deleted).toBe(1);
+    expect(await store.getBackup("old")).toBeNull();
+    expect(await store.getBackup("young")).not.toBeNull();
   });
 });
