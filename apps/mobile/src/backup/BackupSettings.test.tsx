@@ -21,6 +21,12 @@ vi.mock("./BackupSetup", () => ({
   ),
 }));
 
+vi.mock("./BackupStatus", () => ({
+  BackupStatus: (props: { onChanged: () => void }) => (
+    <button onClick={props.onChanged}>status</button>
+  ),
+}));
+
 useSodium();
 afterEach(() => {
   cleanup();
@@ -48,10 +54,11 @@ it("offers to enable the backup and opens the setup in place of the button", asy
   expect(screen.queryByRole("button", { name: texts.enable })).toBeNull();
 });
 
-it("says the backup is on and offers no enabling", async () => {
+it("says the backup is on, shows its status and offers no enabling", async () => {
   status.mockResolvedValue({ enabled: true });
   await open();
   await screen.findByText(texts.enabled);
+  expect(screen.getByRole("button", { name: "status" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: texts.enable })).toBeNull();
   expect(screen.queryByText(texts.intro)).toBeNull();
 });
@@ -65,6 +72,15 @@ it("reads the status again after the setup closes", async () => {
   fireEvent.click(screen.getByRole("button", { name: "setup" }));
   await screen.findByText(texts.enabled);
   expect(status).toHaveBeenCalledTimes(2);
+});
+
+it("reads the status again after the status changes", async () => {
+  status.mockResolvedValue({ enabled: true });
+  await open();
+  fireEvent.click(await screen.findByRole("button", { name: "status" }));
+  await waitFor(() => {
+    expect(status).toHaveBeenCalledTimes(2);
+  });
 });
 
 it("shows an error when the status cannot be read", async () => {
