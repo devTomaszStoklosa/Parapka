@@ -32,6 +32,9 @@ vi.mock("./BackupRemove", () => ({
     <button onClick={props.onChanged}>remove</button>
   ),
 }));
+vi.mock("./BackupRotate", () => ({
+  BackupRotate: () => <p>rotate</p>,
+}));
 vi.mock("./LostPhone", () => ({ LostPhone: () => <p>lost</p> }));
 
 useSodium();
@@ -104,6 +107,7 @@ it("offers removal and the lost phone panel when the backup is on", async () => 
   await open();
   await screen.findByText("lost");
   expect(screen.getByRole("button", { name: "remove" })).toBeTruthy();
+  expect(screen.getByText("rotate")).toBeTruthy();
 });
 
 it("reads the status again after the removal changes it", async () => {
@@ -120,6 +124,7 @@ it("offers only the lost phone panel when the backup is off", async () => {
   await open();
   await screen.findByText("lost");
   expect(screen.queryByRole("button", { name: "remove" })).toBeNull();
+  expect(screen.queryByText("rotate")).toBeNull();
 });
 
 it("shows neither while loading or after a read error", async () => {
