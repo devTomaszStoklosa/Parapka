@@ -47,6 +47,22 @@ export const plBackup = {
     search: "Szukaj kopii",
     searching: "Szukanie…",
     back: "Wstecz",
+    found: "Znaleziono kopię z {time}.",
+    replaceNote: "Dane z kopii zostaną wczytane na ten telefon.",
+    pinLead: "Ustaw nowy PIN na tym telefonie. PIN nie jest częścią kopii.",
+    setPin: "Ustaw PIN i przywróć",
+    skipPin: "Przywróć bez PIN-u",
+    working: "Przywracanie…",
+    finishFailed: "Nie udało się przywrócić danych.",
+    retry: "Spróbuj jeszcze raz",
+    done: {
+      title: "Dane zostały przywrócone",
+      text: "Twoje dane prywatne są już na tym telefonie. Stary telefon zostanie unieważniony, gdy tylko aplikacja połączy się z serwerem.",
+      pair: "Jeśli byłeś w parze, połącz się z partnerem jeszcze raz: to nowe parowanie, z nowymi kluczami i zgodami. Wspólne obowiązki wrócą po sparowaniu.",
+      notAdopted:
+        "Kopia nie została jeszcze podłączona do tego telefonu. Włącz ją w ustawieniach, żeby kolejne kopie powstawały same.",
+      close: "Przejdź do aplikacji",
+    },
     errors: {
       "invalid-key":
         "Ten klucz jest niepoprawny. Sprawdź, czy przepisałeś go bez błędu.",
