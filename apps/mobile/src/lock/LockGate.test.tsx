@@ -62,6 +62,11 @@ function setAppState(state: "visible" | "hidden") {
   });
 }
 
+function background() {
+  setAppState("hidden");
+  setAppState("visible");
+}
+
 async function setup(
   withPin = true,
   timeout?: LockTimeout,
@@ -116,8 +121,7 @@ it("starts unlocked when asked to, and locks after the background", async () => 
   expect(await screen.findByText("secret content")).toBeTruthy();
   expect(screen.queryByText(t("lock.pin.unlockTitle"))).toBeNull();
 
-  setAppState("hidden");
-  setAppState("visible");
+  background();
   expect(contentAccessible()).toBe(false);
   expect(screen.getByText(t("lock.pin.unlockTitle"))).toBeTruthy();
 });
@@ -209,11 +213,11 @@ it("applies a PIN set in the session without locking at once", async () => {
   const { store } = await setup(false);
   await screen.findByText("secret content");
   await act(() => store.setPin("123456"));
+  await act(() => new Promise((done) => setTimeout(done, 20)));
   expect(screen.getByText("secret content")).toBeTruthy();
   expect(screen.queryByText(t("lock.pin.unlockTitle"))).toBeNull();
 
-  setAppState("hidden");
-  setAppState("visible");
+  background();
   expect(contentAccessible()).toBe(false);
   expect(screen.getByText(t("lock.pin.unlockTitle"))).toBeTruthy();
 });
@@ -291,8 +295,7 @@ it("keeps the state of the content across the lock", async () => {
   fireEvent.click(await screen.findByText("secret content 0"));
   expect(screen.getByText("secret content 1")).toBeTruthy();
 
-  setAppState("hidden");
-  setAppState("visible");
+  background();
   expect(screen.getByText(t("lock.pin.unlockTitle"))).toBeTruthy();
   expect(contentAccessible("secret content 1")).toBe(false);
   await unlockWith("123456", "secret content 1");
@@ -306,8 +309,7 @@ it("keeps the state of the content across the lock", async () => {
 it("hides the content under the PIN screen and under the reset screen", async () => {
   await setup(true, undefined, true);
   await screen.findByText("secret content");
-  setAppState("hidden");
-  setAppState("visible");
+  background();
   expect(contentAccessible()).toBe(false);
   expect(screen.getByText(t("lock.pin.unlockTitle"))).toBeTruthy();
 
@@ -323,8 +325,7 @@ it("mounts the content afresh after the reset from the lock screen", async () =>
   fireEvent.click(await screen.findByText("secret content 0"));
   expect(screen.getByText("secret content 1")).toBeTruthy();
 
-  setAppState("hidden");
-  setAppState("visible");
+  background();
   // A local helper keeps the file within max-lines (300).
   const click = (name: string) =>
     fireEvent.click(screen.getByRole("button", { name }));
