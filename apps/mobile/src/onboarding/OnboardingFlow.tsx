@@ -1,13 +1,11 @@
-import { useMemo, useReducer, useState, type ReactNode } from "react";
+import { useReducer, useState, type ReactNode } from "react";
 
 import { createCycleSettingsRepository } from "../data/cycle-settings";
 import type { Profile } from "../data/profile";
 import { createProfileRepository } from "../data/profile-repository";
 import { t, type TranslationKey } from "../i18n";
-import { PinScreen } from "../lock/PinScreen";
-import { createPinStore } from "../lock/pin-store";
 import { usePlatform } from "../platform/context";
-import { Button, StepFrame } from "./controls";
+import { StepFrame } from "./controls";
 import {
   buildResult,
   canContinue,
@@ -21,6 +19,7 @@ import {
   type OnboardingState,
   type Step,
 } from "./onboarding-state";
+import { PinSetup } from "./PinSetup";
 import {
   AdultStep,
   ChildrenStep,
@@ -98,26 +97,6 @@ function useFinish(onDone: (profile: Profile) => void) {
     onDone(result.profile);
   };
   return { saving, finish };
-}
-
-function PinSetup(props: { onDone: () => void; onBack: () => void }) {
-  const { onDone, onBack } = props;
-  const { database, sodium, clock } = usePlatform();
-  const store = useMemo(
-    () => createPinStore({ database, sodium, clock }),
-    [database, sodium, clock],
-  );
-  return (
-    <>
-      <PinScreen
-        mode="set"
-        clock={clock}
-        onSetPin={(pin) => store.setPin(pin)}
-        onDone={onDone}
-      />
-      <Button label={t("onboarding.back")} onPress={onBack} />
-    </>
-  );
 }
 
 function FlowStep(props: {
