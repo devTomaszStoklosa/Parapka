@@ -8,14 +8,15 @@ import { AlertText } from "../ui/AlertText";
 import { AppText } from "../ui/AppText";
 import { spacing } from "../ui/theme";
 import { BackupSetup } from "./BackupSetup";
+import { BackupStatus } from "./BackupStatus";
+import type { BackupStatusData } from "./BackupStatus";
 import { wireBackup } from "./wiring";
 
-/** Settings section "Kopia i odzyskiwanie": the state of the backup and its setup. */
-export function BackupSettings() {
+/** Reads the backup status; `reload` reads it again. */
+function useBackupData() {
   const platform = usePlatform();
-  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [data, setData] = useState<BackupStatusData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [setupOpen, setSetupOpen] = useState(false);
   const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
@@ -24,7 +25,7 @@ export function BackupSettings() {
       .status()
       .then((status) => {
         if (!current) return;
-        setEnabled(status.enabled);
+        setData(status);
         setFailed(false);
       })
       .catch(() => {
@@ -35,15 +36,37 @@ export function BackupSettings() {
     };
   }, [platform, reloads]);
 
-  const closeSetup = () => {
-    setSetupOpen(false);
+  const reload = () => {
     setReloads((n) => n + 1);
   };
+  return { data, failed, reload };
+}
+
+/** Settings section "Kopia i odzyskiwanie": the state of the backup and its setup. */
+export function BackupSettings() {
+  const platform = usePlatform();
+  const { data, failed, reload } = useBackupData();
+  const [setupOpen, setSetupOpen] = useState(false);
+
+  const closeSetup = () => {
+    setSetupOpen(false);
+    reload();
+  };
+  const enabled = data === null ? null : data.enabled;
   return (
     <View style={{ gap: spacing.md, marginTop: spacing.md }}>
       <AppText style={{ fontWeight: "bold" }}>{t("backup.title")}</AppText>
       {failed ? <AlertText>{t("backup.failed")}</AlertText> : null}
-      {enabled === true ? <AppText>{t("backup.enabled")}</AppText> : null}
+      {data !== null && data.enabled ? (
+        <>
+          <AppText>{t("backup.enabled")}</AppText>
+          <BackupStatus
+            status={data}
+            nowMs={platform.clock.nowMs()}
+            onChanged={reload}
+          />
+        </>
+      ) : null}
       {enabled === false ? <AppText>{t("backup.intro")}</AppText> : null}
       {enabled === false && !setupOpen ? (
         <Button

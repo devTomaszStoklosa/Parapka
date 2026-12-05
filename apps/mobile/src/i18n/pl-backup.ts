@@ -40,4 +40,22 @@ export const plBackup = {
       "Kopia jest włączona, ale pierwszej kopii nie udało się teraz zapisać. Spróbujemy ponownie automatycznie.",
     close: "Zamknij",
   },
+  status: {
+    last: "Ostatnia kopia: {time}",
+    never: "Pierwsza kopia jeszcze nie powstała.",
+    stale:
+      "Ostatnia kopia jest starsza niż tydzień. Sprawdź połączenie z internetem.",
+    failure: {
+      offline: "Ostatnia próba nie powiodła się: brak połączenia.",
+      "too-large": "Ostatnia próba nie powiodła się: kopia jest za duża.",
+      "rate-limited":
+        "Ostatnia próba nie powiodła się: serwer prosi o chwilę przerwy.",
+      failed: "Ostatnia próba nie powiodła się.",
+    },
+    pendingDeletion:
+      "Poprzednia kopia zostanie usunięta z serwera, gdy wróci połączenie.",
+    now: "Utwórz kopię teraz",
+    working: "Tworzenie kopii…",
+    nowDone: "Kopia została zapisana.",
+  },
 };
