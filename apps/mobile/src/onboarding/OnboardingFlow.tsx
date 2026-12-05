@@ -1,5 +1,6 @@
 import { useReducer, useState, type ReactNode } from "react";
 
+import { RestoreFlow } from "../backup/RestoreFlow";
 import { createCycleSettingsRepository } from "../data/cycle-settings";
 import type { Profile } from "../data/profile";
 import { createProfileRepository } from "../data/profile-repository";
@@ -20,6 +21,7 @@ import {
   type Step,
 } from "./onboarding-state";
 import { PinSetup } from "./PinSetup";
+import { RestoreEntry } from "./RestoreEntry";
 import {
   AdultStep,
   ChildrenStep,
@@ -82,6 +84,13 @@ function localDate(ms: number): string {
   return `${year}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+function initialState(clock: { nowMs: () => number }): OnboardingState {
+  return {
+    ...initialOnboardingState,
+    draft: { ...initialDraft, today: localDate(clock.nowMs()) },
+  };
+}
+
 function useFinish(onDone: (profile: Profile) => void) {
   const { database } = usePlatform();
   const [saving, setSaving] = useState(false);
@@ -105,8 +114,9 @@ function FlowStep(props: {
   saving: boolean;
   onFinish: () => void;
   onSetPin: () => void;
+  onRestore: () => void;
 }) {
-  const { state, dispatch, saving, onFinish, onSetPin } = props;
+  const { state, dispatch, saving, onFinish, onSetPin, onRestore } = props;
   const { draft, step } = state;
   const steps = stepsFor(draft);
   const hint = HINTS[step];
@@ -136,6 +146,7 @@ function FlowStep(props: {
         onSetPin,
         cycleValid: canContinue({ step: "cycleSetup", draft }),
       })}
+      {step === "name" && <RestoreEntry onPress={onRestore} />}
     </StepFrame>
   );
 }
@@ -150,16 +161,21 @@ export function OnboardingFlow({
   onDone: (profile: Profile) => void;
 }) {
   const { clock } = usePlatform();
-  const [state, dispatch] = useReducer(
-    onboardingReducer,
-    clock,
-    (c): OnboardingState => ({
-      ...initialOnboardingState,
-      draft: { ...initialDraft, today: localDate(c.nowMs()) },
-    }),
-  );
+  const [state, dispatch] = useReducer(onboardingReducer, clock, initialState);
   const [settingPin, setSettingPin] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const { saving, finish } = useFinish(onDone);
+
+  if (restoring) {
+    return (
+      <RestoreFlow
+        onDone={onDone}
+        onCancel={() => {
+          setRestoring(false);
+        }}
+      />
+    );
+  }
 
   if (settingPin) {
     return (
@@ -182,6 +198,9 @@ export function OnboardingFlow({
       onFinish={() => void finish(state.draft)}
       onSetPin={() => {
         setSettingPin(true);
+      }}
+      onRestore={() => {
+        setRestoring(true);
       }}
     />
   );
