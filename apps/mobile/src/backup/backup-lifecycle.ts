@@ -17,9 +17,7 @@ export async function disable(
   try {
     for (const keys of all) await deleteCopy(deps, keys);
   } catch (error) {
-    return error instanceof RelayError && error.kind === "network"
-      ? "offline"
-      : "failed";
+    return outcomeOf(error);
   }
   await store.clear();
   return "done";
@@ -29,18 +27,32 @@ async function deleteCopy(deps: BackupServiceDeps, keys: BackupKeys | null) {
   if (keys !== null) await deps.client(keys).deleteBackup();
 }
 
+function outcomeOf(error: unknown): "offline" | "failed" {
+  return error instanceof RelayError && error.kind === "network"
+    ? "offline"
+    : "failed";
+}
+
+function sameBackup(a: BackupKeys, b: BackupKeys | null): boolean {
+  return b !== null && a.backupId.every((byte, i) => byte === b.backupId[i]);
+}
+
 /** Deletes the old copy left by `rotate`; a failure stays for the next try. */
 export async function finishDeletion(
   deps: BackupServiceDeps,
   store: BackupStore,
-): Promise<void> {
+): Promise<"done" | "offline" | "failed"> {
   const previous = await store.previousKeys();
-  if (previous === null) return;
+  if (previous === null) return "done";
   try {
-    await deleteCopy(deps, previous);
+    // The same copy is still the current one: only the leftover keys go.
+    if (!sameBackup(previous, await store.keys())) {
+      await deleteCopy(deps, previous);
+    }
     await store.clearPreviousKeys();
-  } catch {
-    // The old keys stay, the next run tries again.
+    return "done";
+  } catch (error) {
+    return outcomeOf(error);
   }
 }
 
@@ -52,10 +64,10 @@ export async function rotate(
 ): Promise<BackupResult> {
   const old = await store.keys();
   if (old === null) return "failed";
+  const pending = await finishDeletion(deps, store);
+  if (pending !== "done") return pending;
   const keys = deriveBackupKeys(deps.sodium, newKey);
-  if (keys.backupId.every((byte, i) => byte === old.backupId[i])) {
-    return "failed";
-  }
+  if (sameBackup(keys, old)) return "failed";
   const result = await attempt(deps, keys, deps.client(keys), 1);
   if (result !== "done") return result === "conflict" ? "failed" : result;
   const now = deps.clock.nowMs();

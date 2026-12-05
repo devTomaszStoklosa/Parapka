@@ -110,6 +110,34 @@ describe("rotate", () => {
     expect((await service.status()).pendingDeletion).toBe(false);
   });
 
+  it("does not overwrite pending keys of the oldest copy", async () => {
+    const { service, script, puts, deletes, keyStore } = await setup();
+    await service.enable(RECOVERY_KEY);
+    const oldest = await keyStore.get(BACKUP_KEYS);
+    script.deleteErrors.push("network", "network");
+    await service.rotate(NEW_KEY);
+    const putsBefore = puts.length;
+    const second = Uint8Array.from({ length: 20 }, (_, i) => i + 51);
+    expect(await service.rotate(second)).toBe("offline");
+    expect(puts).toHaveLength(putsBefore);
+    expect(await keyStore.get(BACKUP_PREVIOUS_KEYS)).toEqual(oldest);
+    expect(await service.runIfDue()).toBe("skipped");
+    expect(deletes).toEqual([idOf(await keysOf())]);
+    expect(await service.rotate(second)).toBe("done");
+  });
+
+  it("only clears previous keys that equal the current ones", async () => {
+    const { service, keyStore, deletes } = await setup();
+    await service.enable(RECOVERY_KEY);
+    await keyStore.set(
+      BACKUP_PREVIOUS_KEYS,
+      (await keyStore.get(BACKUP_KEYS)) as Uint8Array,
+    );
+    expect(await service.runIfDue()).toBe("skipped");
+    expect(deletes).toEqual([]);
+    expect(await service.status()).toMatchObject({ pendingDeletion: false });
+  });
+
   it("fails for the same key, a conflict and without a backup", async () => {
     const { service, script } = await setup();
     expect(await service.rotate(NEW_KEY)).toBe("failed");
