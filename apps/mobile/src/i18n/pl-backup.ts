@@ -125,4 +125,9 @@ export const plBackup = {
       "Jeśli ktoś mógł wejść w posiadanie telefonu, poproś partnera, żeby rozłączył parę w swoich ustawieniach. To awaryjny wyłącznik: zamyka skrzynkę pary, więc telefon przestaje z nią wymieniać dane.",
     close: "Zamknij",
   },
+  nudge: {
+    text: "Dane prywatne są tylko na tym telefonie. Chcesz je zabezpieczyć na wypadek jego utraty? Kopia jest opcjonalna i zaszyfrowana kluczem, który znasz tylko Ty.",
+    enable: "Włącz kopię",
+    later: "Nie teraz",
+  },
 };
