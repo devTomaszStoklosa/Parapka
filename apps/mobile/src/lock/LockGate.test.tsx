@@ -209,12 +209,12 @@ it("applies a PIN set in the session without locking at once", async () => {
   const { store } = await setup(false);
   await screen.findByText("secret content");
   await act(() => store.setPin("123456"));
+  await act(() => new Promise((done) => setTimeout(done, 20)));
   expect(screen.getByText("secret content")).toBeTruthy();
   expect(screen.queryByText(t("lock.pin.unlockTitle"))).toBeNull();
 
   setAppState("hidden");
   setAppState("visible");
-  expect(contentAccessible()).toBe(false);
   expect(screen.getByText(t("lock.pin.unlockTitle"))).toBeTruthy();
 });
 

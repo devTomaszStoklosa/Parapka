@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AppState, View } from "react-native";
 import type { Sodium } from "@parapka/crypto";
 import type { Clock } from "@parapka/domain";
@@ -66,10 +73,21 @@ function useAppActive(): boolean {
   return active;
 }
 
+/** The PIN state, with a ref kept in step at once so that a refresh never sees a stale one. */
+function useHasPin() {
+  const [hasPin, setState] = useState(true);
+  const hadPin = useRef(true);
+  const setHasPin = useCallback((value: boolean) => {
+    hadPin.current = value;
+    setState(value);
+  }, []);
+  return { hasPin, hadPin, setHasPin };
+}
+
 function useLock(props: LockGateProps, store: PinStore, active: boolean) {
   const { clock } = props;
   const [lock, setLock] = useState<LockState | null>(null);
-  const [hasPin, setHasPin] = useState(true);
+  const { hasPin, hadPin, setHasPin } = useHasPin();
 
   useEffect(() => {
     void Promise.all([store.hasPin(), store.loadSettings()]).then(
@@ -80,11 +98,6 @@ function useLock(props: LockGateProps, store: PinStore, active: boolean) {
       },
     );
   }, [store]);
-
-  const hadPin = useRef(hasPin);
-  useEffect(() => {
-    hadPin.current = hasPin;
-  }, [hasPin]);
 
   // A PIN or timeout set during the session applies at once. A PIN that
   // appears now was just given by the person, so the screen stays unlocked
@@ -110,7 +123,7 @@ function useLock(props: LockGateProps, store: PinStore, active: boolean) {
       current = false;
       stop();
     };
-  }, [store, props.database]);
+  }, [store, props.database, hadPin, setHasPin]);
 
   useEffect(() => {
     setLock((current) => {
