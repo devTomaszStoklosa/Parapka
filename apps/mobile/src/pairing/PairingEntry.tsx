@@ -1,5 +1,6 @@
 import { View } from "react-native";
 
+import { BackupNudge } from "../backup/BackupNudge";
 import { t } from "../i18n";
 import { Button } from "../onboarding/controls";
 import { usePlatform } from "../platform/context";
@@ -20,5 +21,5 @@ export function PairingEntry() {
       </View>
     );
   }
-  return <PairingScreen {...wiring} />;
+  return <PairingScreen {...wiring} pairedExtra={<BackupNudge />} />;
 }

@@ -9,6 +9,9 @@ import {
 import { encodeDevicePublicKeys, generateDeviceKeys } from "@parapka/crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { defaultConsent, NO_PROFILE } from "../consent/consent-model";
+import { createConsentRepository } from "../consent/consent-repository";
+import { createProfileRepository } from "../data/profile-repository";
 import { createMemoryDatabase } from "../data/memory-database";
 import { pl } from "../i18n/pl";
 import { PlatformProvider, type Platform } from "../platform/context";
@@ -17,6 +20,10 @@ import { webSha256 } from "../platform/sha256";
 import { createWebSodium } from "../platform/web-sodium";
 import { createPairRepository } from "./pair-repository";
 import { PairingEntry } from "./PairingEntry";
+
+vi.mock("../backup/BackupNudge", () => ({
+  BackupNudge: () => <p>nudge</p>,
+}));
 
 const p = pl.pairing;
 
@@ -138,4 +145,48 @@ it("retries the wiring and works without a reload once the relay answers", async
   await flush();
   expect(screen.getByRole("button", { name: p.invite })).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("shows the backup nudge only while the device is paired", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() =>
+      Promise.resolve({
+        status: 201,
+        text: () => Promise.resolve('{"deviceId":"device-1"}'),
+      }),
+    ),
+  );
+  const platform = memoryPlatform();
+  const unpaired = openEntry(platform);
+  await flush();
+  expect(screen.queryByText("nudge")).toBeNull();
+  unpaired.unmount();
+
+  const peerKeys = generateDeviceKeys(sodium);
+  const peer = encodeDevicePublicKeys({
+    signing: peerKeys.signing.publicKey,
+    agreement: peerKeys.agreement.publicKey,
+  });
+  const pairs = createPairRepository(platform.database, platform.keyStore);
+  await pairs.savePending(
+    {
+      pairMailboxId: "mailbox",
+      deviceId: "device-2",
+      signingPublicKey: peer.signing,
+      agreementPublicKey: peer.agreement,
+      safetyCode: "123456",
+    },
+    { sendKey: new Uint8Array(32), receiveKey: new Uint8Array(32) },
+  );
+  await pairs.confirm();
+  const profiles = createProfileRepository(platform.database);
+  await createConsentRepository({
+    database: platform.database,
+    clock: platform.clock,
+    profiles,
+  }).save(defaultConsent(NO_PROFILE));
+  openEntry(platform);
+  await flush();
+  expect(screen.getByText("nudge")).toBeTruthy();
 });
