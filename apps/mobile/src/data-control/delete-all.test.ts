@@ -20,6 +20,7 @@ interface Options {
   deleteDevice?: () => Promise<void>;
   probe?: () => Promise<unknown>;
   localOnly?: boolean;
+  backup?: "done" | "offline" | "failed";
 }
 
 async function setup(options: Options = {}) {
@@ -64,6 +65,16 @@ async function setup(options: Options = {}) {
     }),
     client: () => ({ deleteDevice, fetchEnvelopes }),
     ...(options.localOnly ? { localOnly: true } : {}),
+    ...(options.backup
+      ? {
+          backup: {
+            disable: () => {
+              calls.push("disableBackup");
+              return Promise.resolve(options.backup ?? "done");
+            },
+          },
+        }
+      : {}),
   };
   const clear = database.clear.bind(database);
   vi.spyOn(database, "clear").mockImplementation(async () => {
@@ -182,4 +193,33 @@ it("skips the probe without credentials", async () => {
   const s = await setup({ registered: false });
   expect(await deleteAllData(s.deps)).toBe("done");
   expect(s.fetchEnvelopes).not.toHaveBeenCalled();
+});
+
+it("removes the backup before the pair and the device", async () => {
+  const s = await setup({ backup: "done" });
+  expect(await deleteAllData(s.deps)).toBe("done");
+  expect(s.calls.slice(0, 3)).toEqual([
+    "disableBackup",
+    "credentials",
+    "probe:m:null",
+  ]);
+  expect(s.calls.indexOf("disableBackup")).toBeLessThan(
+    s.calls.indexOf("deleteDevice"),
+  );
+});
+
+it.each(["offline", "failed"] as const)(
+  "stays offline and untouched when the backup is %s",
+  async (backup) => {
+    const s = await setup({ backup });
+    expect(await deleteAllData(s.deps)).toBe("offline");
+    expect(s.calls).toEqual(["disableBackup"]);
+    expect(await kept(s)).toBe(true);
+  },
+);
+
+it("leaves the backup alone in the local-only variant", async () => {
+  const s = await setup({ localOnly: true, backup: "offline" });
+  expect(await deleteAllData(s.deps)).toBe("done");
+  expect(s.calls).toEqual(["clear"]);
 });

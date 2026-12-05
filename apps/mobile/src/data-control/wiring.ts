@@ -1,3 +1,4 @@
+import { wireBackup } from "../backup/wiring";
 import { wireChores } from "../chores/wiring";
 import type { Platform } from "../platform/context";
 import { wireSync } from "../sync/wiring";
@@ -17,6 +18,7 @@ export function wireDeleteAll(
     disconnect: () => wireSync(platform).disconnect(),
     credentials: () => identity.credentials(),
     client,
+    backup: wireBackup(platform),
     ...options,
   };
 }
