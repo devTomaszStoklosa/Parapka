@@ -1,4 +1,4 @@
-import { base64urlEncode } from "@parapka/crypto";
+import { base64urlEncode, type BackupKeys } from "@parapka/crypto";
 
 import { wireChores } from "../chores/wiring";
 import { createBackupClient } from "../net/backup-client";
@@ -6,8 +6,20 @@ import type { Platform } from "../platform/context";
 import { createBackupService } from "./backup-service";
 import { createSnapshot } from "./snapshot";
 
+/** The relay client of a backup, signing with the `auth` key of `keys`. */
+export function createBackupClientFor(platform: Platform, keys: BackupKeys) {
+  return createBackupClient({
+    baseUrl: platform.relayUrl,
+    fetch: (url, init) => globalThis.fetch(url, init),
+    sodium: platform.sodium,
+    sha256: platform.sha256,
+    backupId: base64urlEncode(keys.backupId),
+    authPrivateKey: keys.auth.privateKey,
+  });
+}
+
 function buildBackup(platform: Platform) {
-  const { database, keyStore, sodium, sha256, clock } = platform;
+  const { database, keyStore, sodium, clock } = platform;
   return createBackupService({
     database,
     keyStore,
@@ -19,15 +31,7 @@ function buildBackup(platform: Platform) {
         clock,
         credentials: () => wireChores(platform).identity.credentials(),
       }),
-    client: (keys) =>
-      createBackupClient({
-        baseUrl: platform.relayUrl,
-        fetch: (url, init) => globalThis.fetch(url, init),
-        sodium,
-        sha256,
-        backupId: base64urlEncode(keys.backupId),
-        authPrivateKey: keys.auth.privateKey,
-      }),
+    client: (keys) => createBackupClientFor(platform, keys),
   });
 }
 
