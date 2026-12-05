@@ -69,6 +69,7 @@ export const NOT_BACKED_UP: Record<string, string> = {
   "notifications-queue": TECHNICAL,
   meta: TECHNICAL,
   "schema-version": TECHNICAL,
+  recovery: TECHNICAL,
 };
 
 export const BACKED_UP_COLLECTIONS = Object.keys(BACKED_UP);

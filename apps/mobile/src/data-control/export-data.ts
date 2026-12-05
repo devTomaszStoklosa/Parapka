@@ -235,6 +235,7 @@ const SKIPPED: Record<string, string> = {
   "notifications-queue": TECHNICAL,
   meta: TECHNICAL,
   "schema-version": TECHNICAL,
+  recovery: TECHNICAL,
 };
 
 export const EXPORTED_COLLECTIONS = Object.keys(EXPORTED);
