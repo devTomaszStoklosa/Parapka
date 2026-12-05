@@ -19,6 +19,13 @@ export interface DeleteAllDeps {
   ) => Pick<RelayClient, "deleteDevice" | "fetchEnvelopes">;
   /** Wipes the phone only; the relay forgets the device by retention. */
   readonly localOnly?: boolean;
+  /**
+   * Removes the backup on the relay when there is one. Anything but "done"
+   * stops the deletion before the pair or the device are touched.
+   */
+  readonly backup?: {
+    readonly disable: () => Promise<"done" | "offline" | "failed">;
+  };
 }
 
 /** The relay no longer knows the device: there is nothing left to delete. */
@@ -63,13 +70,18 @@ async function relayReachable(
  * Deletes all data of the person (FR-SEC-04). The order matters: the relay
  * removes the open mailbox of a deleted device with its envelopes, so the
  * device goes only after the mailbox is closed and the command of the
- * disconnect has been delivered. "offline" leaves everything on the phone, so
- * the person can try again.
+ * disconnect has been delivered. The backup on the relay goes first: without
+ * a network it changes nothing and removing a missing backup succeeds, so a
+ * retry is safe. "offline" leaves everything on the phone, so the person can
+ * try again.
  */
 export async function deleteAllData(
   deps: DeleteAllDeps,
 ): Promise<"done" | "offline"> {
   if (deps.localOnly !== true) {
+    if (deps.backup && (await deps.backup.disable()) !== "done") {
+      return "offline";
+    }
     const pair = await deps.pairs.activePair();
     if (pair !== null) {
       if (!(await relayReachable(deps, pair.pairMailboxId))) return "offline";

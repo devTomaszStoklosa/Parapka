@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
+import { RECOVERY_KEY } from "../backup/backup-test-support";
+import { wireBackup } from "../backup/wiring";
 import { wireChores } from "../chores/wiring";
 import { createMemoryDatabase } from "../data/memory-database";
 import { createIdentity } from "../identity/identity";
@@ -100,4 +102,17 @@ it("ends the active pair before it deletes the device", async () => {
   expect(
     calls.some((c) => c.startsWith("DELETE") && c.includes("/v1/devices/")),
   ).toBe(false);
+});
+
+it("deletes the backup on the relay and the backup keys with the data", async () => {
+  const platform = await platformWithDevice();
+  const calls = stubRelay(204);
+  expect(wireDeleteAll(platform).backup).toBe(wireBackup(platform));
+  await wireBackup(platform).adopt(RECOVERY_KEY, { counter: 1, updatedAt: 1 });
+  expect(await platform.keyStore.get("backup/keys")).not.toBeNull();
+  expect(await deleteAllData(wireDeleteAll(platform))).toBe("done");
+  expect(
+    calls.some((c) => c.startsWith("DELETE") && c.includes("/v1/backups/")),
+  ).toBe(true);
+  expect(await platform.keyStore.get("backup/keys")).toBeNull();
 });
