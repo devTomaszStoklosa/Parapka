@@ -1,4 +1,5 @@
 import {
+  base64urlEncode,
   deriveBackupKeys,
   type BackupKeys,
   type Sodium,
@@ -45,22 +46,32 @@ function spiedStorage() {
   return { database, keyStore, keyNames, collections };
 }
 
-/** A service over memory storage and a fake client; `puts` records the requests. */
-export async function setup(snapshot: () => Uint8Array = () => SNAPSHOT) {
-  const clock = { time: NOW, nowMs: () => clock.time };
-  const { database, keyStore, keyNames, collections } = spiedStorage();
-  const puts: PutBackupRequest[] = [];
-  const script: { errors: (RelayErrorKind | null)[]; remote: number } = {
-    errors: [],
-    remote: 0,
-  };
-  const client = {
-    putBackup: (request) => {
-      puts.push(request);
-      const kind = script.errors.shift() ?? null;
-      return kind === null
-        ? Promise.resolve({ counter: request.counter, updatedAt: clock.time })
-        : Promise.reject(new RelayError(kind));
+interface Script {
+  errors: (RelayErrorKind | null)[];
+  deleteErrors: (RelayErrorKind | null)[];
+  remote: number;
+}
+
+function fakeClient(
+  keys: BackupKeys,
+  script: Script,
+  log: { puts: PutBackupRequest[]; deletes: string[] },
+  time: () => number,
+): BackupClient {
+  const fail = (kind: RelayErrorKind | null) =>
+    kind === null ? null : Promise.reject(new RelayError(kind));
+  return {
+    putBackup: (request: PutBackupRequest) => {
+      log.puts.push(request);
+      return (
+        fail(script.errors.shift() ?? null) ??
+        Promise.resolve({ counter: request.counter, updatedAt: time() })
+      );
+    },
+    deleteBackup: () => {
+      const failure = fail(script.deleteErrors.shift() ?? null);
+      if (failure === null) log.deletes.push(base64urlEncode(keys.backupId));
+      return failure ?? Promise.resolve();
     },
     getBackup: () =>
       script.remote < 0
@@ -69,16 +80,29 @@ export async function setup(snapshot: () => Uint8Array = () => SNAPSHOT) {
             schemaVersion: 1,
             counter: script.remote,
             ciphertext: "",
-            updatedAt: clock.time,
+            updatedAt: time(),
           }),
-  } as BackupClient;
+  };
+}
+
+/** A service over memory storage and a fake client; `puts` records the requests. */
+export async function setup(snapshot: () => Uint8Array = () => SNAPSHOT) {
+  const clock = { time: NOW, nowMs: () => clock.time };
+  const { database, keyStore, keyNames, collections } = spiedStorage();
+  const puts: PutBackupRequest[] = [];
+  const deletes: string[] = [];
+  const clients: BackupKeys[] = [];
+  const script: Script = { errors: [], deleteErrors: [], remote: 0 };
   const service = createBackupService({
     database,
     keyStore,
     sodium: await sodiumOf(),
     clock,
     snapshot: () => Promise.resolve(snapshot()),
-    client: () => client,
+    client: (keys) => {
+      clients.push(keys);
+      return fakeClient(keys, script, { puts, deletes }, () => clock.time);
+    },
   });
   return {
     service,
@@ -88,6 +112,8 @@ export async function setup(snapshot: () => Uint8Array = () => SNAPSHOT) {
     keyNames,
     collections,
     puts,
+    deletes,
+    clients,
     script,
   };
 }

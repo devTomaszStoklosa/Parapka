@@ -5,6 +5,7 @@ import { createMemoryKeyStore } from "../platform/memory-key-store";
 import { keysOf } from "./backup-test-support";
 import {
   BACKUP_KEYS,
+  BACKUP_PREVIOUS_KEYS,
   EMPTY_STATE,
   createBackupStore,
   type BackupState,
@@ -33,6 +34,27 @@ describe("createBackupStore", () => {
     const { store, keyStore } = build();
     await keyStore.set(BACKUP_KEYS, new Uint8Array(143));
     expect(await store.keys()).toBeNull();
+  });
+
+  it("keeps the previous keys like the keys and clears them", async () => {
+    const { store, keyStore } = build();
+    const keys = await keysOf();
+    expect(await store.previousKeys()).toBeNull();
+    await store.savePreviousKeys(keys);
+    expect(await store.previousKeys()).toEqual(keys);
+    await store.saveKeys(keys);
+    expect(await keyStore.get(BACKUP_PREVIOUS_KEYS)).toEqual(
+      await keyStore.get(BACKUP_KEYS),
+    );
+    await keyStore.set(BACKUP_PREVIOUS_KEYS, new Uint8Array(143));
+    expect(await store.previousKeys()).toBeNull();
+    await store.savePreviousKeys(keys);
+    await store.clearPreviousKeys();
+    expect(await store.previousKeys()).toBeNull();
+    expect(await store.keys()).toEqual(keys);
+    await store.savePreviousKeys(keys);
+    await store.clear();
+    expect(await store.previousKeys()).toBeNull();
   });
 
   it("gives the empty state until one is saved", async () => {

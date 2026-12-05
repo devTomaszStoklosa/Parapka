@@ -1,89 +1,35 @@
-import {
-  base64urlEncode,
-  deriveBackupKeys,
-  sealBackup,
-  type BackupKeys,
-  type Sodium,
-} from "@parapka/crypto";
-import type { Clock } from "@parapka/domain";
+import { deriveBackupKeys, type BackupKeys } from "@parapka/crypto";
 
-import type { LocalDatabase } from "../data/local-database";
-import type { BackupClient } from "../net/backup-client";
-import { RelayError } from "../net/relay-error";
-import type { KeyStore } from "../platform/key-store";
-import { base64Encode } from "../sync/base64";
 import {
   BACKUP_CONSENT_TEXT_VERSION,
   EMPTY_STATE,
   createBackupStore,
   type BackupConsentRecord,
-  type BackupFailure,
-  type BackupState,
 } from "./backup-store";
+import {
+  createQueue,
+  disable,
+  finishDeletion,
+  rotate,
+} from "./backup-lifecycle";
+import {
+  attempt,
+  failureOf,
+  type BackupResult,
+  type BackupServiceDeps,
+} from "./backup-transfer";
+
+export type { BackupResult, BackupServiceDeps };
 
 export const BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const RETRY_AFTER_FAILURE_MS = 15 * 60 * 1000;
 /** After this long without a success the settings screen warns. */
 export const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type BackupResult = "done" | BackupFailure;
-
-export interface BackupServiceDeps {
-  database: LocalDatabase;
-  keyStore: KeyStore;
-  sodium: Sodium;
-  clock: Pick<Clock, "nowMs">;
-  snapshot: () => Promise<Uint8Array>;
-  client: (keys: BackupKeys) => BackupClient;
-}
-
-const FAILURES: Partial<Record<string, BackupFailure>> = {
-  network: "offline",
-  tooLarge: "too-large",
-  rateLimited: "rate-limited",
-};
-
 const elapsed = (now: number, since: number | null, span: number) =>
   since === null || now - since >= span;
 
-function failureOf(error: unknown): BackupFailure | "conflict" {
-  if (error instanceof RelayError) {
-    return error.kind === "conflict"
-      ? "conflict"
-      : (FAILURES[error.kind] ?? "failed");
-  }
-  return (error as Error | undefined)?.message === "Backup too large"
-    ? "too-large"
-    : "failed";
-}
-
 type Store = ReturnType<typeof createBackupStore>;
-
-/** One try; `"conflict"` means the relay holds a counter not lower. */
-async function attempt(
-  deps: BackupServiceDeps,
-  keys: BackupKeys,
-  client: BackupClient,
-  counter: number,
-): Promise<BackupResult | "conflict"> {
-  try {
-    const sealed = sealBackup(
-      deps.sodium,
-      keys,
-      await deps.snapshot(),
-      counter,
-    );
-    await client.putBackup({
-      schemaVersion: sealed.schemaVersion,
-      counter: sealed.counter,
-      publicKey: base64urlEncode(keys.auth.publicKey),
-      ciphertext: base64Encode(sealed.ciphertext),
-    });
-    return "done";
-  } catch (error) {
-    return failureOf(error);
-  }
-}
 
 async function perform(
   deps: BackupServiceDeps,
@@ -147,33 +93,35 @@ async function adopt(
   await store.saveKeys(keys);
 }
 
+async function statusOf(store: Store) {
+  return {
+    enabled: (await store.keys()) !== null,
+    pendingDeletion: (await store.previousKeys()) !== null,
+    consent: await store.consent(),
+    ...(await store.state()),
+  };
+}
+
 export function createBackupService(deps: BackupServiceDeps) {
   const { sodium, clock } = deps;
   const store = createBackupStore(deps);
   let running: Promise<BackupResult> | null = null;
+  const exclusive = createQueue();
 
   function backupNow(): Promise<BackupResult> {
-    running ??= (async () => {
+    running ??= exclusive(async () => {
       try {
         const keys = await store.keys();
         return keys === null ? "failed" : await perform(deps, store, keys);
       } finally {
         running = null;
       }
-    })();
+    });
     return running;
   }
 
   return {
-    async status(): Promise<
-      { enabled: boolean; consent: BackupConsentRecord | null } & BackupState
-    > {
-      return {
-        enabled: (await store.keys()) !== null,
-        consent: await store.consent(),
-        ...(await store.state()),
-      };
-    },
+    status: () => statusOf(store),
     async enable(recoveryKey: Uint8Array): Promise<BackupResult> {
       if ((await store.keys()) !== null) return "failed";
       const keys = deriveBackupKeys(sodium, recoveryKey);
@@ -183,7 +131,11 @@ export function createBackupService(deps: BackupServiceDeps) {
       return backupNow();
     },
     backupNow,
+    disable: () => exclusive(() => disable(deps, store)),
+    rotate: (newKey: Uint8Array) =>
+      exclusive(() => rotate(deps, store, newKey)),
     async runIfDue(): Promise<BackupResult | "skipped"> {
+      await exclusive(() => finishDeletion(deps, store));
       if ((await store.keys()) === null) return "skipped";
       const state = await store.state();
       const now = clock.nowMs();
