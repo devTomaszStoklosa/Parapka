@@ -41,6 +41,9 @@ export const plBackup = {
     close: "Zamknij",
   },
   restore: {
+    entry: "Mam kopię",
+    entryHint:
+      "Masz już klucz odzyskiwania z poprzedniego telefonu? Przywróć dane z kopii.",
     title: "Przywróć dane z kopii",
     lead: "Wpisz klucz odzyskiwania, który zapisałeś przy włączaniu kopii.",
     keyLabel: "Klucz odzyskiwania",

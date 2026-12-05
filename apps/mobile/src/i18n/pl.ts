@@ -283,7 +283,7 @@ export const pl = {
     },
     device: {
       title: "Twoje dane są u Ciebie",
-      text: "Dane są tylko na tym urządzeniu. Utrata urządzenia to utrata danych prywatnych.",
+      text: "Dane są tylko na tym urządzeniu. Utrata urządzenia to utrata danych prywatnych, chyba że włączysz opcjonalną kopię w Ustawieniach.",
       partner:
         "Aplikacja działa także bez pary. Partnera możesz dodać później.",
     },
