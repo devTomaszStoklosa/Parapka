@@ -24,6 +24,7 @@ export default defineConfig({
     ],
   },
   test: {
+    setupFiles: ["./vitest.setup.ts"],
     include: [
       "packages/*/src/**/*.test.ts",
       "services/*/src/**/*.test.ts",
