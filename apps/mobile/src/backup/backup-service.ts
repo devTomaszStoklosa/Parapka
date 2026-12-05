@@ -175,9 +175,10 @@ export function createBackupService(deps: BackupServiceDeps) {
     },
     async enable(recoveryKey: Uint8Array): Promise<BackupResult> {
       if ((await store.keys()) !== null) return "failed";
-      await store.saveKeys(deriveBackupKeys(sodium, recoveryKey));
+      const keys = deriveBackupKeys(sodium, recoveryKey);
       await store.saveConsent(consentOf(clock.nowMs()));
       await store.saveState(EMPTY_STATE);
+      await store.saveKeys(keys);
       return backupNow();
     },
     backupNow,

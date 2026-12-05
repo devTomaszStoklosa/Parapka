@@ -65,6 +65,18 @@ describe("other failures", () => {
     const { service } = await setup(() => undefined as never);
     expect(await service.enable(RECOVERY_KEY)).toBe("failed");
   });
+
+  it("stays disabled when the consent cannot be saved and enables on retry", async () => {
+    const { service, database, keyStore } = await setup();
+    const put = database.put.bind(database);
+    database.put = () => Promise.reject(new Error("disk full"));
+    await expect(service.enable(RECOVERY_KEY)).rejects.toThrow("disk full");
+    expect((await service.status()).enabled).toBe(false);
+    expect(await keyStore.get("backup/keys")).toBeNull();
+    database.put = put;
+    expect(await service.enable(RECOVERY_KEY)).toBe("done");
+    expect((await service.status()).enabled).toBe(true);
+  });
 });
 
 describe("wireBackup", () => {
