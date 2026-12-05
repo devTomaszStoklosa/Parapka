@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import {
   addChore,
@@ -20,9 +20,11 @@ const CHORE = "Podlać kwiaty";
 const NOT_FOUND = "Nie ma kopii dla tego klucza";
 
 /** Collects the URL and the body of every request to the backup endpoints. */
-function watchBackupRequests(page: Page): string[] {
-  const seen: string[] = [];
-  page.on("request", (request) => {
+function watchBackupRequests(
+  target: Page | BrowserContext,
+  seen: string[] = [],
+): string[] {
+  target.on("request", (request) => {
     if (!request.url().includes("/v1/backups/")) return;
     const body = request.postDataBuffer()?.toString("utf8") ?? "";
     seen.push(`${request.method()} ${request.url()}\n${body}`);
@@ -53,15 +55,15 @@ test("a new phone restores private data and the pair is made again", async ({
     await addChore(anna.page, CHORE);
     await backupNow(anna.page);
     expect(seen.length).toBeGreaterThan(0);
-    for (const request of seen) {
-      expect(request).not.toContain("Anna");
-      expect(request).not.toContain(CHORE);
-    }
-    expectNoKey(seen, key);
     // After "Zamknij" the key is gone from the page.
     expect(await anna.page.content()).not.toContain(key);
 
-    phone = await restoreOnNewPhone(browser, key);
+    // The new phone is watched from before its first navigation: the search,
+    // the download and the retirement of the old device are all covered.
+    const phoneSeen: string[] = [];
+    phone = await restoreOnNewPhone(browser, key, (context) =>
+      watchBackupRequests(context, phoneSeen),
+    );
     await expect(phone.getByText(/^Znaleziono kopię z/)).toBeVisible();
     await finishRestore(phone);
     await openTab(phone, "Planer");
@@ -79,6 +81,15 @@ test("a new phone restores private data and the pair is made again", async ({
     };
     await pair(newAnna, bartek);
     await expectPaired(bartek, newAnna);
+
+    expect(phoneSeen.length).toBeGreaterThan(0);
+    for (const requests of [seen, phoneSeen]) {
+      for (const request of requests) {
+        expect(request).not.toContain("Anna");
+        expect(request).not.toContain(CHORE);
+      }
+      expectNoKey(requests, key);
+    }
   } finally {
     await anna.context.close();
     await bartek.context.close();

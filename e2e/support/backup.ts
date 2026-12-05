@@ -1,4 +1,9 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import {
+  expect,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 
 import { openTab, WEB_URL } from "./app";
 
@@ -68,12 +73,17 @@ export async function searchBackup(page: Page, key: string) {
   await page.getByRole("button", { name: "Szukaj kopii" }).click();
 }
 
-/** A new phone (own context, own IndexedDB) that searched for the backup of `key`. */
+/**
+ * A new phone (own context, own IndexedDB) that searched for the backup of `key`.
+ * `watch` runs on the context before the first navigation, to observe every request.
+ */
 export async function restoreOnNewPhone(
   browser: Browser,
   key: string,
+  watch?: (context: BrowserContext) => void,
 ): Promise<Page> {
   const context = await browser.newContext();
+  watch?.(context);
   await context.grantPermissions(
     ["clipboard-read", "clipboard-write", "notifications"],
     { origin: WEB_URL },
