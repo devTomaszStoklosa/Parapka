@@ -89,17 +89,17 @@ export interface RelayClient {
 const encoder = new TextEncoder();
 const id = encodeURIComponent;
 
-function hex(bytes: Uint8Array): string {
+export function hex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-interface Init {
+export interface Init {
   method: string;
   headers: Record<string, string>;
   body?: string;
 }
 
-async function send(
+export async function send(
   options: RelayClientOptions,
   url: string,
   init: Init,
@@ -112,7 +112,7 @@ async function send(
   }
 }
 
-function parse(status: number, text: string): unknown {
+export function parse(status: number, text: string): unknown {
   if (text === "") return undefined;
   try {
     return JSON.parse(text);
