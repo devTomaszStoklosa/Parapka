@@ -1,5 +1,6 @@
 import { ScrollView } from "react-native";
 
+import { BackupSettings } from "../backup/BackupSettings";
 import { CheckinScheduleEntry } from "../checkin/CheckinScheduleSettings";
 import { DeleteAllData } from "../data-control/DeleteAllData";
 import { ExportData } from "../data-control/ExportData";
@@ -34,6 +35,7 @@ export function SettingsScreen() {
       <PrivacySettings consent={consent} profiles={profiles} />
       <CyclePanelSettings />
       <NotificationSettings />
+      <BackupSettings />
       <ExportData />
       <ResearchReport />
       <DeleteAllData />
