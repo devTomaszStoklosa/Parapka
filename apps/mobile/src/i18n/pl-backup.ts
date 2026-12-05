@@ -75,4 +75,25 @@ export const plBackup = {
     working: "Tworzenie kopii…",
     nowDone: "Kopia została zapisana.",
   },
+  remove: {
+    action: "Usuń kopię",
+    confirm:
+      "Usuniemy kopię z serwera i klucze kopii z tego telefonu. Dotychczasowy klucz odzyskiwania przestanie działać, a po utracie telefonu danych prywatnych nie da się odzyskać.",
+    confirmAction: "Tak, usuń kopię",
+    working: "Usuwanie…",
+    offline:
+      "Nie udało się połączyć z serwerem, więc kopia nie została usunięta. Spróbuj jeszcze raz, gdy będziesz online.",
+    failed: "Nie udało się usunąć kopii. Spróbuj jeszcze raz.",
+  },
+  lost: {
+    action: "Utraciłem telefon",
+    title: "Utraciłem telefon",
+    withKey:
+      "Jeśli masz klucz odzyskiwania, zainstaluj Parapkę na nowym telefonie i wybierz „Mam kopię” na pierwszym ekranie. Dane prywatne wrócą, a stary telefon zostanie unieważniony.",
+    noKey:
+      "Bez klucza odzyskiwania dane prywatne przepadają: nikt, także my, nie może ich odczytać.",
+    partner:
+      "Jeśli ktoś mógł wejść w posiadanie telefonu, poproś partnera, żeby rozłączył parę w swoich ustawieniach. To awaryjny wyłącznik: zamyka skrzynkę pary, więc telefon przestaje z nią wymieniać dane.",
+    close: "Zamknij",
+  },
 };
