@@ -2,18 +2,24 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 
 import { usePlatform } from "../platform/context";
+import { wireRevocation } from "./revocation-wiring";
 import { wireBackup } from "./wiring";
 
 /**
- * No UI: runs the backup when it is due, when it is mounted, that is after
- * the unlock, and when the app comes back to the front. How often it really
- * runs is decided by the service. A failure is dropped: the backup in the
- * background must not break the app.
+ * No UI: when it is mounted, that is after the unlock, and when the app comes
+ * back to the front, it revokes the old phone after a restore (a pending
+ * revocation is retried this way) and runs the backup when it is due. How
+ * often the backup really runs is decided by the service. A failure of either
+ * is dropped and never blocks the other: the work in the background must not
+ * break the app.
  */
 export function BackupRunner() {
   const platform = usePlatform();
   useEffect(() => {
     const run = () => {
+      wireRevocation(platform)
+        .run()
+        .catch(() => undefined);
       wireBackup(platform)
         .runIfDue()
         .catch(() => undefined);
