@@ -147,22 +147,7 @@ it("retries the wiring and works without a reload once the relay answers", async
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
-it("shows the backup nudge only while the device is paired", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(() =>
-      Promise.resolve({
-        status: 201,
-        text: () => Promise.resolve('{"deviceId":"device-1"}'),
-      }),
-    ),
-  );
-  const platform = memoryPlatform();
-  const unpaired = openEntry(platform);
-  await flush();
-  expect(screen.queryByText("nudge")).toBeNull();
-  unpaired.unmount();
-
+async function savePairedState(platform: Platform) {
   const peerKeys = generateDeviceKeys(sodium);
   const peer = encodeDevicePublicKeys({
     signing: peerKeys.signing.publicKey,
@@ -186,6 +171,25 @@ it("shows the backup nudge only while the device is paired", async () => {
     clock: platform.clock,
     profiles,
   }).save(defaultConsent(NO_PROFILE));
+}
+
+it("shows the backup nudge only while the device is paired", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() =>
+      Promise.resolve({
+        status: 201,
+        text: () => Promise.resolve('{"deviceId":"device-1"}'),
+      }),
+    ),
+  );
+  const platform = memoryPlatform();
+  const unpaired = openEntry(platform);
+  await flush();
+  expect(screen.queryByText("nudge")).toBeNull();
+  unpaired.unmount();
+
+  await savePairedState(platform);
   openEntry(platform);
   await flush();
   expect(screen.getByText("nudge")).toBeTruthy();
