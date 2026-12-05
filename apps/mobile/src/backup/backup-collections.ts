@@ -72,6 +72,7 @@ export const NOT_BACKED_UP: Record<string, string> = {
   "schema-version": TECHNICAL,
   recovery: TECHNICAL,
   "backup-state": TECHNICAL,
+  "backup-nudge": TECHNICAL,
 };
 
 export const BACKED_UP_COLLECTIONS = Object.keys(BACKED_UP);

@@ -242,6 +242,7 @@ const SKIPPED: Record<string, string> = {
   "schema-version": TECHNICAL,
   recovery: TECHNICAL,
   "backup-state": TECHNICAL,
+  "backup-nudge": TECHNICAL,
 };
 
 export const EXPORTED_COLLECTIONS = Object.keys(EXPORTED);
