@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+
+import { setup, useSodium } from "../chores/planner-test-support";
+import { pl } from "../i18n/pl";
+import { PlatformProvider } from "../platform/context";
+import { BackupSettings } from "./BackupSettings";
+
+const status = vi.fn();
+vi.mock("./wiring", () => ({ wireBackup: () => ({ status }) }));
+vi.mock("./BackupSetup", () => ({
+  BackupSetup: (props: { onClose: () => void }) => (
+    <button onClick={props.onClose}>setup</button>
+  ),
+}));
+
+useSodium();
+afterEach(() => {
+  cleanup();
+  status.mockReset();
+});
+
+const texts = pl.backup;
+
+async function open() {
+  const { platform } = await setup(false);
+  render(
+    <PlatformProvider platform={platform}>
+      <BackupSettings />
+    </PlatformProvider>,
+  );
+}
+
+it("offers to enable the backup and opens the setup in place of the button", async () => {
+  status.mockResolvedValue({ enabled: false });
+  await open();
+  await screen.findByText(texts.intro);
+  expect(screen.getByText(texts.title)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: texts.enable }));
+  expect(screen.getByRole("button", { name: "setup" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: texts.enable })).toBeNull();
+});
+
+it("says the backup is on and offers no enabling", async () => {
+  status.mockResolvedValue({ enabled: true });
+  await open();
+  await screen.findByText(texts.enabled);
+  expect(screen.queryByRole("button", { name: texts.enable })).toBeNull();
+  expect(screen.queryByText(texts.intro)).toBeNull();
+});
+
+it("reads the status again after the setup closes", async () => {
+  status.mockResolvedValueOnce({ enabled: false });
+  await open();
+  await screen.findByText(texts.intro);
+  fireEvent.click(screen.getByRole("button", { name: texts.enable }));
+  status.mockResolvedValueOnce({ enabled: true });
+  fireEvent.click(screen.getByRole("button", { name: "setup" }));
+  await screen.findByText(texts.enabled);
+  expect(status).toHaveBeenCalledTimes(2);
+});
+
+it("shows an error when the status cannot be read", async () => {
+  status.mockRejectedValue(new Error("boom"));
+  await open();
+  await screen.findByText(texts.failed);
+  await waitFor(() => {
+    expect(screen.queryByText(texts.intro)).toBeNull();
+  });
+});
+
+it("ignores a status that arrives after unmount", async () => {
+  let resolve: (value: { enabled: boolean }) => void = () => undefined;
+  status.mockReturnValue(
+    new Promise((r) => {
+      resolve = r;
+    }),
+  );
+  await open();
+  cleanup();
+  resolve({ enabled: true });
+  await Promise.resolve();
+  expect(status).toHaveBeenCalledTimes(1);
+});
