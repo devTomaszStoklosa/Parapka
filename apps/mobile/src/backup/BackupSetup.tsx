@@ -158,7 +158,8 @@ const ROTATE = {
     if (step !== "done") return TITLES[step];
     return ok ? "backup.rotate.doneTitle" : "backup.rotate.failedTitle";
   },
-  doneText: (ok: boolean) => (ok ? "backup.rotate.doneText" : "backup.rotate.failed"),
+  doneText: (ok: boolean) =>
+    ok ? "backup.rotate.doneText" : "backup.rotate.failed",
 } as const;
 
 function Done(props: {
