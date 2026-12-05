@@ -27,6 +27,13 @@ vi.mock("./BackupStatus", () => ({
   ),
 }));
 
+vi.mock("./BackupRemove", () => ({
+  BackupRemove: (props: { onChanged: () => void }) => (
+    <button onClick={props.onChanged}>remove</button>
+  ),
+}));
+vi.mock("./LostPhone", () => ({ LostPhone: () => <p>lost</p> }));
+
 useSodium();
 afterEach(() => {
   cleanup();
@@ -90,6 +97,42 @@ it("shows an error when the status cannot be read", async () => {
   await waitFor(() => {
     expect(screen.queryByText(texts.intro)).toBeNull();
   });
+});
+
+it("offers removal and the lost phone panel when the backup is on", async () => {
+  status.mockResolvedValue({ enabled: true });
+  await open();
+  await screen.findByText("lost");
+  expect(screen.getByRole("button", { name: "remove" })).toBeTruthy();
+});
+
+it("reads the status again after the removal changes it", async () => {
+  status.mockResolvedValue({ enabled: true });
+  await open();
+  fireEvent.click(await screen.findByRole("button", { name: "remove" }));
+  await waitFor(() => {
+    expect(status).toHaveBeenCalledTimes(2);
+  });
+});
+
+it("offers only the lost phone panel when the backup is off", async () => {
+  status.mockResolvedValue({ enabled: false });
+  await open();
+  await screen.findByText("lost");
+  expect(screen.queryByRole("button", { name: "remove" })).toBeNull();
+});
+
+it("shows neither while loading or after a read error", async () => {
+  status.mockReturnValue(new Promise(() => undefined));
+  await open();
+  expect(screen.queryByText("lost")).toBeNull();
+  expect(screen.queryByRole("button", { name: "remove" })).toBeNull();
+  cleanup();
+  status.mockRejectedValue(new Error("boom"));
+  await open();
+  await screen.findByText(texts.failed);
+  expect(screen.queryByText("lost")).toBeNull();
+  expect(screen.queryByRole("button", { name: "remove" })).toBeNull();
 });
 
 it("ignores a status that arrives after unmount", async () => {

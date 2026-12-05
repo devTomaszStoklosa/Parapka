@@ -7,9 +7,11 @@ import { usePlatform } from "../platform/context";
 import { AlertText } from "../ui/AlertText";
 import { AppText } from "../ui/AppText";
 import { spacing } from "../ui/theme";
+import { BackupRemove } from "./BackupRemove";
 import { BackupSetup } from "./BackupSetup";
 import { BackupStatus } from "./BackupStatus";
 import type { BackupStatusData } from "./BackupStatus";
+import { LostPhone } from "./LostPhone";
 import { wireBackup } from "./wiring";
 
 /** Reads the backup status; `reload` reads it again. */
@@ -42,17 +44,36 @@ function useBackupData() {
   return { data, failed, reload };
 }
 
-/** Settings section "Kopia i odzyskiwanie": the state of the backup and its setup. */
-export function BackupSettings() {
-  const platform = usePlatform();
-  const { data, failed, reload } = useBackupData();
+/** Intro, the enable button and the setup of a backup that is off. */
+function BackupDisabled(props: { onChanged: () => void }) {
   const [setupOpen, setSetupOpen] = useState(false);
 
   const closeSetup = () => {
     setSetupOpen(false);
-    reload();
+    props.onChanged();
   };
-  const enabled = data === null ? null : data.enabled;
+  return (
+    <>
+      <AppText>{t("backup.intro")}</AppText>
+      {setupOpen ? (
+        <BackupSetup onClose={closeSetup} />
+      ) : (
+        <Button
+          label={t("backup.enable")}
+          onPress={() => {
+            setSetupOpen(true);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** Settings section "Kopia i odzyskiwanie": the state of the backup and its setup. */
+export function BackupSettings() {
+  const platform = usePlatform();
+  const { data, failed, reload } = useBackupData();
+
   return (
     <View style={{ gap: spacing.md, marginTop: spacing.md }}>
       <AppText style={{ fontWeight: "bold" }}>{t("backup.title")}</AppText>
@@ -65,20 +86,13 @@ export function BackupSettings() {
             nowMs={platform.clock.nowMs()}
             onChanged={reload}
           />
+          <BackupRemove onChanged={reload} />
         </>
       ) : null}
-      {enabled === false ? <AppText>{t("backup.intro")}</AppText> : null}
-      {enabled === false && !setupOpen ? (
-        <Button
-          label={t("backup.enable")}
-          onPress={() => {
-            setSetupOpen(true);
-          }}
-        />
+      {data !== null && !data.enabled ? (
+        <BackupDisabled onChanged={reload} />
       ) : null}
-      {enabled === false && setupOpen ? (
-        <BackupSetup onClose={closeSetup} />
-      ) : null}
+      {data !== null && !failed ? <LostPhone /> : null}
     </View>
   );
 }
