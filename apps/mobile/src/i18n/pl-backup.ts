@@ -40,6 +40,23 @@ export const plBackup = {
       "Kopia jest włączona, ale pierwszej kopii nie udało się teraz zapisać. Spróbujemy ponownie automatycznie.",
     close: "Zamknij",
   },
+  restore: {
+    title: "Przywróć dane z kopii",
+    lead: "Wpisz klucz odzyskiwania, który zapisałeś przy włączaniu kopii.",
+    keyLabel: "Klucz odzyskiwania",
+    search: "Szukaj kopii",
+    searching: "Szukanie…",
+    back: "Wstecz",
+    errors: {
+      "invalid-key":
+        "Ten klucz jest niepoprawny. Sprawdź, czy przepisałeś go bez błędu.",
+      "not-found":
+        "Nie ma kopii dla tego klucza. Mogła zostać usunięta albo wygasnąć.",
+      offline: "Nie udało się połączyć z serwerem. Spróbuj jeszcze raz.",
+      damaged: "Kopia jest uszkodzona i nie da się jej otworzyć.",
+      failed: "Nie udało się pobrać kopii. Spróbuj jeszcze raz.",
+    },
+  },
   status: {
     last: "Ostatnia kopia: {time}",
     never: "Pierwsza kopia jeszcze nie powstała.",
