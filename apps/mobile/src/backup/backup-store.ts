@@ -73,7 +73,8 @@ export function createBackupStore(deps: {
     previousKeys: () => load(keyStore, BACKUP_PREVIOUS_KEYS),
     savePreviousKeys: (keys: BackupKeys): Promise<void> =>
       keyStore.set(BACKUP_PREVIOUS_KEYS, encode(keys)),
-    clearPreviousKeys: (): Promise<void> => keyStore.delete(BACKUP_PREVIOUS_KEYS),
+    clearPreviousKeys: (): Promise<void> =>
+      keyStore.delete(BACKUP_PREVIOUS_KEYS),
     async state(): Promise<BackupState> {
       const record = await database.get(BACKUP_STATE, "state");
       return record === null ? EMPTY_STATE : (record as unknown as BackupState);
