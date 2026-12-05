@@ -39,8 +39,15 @@ function renderScreen(pair: unknown, pairedExtra?: ReactNode) {
 
 it("shows the extra under the status of a paired view", async () => {
   renderScreen({ state: "confirmed" }, <p>extra</p>);
-  await screen.findByText("Jesteście w parze.");
-  expect(screen.getByText("extra")).toBeTruthy();
+  const status = await screen.findByText("Jesteście w parze.");
+  const pause = await screen.findByText("Pauza");
+  const extra = screen.getByText("extra");
+  expect(status.compareDocumentPosition(extra)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  expect(extra.compareDocumentPosition(pause)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
 });
 
 it("adds nothing without the extra", async () => {
