@@ -122,6 +122,7 @@ describe("adopt", () => {
     expect([...collections]).toEqual([BACKUP_STATE]);
     expect(await service.status()).toEqual({
       enabled: true,
+      pendingDeletion: false,
       consent: null,
       counter: 7,
       lastSuccessAtMs: 1234,
