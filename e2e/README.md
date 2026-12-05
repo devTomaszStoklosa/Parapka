@@ -32,6 +32,8 @@ own contexts and pair, so tests do not depend on the relay state.
 
 `e2e/detail-hints.spec.ts` runs the detailed cycle hints scenario at 390 and 320 px (helpers in `e2e/support/cycle.ts`).
 
+`e2e/recovery.spec.ts` runs the recovery on a new phone: backup, restore, revocation of the old phone and re-pairing, the privacy of the backup requests, a wrong key, and deleting or changing the key. Its helpers in `e2e/support/backup.ts` (`enableBackup`, `rotateKey`, `backupNow`, `restoreOnNewPhone`, `finishRestore`) drive the "Kopia i odzyskiwanie" section and the "Mam kopię" entry of onboarding.
+
 ## In the pipeline sandbox
 
 The `tsx` CLI opens an IPC socket in a `tsx-<uid>` directory under the
