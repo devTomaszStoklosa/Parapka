@@ -69,24 +69,22 @@ it("shows nothing when the status fails", async () => {
 
 it("shows nothing when it was dismissed earlier", async () => {
   status.mockResolvedValue({ enabled: false });
-  const { platform, rendered } = await open();
+  const { platform, view } = await open();
   await screen.findByText(texts.text);
   await createNudgeStore(platform.database).dismiss();
   cleanup();
-  render(
-    <PlatformProvider platform={platform}>
-      <BackupNudge />
-    </PlatformProvider>,
-  );
+  const again = render(view);
   await waitFor(() => {
     expect(status).toHaveBeenCalledTimes(2);
   });
-  expect(rendered.container.textContent).toBe("");
+  await createNudgeStore(platform.database).dismissed();
+  expect(screen.queryByText(texts.text)).toBeNull();
+  expect(again.container.textContent).toBe("");
 });
 
 it("offers the backup and remembers 'not now'", async () => {
   status.mockResolvedValue({ enabled: false });
-  const { platform } = await open();
+  const { platform, view } = await open();
   await screen.findByText(texts.text);
   expect(screen.getByRole("button", { name: texts.enable })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: texts.later }));
@@ -94,6 +92,13 @@ it("offers the backup and remembers 'not now'", async () => {
   await waitFor(async () => {
     expect(await createNudgeStore(platform.database).dismissed()).toBe(true);
   });
+  cleanup();
+  const again = render(view);
+  await waitFor(() => {
+    expect(status).toHaveBeenCalledTimes(2);
+  });
+  await createNudgeStore(platform.database).dismissed();
+  expect(again.container.textContent).toBe("");
 });
 
 it("opens the setup in place and dismisses when it closes", async () => {
