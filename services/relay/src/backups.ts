@@ -235,6 +235,7 @@ function writeBackup(app: FastifyInstance): void {
       const rejected = answerBody(reply, parsed);
       if (rejected !== null || typeof parsed === "string") return rejected;
       if (existing === null) {
+        // The limiter answers 429 itself; `await` flattens the thenable FastifyReply to void, so check the reply.
         await createLimiter(request, reply);
         if (reply.sent) return reply;
       }
