@@ -34,6 +34,8 @@ own contexts and pair, so tests do not depend on the relay state.
 
 `e2e/recovery.spec.ts` runs the recovery on a new phone: backup, restore, revocation of the old phone and re-pairing, the privacy of the backup requests, a wrong key, and deleting or changing the key. Its helpers in `e2e/support/backup.ts` (`enableBackup`, `rotateKey`, `backupNow`, `restoreOnNewPhone`, `finishRestore`) drive the "Kopia i odzyskiwanie" section and the "Mam kopię" entry of onboarding.
 
+The web server of the e2e (`e2e/serve-web.ts`) sends the headers of `deploy/Caddyfile` (without HSTS), so the sources of scripts and connections must fit the production CSP.
+
 ## In the pipeline sandbox
 
 The `tsx` CLI opens an IPC socket in a `tsx-<uid>` directory under the
