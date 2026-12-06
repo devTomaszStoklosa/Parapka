@@ -146,7 +146,10 @@ const SETUP = {
   submit: "backup.confirm.submit",
   working: "backup.confirm.working",
   alert: (result: string) => result === "off",
-  title: (step: Step) => TITLES[step],
+  title: (step: Step, result: string) => {
+    if (step === "done" && result === "off") return "backup.failedTitle";
+    return TITLES[step];
+  },
   doneText: (result: string) => {
     if (result === "off") return "backup.failed";
     return result === "done" ? "backup.done.text" : "backup.done.pending";
@@ -157,9 +160,11 @@ const ROTATE = {
   submit: "backup.rotate.submit",
   working: "backup.rotate.working",
   alert: (result: string) => result !== "done",
-  title: (step: Step, ok: boolean) => {
+  title: (step: Step, result: string) => {
     if (step !== "done") return TITLES[step];
-    return ok ? "backup.rotate.doneTitle" : "backup.rotate.failedTitle";
+    return result === "done"
+      ? "backup.rotate.doneTitle"
+      : "backup.rotate.failedTitle";
   },
   doneText: (result: string) =>
     result === "done" ? "backup.rotate.doneText" : "backup.rotate.failed",
@@ -235,12 +240,11 @@ export function BackupSetup(props: { onClose: () => void; rotate?: boolean }) {
   const go = (next: Step) => () => {
     setStep(next);
   };
-  const ok = result === "done";
   const mode = props.rotate ? ROTATE : SETUP;
   return (
     <View style={{ gap: spacing.md, marginTop: spacing.md }}>
       <AppText style={{ fontWeight: "bold" }} accessibilityRole="header">
-        {t(mode.title(step, ok))}
+        {t(mode.title(step, result))}
       </AppText>
       {step === "consent" ? (
         <Consent onAgree={go("key")} onCancel={close} />

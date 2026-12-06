@@ -212,6 +212,8 @@ it.each([
   answer(toConfirm());
   click(texts.confirm.submit);
   await screen.findByText(texts.failed);
+  expect(screen.getByText(texts.failedTitle)).toBeTruthy();
+  expect(screen.queryByText(texts.done.title)).toBeNull();
   expect(screen.queryByText(texts.done.pending)).toBeNull();
   expect(screen.getByText(texts.done.close)).toBeTruthy();
 });
