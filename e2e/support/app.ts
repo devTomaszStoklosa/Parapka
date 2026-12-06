@@ -153,11 +153,19 @@ export async function expectPaired(user: User, partner: User) {
   ).toBeVisible();
 }
 
-/** Pairs two onboarded people through the local relay. */
-export async function pair(a: User, b: User) {
+/** Runs the pairing up to the confirmed codes, without checking the result. */
+export async function startPair(a: User, b: User) {
   const link = await createInvitation(a.page);
+  // A link that only changes the fragment of the open page would not reload the
+  // app, so the page of `b` leaves for a blank one first.
+  await b.page.goto("about:blank");
   await b.page.goto(link);
   await confirmPair(a.page, b.page);
+}
+
+/** Pairs two onboarded people through the local relay. */
+export async function pair(a: User, b: User) {
+  await startPair(a, b);
   await expectPaired(a, b);
   await expectPaired(b, a);
 }

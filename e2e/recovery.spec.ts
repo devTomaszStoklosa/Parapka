@@ -6,9 +6,11 @@ import {
   newUser,
   openTab,
   pair,
+  startPair,
   type User,
 } from "./support/app";
 import {
+  KEY_PATTERN,
   backupNow,
   enableBackup,
   finishRestore,
@@ -41,16 +43,27 @@ function expectNoKey(seen: string[], key: string) {
   }
 }
 
+/** No backup request carries the key, the name or the chore of the person. */
+function expectPrivate(requests: string[], key: string) {
+  for (const request of requests) {
+    expect(request).not.toContain("Anna");
+    expect(request).not.toContain(CHORE);
+  }
+  expectNoKey(requests, key);
+}
+
 test("a new phone restores private data and the pair is made again", async ({
   browser,
 }) => {
+  // Two onboardings, two pairs and a restore take longer than the default 30 s.
+  test.setTimeout(120_000);
   const anna = await newUser(browser, "Anna", "feminine");
   const bartek = await newUser(browser, "Bartek", "masculine");
   let phone: Page | undefined;
   try {
     const seen = watchBackupRequests(anna.page);
     const key = await enableBackup(anna.page);
-    expect(key).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{2,4})+$/);
+    expect(key).toMatch(KEY_PATTERN);
     await pair(anna, bartek);
     await addChore(anna.page, CHORE);
     await backupNow(anna.page);
@@ -79,17 +92,15 @@ test("a new phone restores private data and the pair is made again", async ({
       context: phone.context(),
       page: phone,
     };
-    await pair(newAnna, bartek);
+    await startPair(newAnna, bartek);
+    // The restored chore is private, so the new phone asks what to share: nothing.
+    await expect(phone.getByText("Co przenieść do wspólnych?")).toBeVisible();
+    await phone.getByRole("button", { name: "Pomiń", exact: true }).click();
+    await expectPaired(newAnna, bartek);
     await expectPaired(bartek, newAnna);
 
     expect(phoneSeen.length).toBeGreaterThan(0);
-    for (const requests of [seen, phoneSeen]) {
-      for (const request of requests) {
-        expect(request).not.toContain("Anna");
-        expect(request).not.toContain(CHORE);
-      }
-      expectNoKey(requests, key);
-    }
+    for (const requests of [seen, phoneSeen]) expectPrivate(requests, key);
   } finally {
     await anna.context.close();
     await bartek.context.close();
