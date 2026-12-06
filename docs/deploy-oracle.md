@@ -103,11 +103,28 @@ Relay loguje tylko metodę, wzorzec trasy (np. `/v1/pairs/:id/ws`), status i cza
 ## 7. Aktualizacja
 
 ```bash
+~/Parapka/deploy/update.sh
+```
+
+Skrypt pobiera kod (`git pull --ff-only`), buduje web w kontenerze, podmienia zawartość `deploy/web` w miejscu, przebudowuje relay i sprawdza `/health`.
+
+Po aktualizacji przeglądarka telefonu może jeszcze chwilę pokazywać starą wersję, dopóki nie przeładuje strony.
+
+### Dostęp do prywatnego repozytorium
+
+Serwer czyta repozytorium kluczem wdrożeniowym tylko do odczytu, bez tokena w adresie:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/parapka_deploy -N ""
+cat ~/.ssh/parapka_deploy.pub     # wklej w GitHub
+```
+
+Na GitHubie: repozytorium → Settings → Deploy keys → Add deploy key (bez zaznaczania zapisu). Potem:
+
+```bash
 cd ~/Parapka
-git pull
-# zbuduj web ponownie (krok 5), jeśli zmienił się kod aplikacji
-cd deploy
-docker compose up -d --build
+git remote set-url origin git@github.com:devTomaszStoklosa/Parapka.git
+git config core.sshCommand "ssh -i ~/.ssh/parapka_deploy -o IdentitiesOnly=yes"
 ```
 
 ## 8. Kopia zapasowa i odtworzenie
