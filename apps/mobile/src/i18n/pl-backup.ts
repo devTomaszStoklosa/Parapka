@@ -7,6 +7,7 @@ export const plBackup = {
   cancel: "Anuluj",
   back: "Wstecz",
   failed: "Nie udało się. Spróbuj jeszcze raz.",
+  failedTitle: "Kopia nie została włączona",
   consent: {
     title: "Zanim włączysz kopię",
     encrypted:
