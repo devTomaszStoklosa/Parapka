@@ -13,6 +13,9 @@ function normalize(text: string): string {
 }
 
 export function pickGroups(sodium: Sodium, total: number, count = 3): number[] {
+  if (!(1 <= count && count <= total && total <= 256)) {
+    throw new RangeError("pickGroups: need 1 <= count <= total <= 256");
+  }
   const limit = Math.floor(256 / total) * total;
   const picked = new Set<number>();
   while (picked.size < count) {
