@@ -18,13 +18,15 @@ import { keyGroups } from "./key-check";
 
 const enable = vi.fn();
 const rotate = vi.fn();
-vi.mock("./wiring", () => ({ wireBackup: () => ({ enable, rotate }) }));
+const status = vi.fn();
+vi.mock("./wiring", () => ({ wireBackup: () => ({ enable, rotate, status }) }));
 
 useSodium();
 afterEach(() => {
   cleanup();
   enable.mockReset();
   rotate.mockReset();
+  status.mockReset();
 });
 
 const texts = pl.backup;
@@ -160,9 +162,10 @@ it("hides the share buttons without a file share", async () => {
 
 it.each([
   ["offline", () => Promise.resolve("offline")],
-  ["a failure", () => Promise.reject(new Error("boom"))],
+  ["a failure with the backup on", () => Promise.reject(new Error("boom"))],
 ])("says the backup is on but pending after %s", async (_, outcome) => {
   enable.mockImplementation(outcome);
+  status.mockResolvedValue({ enabled: true });
   const { onClose } = await open();
   answer(toConfirm());
   click(texts.confirm.submit);
@@ -197,6 +200,20 @@ it("in rotate mode starts at the key and rotates with the key that was shown", a
   expect(enable).not.toHaveBeenCalled();
   expect(given).toEqual(parseRecoveryKey(await sodiumOf(), text));
   expect(screen.queryByText(text)).toBeNull();
+});
+
+it.each([
+  ["off", () => Promise.resolve({ enabled: false })],
+  ["unreadable", () => Promise.reject(new Error("boom"))],
+])("says the backup failed when a failure leaves it %s", async (_, state) => {
+  enable.mockRejectedValue(new Error("boom"));
+  status.mockImplementation(state);
+  await open();
+  answer(toConfirm());
+  click(texts.confirm.submit);
+  await screen.findByText(texts.failed);
+  expect(screen.queryByText(texts.done.pending)).toBeNull();
+  expect(screen.getByText(texts.done.close)).toBeTruthy();
 });
 
 it.each([

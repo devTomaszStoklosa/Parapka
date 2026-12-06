@@ -21,6 +21,15 @@ describe("keyGroups", () => {
 });
 
 describe("pickGroups", () => {
+  it.each([
+    ["count above total", 2, 3],
+    ["count 0", 9, 0],
+    ["total 0", 0, 3],
+    ["total 257", 257, 3],
+  ])("rejects %s", (_, total, count) => {
+    expect(() => pickGroups(sodium, total, count)).toThrow(RangeError);
+  });
+
   it("returns 3 distinct ascending valid indexes", () => {
     for (let i = 0; i < 200; i += 1) {
       const picks = pickGroups(sodium, 9);

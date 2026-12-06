@@ -145,21 +145,24 @@ function ConfirmStep(props: {
 const SETUP = {
   submit: "backup.confirm.submit",
   working: "backup.confirm.working",
-  alert: false,
+  alert: (result: string) => result === "off",
   title: (step: Step) => TITLES[step],
-  doneText: (ok: boolean) => (ok ? "backup.done.text" : "backup.done.pending"),
+  doneText: (result: string) => {
+    if (result === "off") return "backup.failed";
+    return result === "done" ? "backup.done.text" : "backup.done.pending";
+  },
 } as const;
 
 const ROTATE = {
   submit: "backup.rotate.submit",
   working: "backup.rotate.working",
-  alert: true,
+  alert: (result: string) => result !== "done",
   title: (step: Step, ok: boolean) => {
     if (step !== "done") return TITLES[step];
     return ok ? "backup.rotate.doneTitle" : "backup.rotate.failedTitle";
   },
-  doneText: (ok: boolean) =>
-    ok ? "backup.rotate.doneText" : "backup.rotate.failed",
+  doneText: (result: string) =>
+    result === "done" ? "backup.rotate.doneText" : "backup.rotate.failed",
 } as const;
 
 function Done(props: {
@@ -201,7 +204,18 @@ function useSetup(onClose: () => void, rotate = false) {
     (rotate ? backup.rotate(current.bytes) : backup.enable(current.bytes)).then(
       finish,
       () => {
-        finish("failed");
+        if (rotate) {
+          finish("failed");
+          return;
+        }
+        backup.status().then(
+          (status) => {
+            finish(status.enabled ? "failed" : "off");
+          },
+          () => {
+            finish("off");
+          },
+        );
       },
     );
   };
@@ -249,8 +263,8 @@ export function BackupSetup(props: { onClose: () => void; rotate?: boolean }) {
       ) : null}
       {step === "done" ? (
         <Done
-          text={mode.doneText(ok)}
-          alert={mode.alert && !ok}
+          text={mode.doneText(result)}
+          alert={mode.alert(result)}
           onClose={props.onClose}
         />
       ) : null}
