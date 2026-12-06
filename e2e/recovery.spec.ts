@@ -34,10 +34,17 @@ function watchBackupRequests(
   return seen;
 }
 
-/** The key is a secret: neither the text nor a group of it appears in `seen`. */
+/** The key is a secret: neither the text nor a pair of its groups appears in `seen`. */
 function expectNoKey(seen: string[], key: string) {
-  // The two-character last group is skipped: it would match random text.
-  const parts = [key, ...key.split("-").filter((group) => group.length >= 4)];
+  // A single group (4 characters) matches the random base64 ciphertext in
+  // about 1% of runs, so only the whole key and pairs of groups (8+ characters)
+  // are checked, with and without dashes, in both cases.
+  const groups = key.split("-");
+  const pairs = groups.slice(1).map((group, i) => [groups[i], group].join("-"));
+  const parts = [key, ...pairs].flatMap((part) => {
+    const plain = part.replaceAll("-", "");
+    return [part, plain, part.toLowerCase(), plain.toLowerCase()];
+  });
   for (const request of seen) {
     for (const part of parts) expect(request).not.toContain(part);
   }
