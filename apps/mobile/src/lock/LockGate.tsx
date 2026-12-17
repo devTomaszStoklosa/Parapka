@@ -23,6 +23,7 @@ import {
   unlock,
   type LockState,
 } from "./lock-state";
+import { Biometry } from "./Biometry";
 import { PinScreen } from "./PinScreen";
 import { createPinStore, type PinStore } from "./pin-store";
 import { resetApp } from "./reset";
@@ -192,6 +193,14 @@ function Overlay(props: OverlayProps) {
           props.setResetting(true);
         }}
       />
+      {active && (
+        <Biometry
+          database={props.database}
+          onUnlock={() => {
+            props.setLock(unlock(lock));
+          }}
+        />
+      )}
       {active ? null : <Veil />}
     </>
   );

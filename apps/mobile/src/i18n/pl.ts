@@ -1,3 +1,4 @@
+import { plAndroid } from "./pl-android";
 import { plBackup } from "./pl-backup";
 import { plCheckin } from "./pl-checkin";
 import { plCycle } from "./pl-cycle";
@@ -15,6 +16,7 @@ import { plShare } from "./pl-share";
 import { plToday } from "./pl-today";
 
 export const pl = {
+  android: plAndroid,
   app: {
     loading: "Wczytywanie…",
     error: "Nie udało się uruchomić aplikacji. Spróbuj otworzyć ją ponownie.",

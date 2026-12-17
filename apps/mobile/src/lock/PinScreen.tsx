@@ -51,6 +51,18 @@ const TITLES: Record<
   },
 };
 
+const digitStyle = {
+  width: MIN_TOUCH_TARGET,
+  flexShrink: 1,
+  paddingHorizontal: 0,
+  paddingVertical: 0,
+  height: MIN_TOUCH_TARGET,
+  borderWidth: 1,
+  borderColor: colors.border,
+  textAlign: "center",
+  fontSize: fontSizes.title,
+  color: colors.text,
+} as const;
 /** Six single-digit fields; calls `onComplete` when the last digit is typed. */
 function PinFields({
   disabled,
@@ -73,7 +85,14 @@ function PinFields({
   };
 
   return (
-    <View style={{ flexDirection: "row", gap: spacing.sm }}>
+    <View
+      style={{
+        flexDirection: "row",
+        gap: spacing.xs,
+        width: "100%",
+        justifyContent: "center",
+      }}
+    >
       {digits.map((digit, index) => (
         <TextInput
           key={index}
@@ -89,15 +108,7 @@ function PinFields({
           onChangeText={(text) => {
             change(index, text);
           }}
-          style={{
-            width: MIN_TOUCH_TARGET,
-            height: MIN_TOUCH_TARGET,
-            borderWidth: 1,
-            borderColor: colors.border,
-            textAlign: "center",
-            fontSize: fontSizes.title,
-            color: colors.text,
-          }}
+          style={digitStyle}
         />
       ))}
     </View>

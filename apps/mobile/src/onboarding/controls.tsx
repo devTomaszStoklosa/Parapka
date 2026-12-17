@@ -44,7 +44,9 @@ export function Button(props: {
       }}
     >
       {icon ? <Icon name={icon} size={18} color={ink} /> : null}
-      <AppText style={{ color: ink }}>{label}</AppText>
+      <AppText style={{ color: ink, flexShrink: 1, textAlign: "center" }}>
+        {label}
+      </AppText>
     </Pressable>
   );
 }
@@ -108,6 +110,7 @@ export function Field(props: {
 
 /** A step: the title, the content, and the buttons back and forward. */
 export function StepFrame(props: {
+  intro?: ReactNode;
   title: string;
   hint?: string;
   position: string;
@@ -121,9 +124,11 @@ export function StepFrame(props: {
     props;
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       style={{ flex: 1, backgroundColor: colors.background }}
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
     >
+      {props.intro}
       <AppText>{position}</AppText>
       <AppText variant="title" accessibilityRole="header">
         {title}

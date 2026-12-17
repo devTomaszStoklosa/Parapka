@@ -2,8 +2,13 @@
 
 Aplikacja mobilna dla par, która pomaga obojgu partnerom lepiej się rozumieć i odciążać. Nazwa robocza. MVP w budowie.
 
+## Android
+
+[Instalacja na telefonie, budowanie APK i połączenie dwóch urządzeń](docs/android.md). Wersja testowa działa na Androidzie 10 lub nowszym.
+
 ## Dokumenty
 
+- [Przegląd produktu i makieta](docs/design/Parapka-review.html) z propozycjami zmian interfejsu i monetyzacji.
 - [intent.md](intent.md): intencja, czyli problem, wartość, zasady produktu i pytania otwarte.
 - [spec.md](spec.md): specyfikacja MVP, czyli wymagania, model domenowy, architektura i miary sukcesu.
 - [plan.md](plan.md): plan techniczny MVP, czyli decyzje, etapy, backlog issue dla pipeline'u i śledzenie wymagań.

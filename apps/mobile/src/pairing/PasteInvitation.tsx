@@ -1,3 +1,4 @@
+import { ScanInvitation } from "./AndroidActions";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -63,6 +64,14 @@ export function PasteInvitation({
 
   return (
     <View style={{ gap: spacing.sm }}>
+      {!busy && (
+        <ScanInvitation
+          onRead={(value) => {
+            setMessage(null);
+            setText(value);
+          }}
+        />
+      )}
       <Field label={t("pairing.paste.label")} value={text} onChange={setText} />
       <Button
         primary

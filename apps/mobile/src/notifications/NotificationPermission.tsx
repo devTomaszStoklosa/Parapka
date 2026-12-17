@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { View } from "react-native";
+import { useState, useEffect } from "react";
+import { AppState, View } from "react-native";
 
 import { t } from "../i18n";
 import { Button } from "../onboarding/controls";
@@ -13,14 +13,32 @@ const TEXTS = {
   unsupported: "notifications.settings.permission.unsupported",
 } as const;
 
-/**
- * The consent of the browser. Without a notifier it is the same as an
- * unsupported browser: the app shows the in-app banner only.
- */
-export function NotificationPermission({ notifier }: { notifier?: Notifier }) {
+function usePermission(notifier?: Notifier) {
   const [permission, setPermission] = useState<NotifierPermission>(
     notifier?.permission() ?? "unsupported",
   );
+  useEffect(() => {
+    const refresh = notifier?.refreshPermission;
+    if (!refresh) return;
+    const update = () => {
+      void refresh()
+        .then(setPermission)
+        .catch(() => undefined);
+    };
+    update();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") update();
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [notifier]);
+  return [permission, setPermission] as const;
+}
+
+/** Without a notifier the app shows only an in-app banner. */
+export function NotificationPermission({ notifier }: { notifier?: Notifier }) {
+  const [permission, setPermission] = usePermission(notifier);
   return (
     <View style={{ gap: spacing.sm }}>
       <AppText style={{ fontWeight: "bold" }}>

@@ -1,4 +1,3 @@
-import { generateKeyPairSync, sign } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { WebSocket } from "ws";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,33 +25,10 @@ afterEach(async () => {
   await app.close();
 });
 
-interface TestDevice {
-  deviceId: string;
-  sign(text: string): string;
-}
-
-async function register(): Promise<TestDevice> {
-  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
-  const publicB64 = publicKey
-    .export({ format: "der", type: "spki" })
-    .subarray(-32)
-    .toString("base64url");
-  const response = await app.inject({
-    method: "POST",
-    url: "/v1/devices",
-    headers: { "content-type": "application/json" },
-    payload: JSON.stringify({ signingPublicKey: publicB64 }),
-  });
-  return {
-    deviceId: response.json<{ deviceId: string }>().deviceId,
-    sign: (text) =>
-      sign(null, Buffer.from(text), privateKey).toString("base64url"),
-  };
-}
-
+import { register, type TestDevice } from "./notify-test-device.js";
 async function headersFor(
   device: TestDevice,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "DELETE",
   url: string,
   body?: unknown,
 ): Promise<Record<string, string>> {
@@ -80,7 +56,7 @@ async function headersFor(
 
 async function call(
   device: TestDevice,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "DELETE",
   url: string,
   body?: unknown,
 ) {
@@ -93,8 +69,8 @@ async function call(
 }
 
 async function pair() {
-  const a = await register();
-  const b = await register();
+  const a = await register(app);
+  const b = await register(app);
   const invitation = (await call(a, "POST", "/v1/invitations")).json<{
     invitationId: string;
   }>();
@@ -157,6 +133,20 @@ describe("WebSocket notification", () => {
     expect(await received).toBe(SYNC_MARKER);
     expect(pushes.sent).toEqual([]);
     socket.terminate();
+  });
+
+  it("wakes the other phone after a restored device is revoked", async () => {
+    const { a, b, mailbox } = await pair();
+    const socket = await connect(b, mailbox);
+    try {
+      const received = nextMessage(socket);
+      const response = await call(a, "DELETE", `/v1/devices/${a.deviceId}`);
+      expect(response.statusCode).toBe(204);
+      expect(await received).toBe(SYNC_MARKER);
+      expect(await store.getMailbox(mailbox)).toBeNull();
+    } finally {
+      socket.terminate();
+    }
   });
 
   it("does not notify the sender", async () => {
@@ -323,7 +313,7 @@ describe("WebSocket authentication", () => {
 
   it("rejects a device outside the mailbox", async () => {
     const p = await pair();
-    const stranger = await register();
+    const stranger = await register(app);
     await expect(connect(stranger, p.mailbox)).rejects.toThrow(/403/);
   });
 });

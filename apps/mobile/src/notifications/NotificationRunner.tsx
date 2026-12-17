@@ -45,6 +45,13 @@ async function checkDue(platform: Platform): Promise<Due | null> {
   };
 }
 
+async function canNotify(notifier: NonNullable<Platform["notifier"]>) {
+  const permission = notifier.refreshPermission
+    ? await notifier.refreshPermission().catch(() => "unsupported")
+    : notifier.permission();
+  return permission === "granted";
+}
+
 /**
  * The system notification, or the banner when it was not shown; only then the
  * result is remembered. A rejection of `show` skips `remember`: the next check
@@ -58,10 +65,9 @@ async function deliver(
 ): Promise<void> {
   if (message) {
     const { notifier } = platform;
-    const shown =
-      notifier?.permission() === "granted"
-        ? await notifier.show(message)
-        : false;
+    const granted = notifier && (await canNotify(notifier));
+    if (!isActive()) return;
+    const shown = granted ? await notifier.show(message) : false;
     if (!isActive()) return;
     if (!shown) setBanner(message);
   }

@@ -7,3 +7,8 @@ deploy/backups/
 deploy/web/
 test-results/
 playwright-report/
+
+# Expo prebuild and Android Gradle outputs
+/apps/mobile/android/
+/apps/mobile/modules/*/android/build/
+**/.gradle/

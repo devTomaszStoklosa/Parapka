@@ -52,10 +52,12 @@ it("never disables font scaling", () => {
   }
 });
 
-it("does not import expo-* packages", () => {
+it("keeps Expo and Android-only imports out of shared modules", () => {
   for (const [path, code] of Object.entries(sources)) {
-    if (path.endsWith(".test.ts") || path.endsWith(".test.tsx")) continue;
+    if (/\.(test|android)\.tsx?$/.test(path)) continue;
+    // Metro selects the platform suffix. Explicit imports bypass that choice.
     expect(code, path).not.toMatch(/from\s+["']expo(-|["'/])/);
+    expect(code, path).not.toMatch(/from\s+["'][^"']+\.android(?:\.tsx?)?["']/);
   }
 });
 

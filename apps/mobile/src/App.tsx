@@ -11,7 +11,8 @@ import { NotificationRunner } from "./notifications/NotificationRunner";
 import { AcceptEntry } from "./pairing/AcceptEntry";
 import { OnboardingFlow } from "./onboarding/OnboardingFlow";
 import { PlatformProvider, type Platform } from "./platform/context";
-import { createWebPlatform } from "./platform/web";
+import { createPlatform as defaultPlatform } from "./platform/create";
+import { Frame } from "./ui/Frame";
 import { BackupRunner } from "./backup/BackupRunner";
 import { ActivityRecorder } from "./research/ActivityRecorder";
 import { SharePrivateGate } from "./sharing/SharePrivateGate";
@@ -55,6 +56,23 @@ function useProfile(database: Platform["database"]) {
   return [profile, setProfile] as const;
 }
 
+function useInvitation(platform: Platform) {
+  // The invitation text of an opened /pair link waits here until onboarding
+  // and the PIN are done.
+  const [invitation, setInvitation] = useState(
+    () => platform.launchInvitation?.() ?? null,
+  );
+
+  useEffect(
+    () =>
+      platform.subscribeInvitation?.((text) => {
+        setInvitation((current) => current ?? text);
+      }),
+    [platform],
+  );
+
+  return [invitation, setInvitation] as const;
+}
 /**
  * Onboarding until a profile is saved, then the tabs (FR-ONB-06: no pair
  * needed). The lock gate is mounted anew when the PIN decision changes, to load
@@ -65,12 +83,7 @@ function Session({ platform }: { platform: Platform }) {
   const { database } = platform;
   const [profile, setProfile] = useProfile(database);
   const [onboarded, setOnboarded] = useState(false);
-  // The invitation text of an opened /pair link waits here until onboarding
-  // and the PIN are done.
-  const [invitation, setInvitation] = useState(
-    () => platform.launchInvitation?.() ?? null,
-  );
-
+  const [invitation, setInvitation] = useInvitation(platform);
   if (profile === undefined) return <Message text="app.loading" />;
   if (profile === "failed") return <Message text="app.error" />;
   return (
@@ -84,6 +97,7 @@ function Session({ platform }: { platform: Platform }) {
     >
       {profile === null ? (
         <OnboardingFlow
+          invited={invitation !== null}
           onDone={(saved) => {
             setOnboarded(true);
             setProfile(saved);
@@ -134,7 +148,7 @@ function usePlatformLoader(create: () => Promise<Platform>) {
  * replaced in tests.
  */
 export function App({
-  createPlatform = createWebPlatform,
+  createPlatform = defaultPlatform,
 }: {
   createPlatform?: () => Promise<Platform>;
 }) {
@@ -142,13 +156,15 @@ export function App({
   if (failed) return <Message text="app.error" />;
   if (!platform) return <Message text="app.loading" />;
   return (
-    <PlatformProvider platform={platform}>
-      <RestartProvider value={restart}>
-        <View style={{ flex: 1 }}>
-          {platform.testMode ? <TestModeBanner /> : null}
-          <Session platform={platform} />
-        </View>
-      </RestartProvider>
-    </PlatformProvider>
+    <Frame>
+      <PlatformProvider platform={platform}>
+        <RestartProvider value={restart}>
+          <View style={{ flex: 1 }}>
+            {platform.testMode ? <TestModeBanner /> : null}
+            <Session platform={platform} />
+          </View>
+        </RestartProvider>
+      </PlatformProvider>
+    </Frame>
   );
 }

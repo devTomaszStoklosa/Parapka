@@ -22,8 +22,9 @@ export interface Platform {
   appUrl: string;
   /** Opens a WebSocket to the relay. */
   createSocket?: (url: string) => SocketLike;
-  /** The invitation text the app was opened with (`/pair#<text>`), read once; web only. */
+  /** The invitation text the app was opened with (`/pair#<text>`), read once. */
   launchInvitation?: () => string | null;
+  subscribeInvitation?: (receive: (text: string) => void) => () => void;
   /** Shows notifications outside the app; without it only the in-app banner is shown. */
   notifier?: Notifier;
   /** Saves or shares a file through the system; without it the export is hidden. */

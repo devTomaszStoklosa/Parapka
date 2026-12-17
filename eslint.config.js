@@ -13,6 +13,8 @@ export default defineConfig(
       "coverage/",
       "**/dist/",
       "**/.expo/",
+      "apps/mobile/android/",
+      "apps/mobile/modules/*/android/build/",
       "test-results/",
       "playwright-report/",
     ],
@@ -65,7 +67,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["apps/*/metro.config.js"],
+    files: ["apps/*/metro.config.js", "apps/mobile/with-android-privacy.js"],
     languageOptions: {
       sourceType: "commonjs",
       globals: {
@@ -77,8 +79,12 @@ export default defineConfig(
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   {
-    // Expo modules do not load in Vitest, so only index.ts at the root uses them.
+    // Native entry points are resolved by Metro only, never by web or Vitest.
     files: ["apps/mobile/src/**"],
+    ignores: [
+      "apps/mobile/src/**/*.android.ts",
+      "apps/mobile/src/**/*.android.tsx",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",

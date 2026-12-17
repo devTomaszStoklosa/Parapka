@@ -135,6 +135,9 @@ function removeDevice(app: FastifyInstance): void {
       const mailbox = await store.findMailboxByDevice(request.params.id);
       if (mailbox !== null) await store.deleteMailbox(mailbox.pairMailboxId);
       await store.deleteDevice(request.params.id);
+      // A connected partner may have no other reason to fetch again. Only
+      // wake it after the deletion, so the fetch observes the missing pair.
+      if (mailbox) await app.notifier.notifyRemoval(mailbox, request.params.id);
       return reply.code(204).send();
     },
   );

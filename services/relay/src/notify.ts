@@ -3,13 +3,15 @@ import type { FastifyInstance } from "fastify";
 import type { WebSocket } from "ws";
 import { authenticate } from "./auth.js";
 import { requireMember } from "./envelopes.js";
+import type { MailboxRecord } from "./store/store.js";
 import { SYNC_MARKER } from "./push.js";
 
 // The sockets of the connected devices; a device may have several.
 type Sockets = Map<string, Set<WebSocket>>;
 
 export interface Notifier {
-  /** Tells the partner of the sender that there are new envelopes. */
+  /** The device has been revoked and the mailbox no longer exists. */
+  notifyRemoval(mailbox: MailboxRecord, senderDeviceId: string): Promise<void>;
   notifyPartner(mailboxId: string, senderDeviceId: string): Promise<void>;
 }
 
@@ -31,11 +33,9 @@ async function pushTo(app: FastifyInstance, partnerId: string): Promise<void> {
 async function notifyPartner(
   app: FastifyInstance,
   sockets: Sockets,
-  mailboxId: string,
+  mailbox: MailboxRecord,
   senderDeviceId: string,
 ): Promise<void> {
-  const mailbox = await app.relay.store.getMailbox(mailboxId);
-  if (mailbox === null) return;
   const partnerId =
     mailbox.deviceIdA === senderDeviceId
       ? mailbox.deviceIdB
@@ -92,8 +92,12 @@ export function registerNotifyRoutes(app: FastifyInstance): void {
     stopPings();
   });
   app.decorate("notifier", {
-    notifyPartner: (mailboxId, senderDeviceId) =>
-      notifyPartner(app, sockets, mailboxId, senderDeviceId),
+    async notifyPartner(mailboxId, senderDeviceId) {
+      const mailbox = await app.relay.store.getMailbox(mailboxId);
+      if (mailbox) await notifyPartner(app, sockets, mailbox, senderDeviceId);
+    },
+    notifyRemoval: (mailbox, senderDeviceId) =>
+      notifyPartner(app, sockets, mailbox, senderDeviceId),
   } satisfies Notifier);
   void app.register(websocket);
   // Registered after the plugin, so the route may use `websocket: true`.

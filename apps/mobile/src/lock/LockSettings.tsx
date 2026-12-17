@@ -1,3 +1,4 @@
+import { Biometry } from "./Biometry";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import type { Clock } from "@parapka/domain";
@@ -59,7 +60,7 @@ function useLoaded() {
       stop();
     };
   }, [store, database]);
-  return { store, clock, loaded };
+  return { store, clock, loaded, database };
 }
 
 function PinEditor(props: {
@@ -95,12 +96,10 @@ function PinEditor(props: {
 
 /** Sets or changes the PIN and picks when the app locks (FR-SEC-01, FR-ONB-04). */
 export function LockSettings() {
-  const { store, clock, loaded } = useLoaded();
+  const { store, clock, loaded, database } = useLoaded();
   const [editing, setEditing] = useState(false);
   if (!loaded) return null;
-  const finish = () => {
-    setEditing(false);
-  };
+
   return (
     <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
       <AppText style={{ fontWeight: "bold" }}>
@@ -111,7 +110,9 @@ export function LockSettings() {
           store={store}
           clock={clock}
           hasPin={loaded.hasPin}
-          onDone={finish}
+          onDone={() => {
+            setEditing(false);
+          }}
         />
       ) : (
         <Button
@@ -123,6 +124,7 @@ export function LockSettings() {
           }}
         />
       )}
+      {loaded.hasPin && !editing && <Biometry database={database} />}
       {loaded.hasPin ? (
         <View
           role="radiogroup"

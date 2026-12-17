@@ -1,4 +1,5 @@
-import { View } from "react-native";
+import { useState } from "react";
+import { Platform, View } from "react-native";
 
 import { t } from "../i18n";
 import { Button } from "../onboarding/controls";
@@ -16,6 +17,25 @@ export function AcceptEntry({
   text: string;
   onDone: () => void;
 }) {
+  const [confirmed, setConfirmed] = useState(Platform.OS !== "android");
+  if (!confirmed)
+    return (
+      <View style={{ padding: spacing.lg, gap: spacing.md }}>
+        <AppText variant="title">{t("android.confirm")}</AppText>
+        <AppText>{t("android.safety")}</AppText>
+        <Button
+          primary
+          label={t("android.continue")}
+          onPress={() => {
+            setConfirmed(true);
+          }}
+        />
+        <Button label={t("pairing.cancel")} onPress={onDone} />
+      </View>
+    );
+  return <Confirmed text={text} onDone={onDone} />;
+}
+function Confirmed({ text, onDone }: { text: string; onDone: () => void }) {
   const { wiring, retry } = usePairingWiring(usePlatform());
 
   let content = null;

@@ -1,3 +1,5 @@
+import { ShareInvitation } from "./AndroidActions";
+import { copyToClipboard } from "../platform/clipboard";
 import {
   useEffect,
   useRef,
@@ -33,14 +35,6 @@ type InviteView =
   { kind: "loading" } | Waiting | { kind: "failed"; failure: Failure };
 
 type SetView = Dispatch<SetStateAction<InviteView>>;
-
-function copyToClipboard(text: string): Promise<void> {
-  // `navigator.clipboard` is missing outside secure contexts.
-  const clipboard = globalThis.navigator.clipboard as Clipboard | undefined;
-  return clipboard
-    ? clipboard.writeText(text)
-    : Promise.reject(new Error("No clipboard"));
-}
 
 function formatTime(ms: number): string {
   return new Date(ms).toLocaleTimeString("pl-PL", {
@@ -145,6 +139,7 @@ function WaitingView({ view, onCopy }: { view: Waiting; onCopy: () => void }) {
         label={t("pairing.invitation.copy")}
         onPress={onCopy}
       />
+      <ShareInvitation link={view.link} />
       {view.copy === "copied" && (
         <AppText accessibilityRole="alert">
           {t("pairing.invitation.copied")}

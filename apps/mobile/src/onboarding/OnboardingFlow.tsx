@@ -1,3 +1,6 @@
+import { Platform } from "react-native";
+import { useBack } from "../navigation/use-back";
+import { Welcome } from "./Welcome";
 import { useReducer, useState, type ReactNode } from "react";
 
 import { RestoreFlow } from "../backup/RestoreFlow";
@@ -108,20 +111,30 @@ function useFinish(onDone: (profile: Profile) => void) {
   return { saving, finish };
 }
 
-function FlowStep(props: {
+interface FlowStepProps {
+  invited: boolean;
   state: OnboardingState;
   dispatch: (action: OnboardingAction) => void;
   saving: boolean;
   onFinish: () => void;
   onSetPin: () => void;
   onRestore: () => void;
-}) {
+}
+function FlowStep(props: FlowStepProps) {
   const { state, dispatch, saving, onFinish, onSetPin, onRestore } = props;
   const { draft, step } = state;
   const steps = stepsFor(draft);
   const hint = HINTS[step];
+  useBack(step !== "name" && !saving, () => {
+    dispatch({ type: "back" });
+  });
   return (
     <StepFrame
+      intro={
+        Platform.OS === "android" && step === "name" ? (
+          <Welcome invited={props.invited} />
+        ) : null
+      }
       title={t(TITLES[step])}
       hint={hint ? t(hint) : undefined}
       position={t("onboarding.stepOf", {
@@ -151,15 +164,17 @@ function FlowStep(props: {
   );
 }
 
+interface OnboardingProps {
+  invited?: boolean;
+  onDone: (profile: Profile) => void;
+}
+
 /**
  * Onboarding of one person on their own device (FR-ONB-01 to FR-ONB-06).
  * `onDone` gets the profile after it and the cycle settings are saved.
  */
-export function OnboardingFlow({
-  onDone,
-}: {
-  onDone: (profile: Profile) => void;
-}) {
+export function OnboardingFlow(props: OnboardingProps) {
+  const { onDone, invited = false } = props;
   const { clock } = usePlatform();
   const [state, dispatch] = useReducer(onboardingReducer, clock, initialState);
   const [settingPin, setSettingPin] = useState(false);
@@ -192,6 +207,7 @@ export function OnboardingFlow({
   }
   return (
     <FlowStep
+      invited={invited}
       state={state}
       dispatch={dispatch}
       saving={saving}

@@ -59,6 +59,15 @@ function expectPrivate(requests: string[], key: string) {
   expectNoKey(requests, key);
 }
 
+async function skipResharing(...pages: Page[]) {
+  // Both the restored copy and the former partner's copy are now private.
+  // Each person independently chooses not to share the chore again.
+  for (const page of pages) {
+    await expect(page.getByText("Co przenieść do wspólnych?")).toBeVisible();
+    await page.getByRole("button", { name: "Pomiń", exact: true }).click();
+  }
+}
+
 test("a new phone restores private data and the pair is made again", async ({
   browser,
 }) => {
@@ -73,6 +82,10 @@ test("a new phone restores private data and the pair is made again", async ({
     expect(key).toMatch(KEY_PATTERN);
     await pair(anna, bartek);
     await addChore(anna.page, CHORE);
+    await openTab(bartek.page, "Planer");
+    await expect(bartek.page.getByText(CHORE).first()).toBeVisible({
+      timeout: 30_000,
+    });
     await backupNow(anna.page);
     expect(seen.length).toBeGreaterThan(0);
     // After "Zamknij" the key is gone from the page.
@@ -100,9 +113,7 @@ test("a new phone restores private data and the pair is made again", async ({
       page: phone,
     };
     await startPair(newAnna, bartek);
-    // The restored chore is private, so the new phone asks what to share: nothing.
-    await expect(phone.getByText("Co przenieść do wspólnych?")).toBeVisible();
-    await phone.getByRole("button", { name: "Pomiń", exact: true }).click();
+    await skipResharing(phone, bartek.page);
     await expectPaired(newAnna, bartek);
     await expectPaired(bartek, newAnna);
 

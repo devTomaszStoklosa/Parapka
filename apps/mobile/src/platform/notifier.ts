@@ -15,6 +15,8 @@ export interface NotifierMessage {
 export interface Notifier {
   permission(): NotifierPermission;
   requestPermission(): Promise<NotifierPermission>;
+  /** Recheck after the system settings have been opened. Never prompts. */
+  refreshPermission?: () => Promise<NotifierPermission>;
   /**
    * Resolves `true` when the system notification was shown, `false` when it was
    * not (no API, no permission, a failure). It does not reject.

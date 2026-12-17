@@ -1,0 +1,4 @@
+{
+  "platforms": ["android"],
+  "android": { "modules": ["pl.parapka.sodium.ParapkaSodiumModule"] }
+}

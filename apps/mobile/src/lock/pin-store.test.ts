@@ -5,7 +5,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { changeChannel } from "../data/change-listeners";
 import { createMemoryDatabase } from "../data/memory-database";
 import { createWebSodium } from "../platform/web-sodium";
-import { equalConstantTime, createPinStore, isValidPin } from "./pin-store";
+import {
+  acceptBiometricProof,
+  equalConstantTime,
+  createPinStore,
+  isValidPin,
+} from "./pin-store";
 
 let sodium: Sodium;
 
@@ -151,5 +156,25 @@ describe("change notification", () => {
     await store.setTimeout("oneMinute");
     expect(calls).toBe(2);
     stop();
+  });
+});
+
+it("only a valid biometric unlock resets the persisted PIN limit", async () => {
+  const { database, store } = setup();
+  const settings = {
+    timeout: "oneMinute",
+    failedAttempts: 30,
+    blockedUntilMs: 111111,
+  };
+  await database.put("lock", "settings", settings);
+  expect(await acceptBiometricProof(database, null)).toBe(false);
+  await database.put("lock", "biometry", "current-token");
+  expect(await acceptBiometricProof(database, "revoked-token")).toBe(false);
+  expect(await store.loadSettings()).toEqual(settings);
+  expect(await acceptBiometricProof(database, "current-token")).toBe(true);
+  expect(await store.loadSettings()).toEqual({
+    timeout: "oneMinute",
+    failedAttempts: 0,
+    blockedUntilMs: 0,
   });
 });

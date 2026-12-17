@@ -84,6 +84,18 @@ const saveSettings = (database: LocalDatabase, settings: LockSettings) =>
     blockedUntilMs: settings.blockedUntilMs,
   });
 
+/** A successful Keystore challenge starts a new series of PIN attempts (FR-SEC-01). */
+export async function acceptBiometricProof(
+  database: LocalDatabase,
+  proof: string | null,
+) {
+  if (!proof || proof !== (await database.get(COLLECTION, "biometry")))
+    return false;
+  const { timeout } = await loadSettings(database);
+  await saveSettings(database, initialLockState(timeout));
+  return true;
+}
+
 async function verifyPin(
   database: LocalDatabase,
   sodium: Sodium,
